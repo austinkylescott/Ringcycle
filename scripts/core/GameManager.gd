@@ -46,9 +46,11 @@ var schedule := Scheduler.new()
 # Set when the wrestler's prime_turn entry fires.
 var retire_option_unlocked: bool = false
 
-# Resolution order for one day. Each name is a method on this node. The
-# order is one of the operator's experiments, so permute this list to try
-# another; nothing else assumes it.
+# Resolution order for one day. Each name is a method on this node. Kept by
+# experiment 3 (docs/experiments/calendar-experiments.md): moving the clock
+# tick or the aging step breaks the lifespan countdown, and moving the week
+# boundary ahead of entries hands it to a monster that dies that day.
+# Nothing else assumes the order.
 var day_steps: Array[StringName] = [
 	&"_age_monster",
 	&"_tick_clock",

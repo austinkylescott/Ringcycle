@@ -13,6 +13,9 @@ const HINT_PLACEHOLDER_TEXT := "[hint placeholder] Your wrestler seems slower to
 
 # Surprises are rolled in exactly one place (roll_surprise). The mode picks
 # when: all at once when a season is written, or each day as it arrives.
+# PREROLL_SEASON, chosen by experiment 2 (docs/experiments/calendar-experiments.md):
+# a pending surprise is on the schedule before it fires, and the player's
+# choices cannot re-roll the current or next season's surprises.
 enum SurpriseMode { PREROLL_SEASON, ROLL_ON_DAY }
 const SURPRISE_MODE := SurpriseMode.PREROLL_SEASON
 const SURPRISE_CHANCE_PER_DAY := 0.02
