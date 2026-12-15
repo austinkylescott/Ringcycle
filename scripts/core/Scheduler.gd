@@ -6,9 +6,22 @@ class_name Scheduler
 # A multi-day entry is indexed under every day it covers.
 # ---------------------------------------------------------------------------
 
+# PENDING OPERATOR DECISION: tour structure. Free days an owner needs between
+# two locking entries (tours).
+const REST_DAYS_AFTER_TOUR := 3
+
 var _next_id: int = 1
 var _by_id: Dictionary = {}    # int -> ScheduledEntry
 var _by_day: Dictionary = {}   # int -> Array[ScheduledEntry], kept in resolution order
+
+# Booking rules. check(entry, ctx) returns true when the entry passes.
+# ctx: {"contracted_promotion_id": String} — the shows the player must work.
+var _rules: Array[Dictionary] = [
+	{"name": "no_overlap",            "check": _passes_no_overlap},
+	{"name": "rest_gap",              "check": _passes_rest_gap},
+	{"name": "contracted_show_clash", "check": _passes_contracted_shows},
+	{"name": "within_lifespan",       "check": _passes_within_lifespan},
+]
 
 
 # Raw insert. Assigns and returns the id.
@@ -28,6 +41,34 @@ func ensure(e: ScheduledEntry) -> ScheduledEntry:
 			return other
 	add(e)
 	return e
+
+
+# Names of the rules e breaks; empty means it can be booked.
+func validate(e: ScheduledEntry, ctx: Dictionary = {}) -> Array[String]:
+	var broken: Array[String] = []
+	for rule in _rules:
+		if not rule["check"].call(e, ctx):
+			broken.append(rule["name"])
+	return broken
+
+
+# validate, then add. Writes nothing when any rule fails.
+func book(e: ScheduledEntry, ctx: Dictionary = {}) -> Array[String]:
+	var broken := validate(e, ctx)
+	if broken.is_empty():
+		add(e)
+	return broken
+
+
+# Removes every entry of owner_id that is not wholly before from_day, and
+# returns them. Used when a wrestler dies or retires.
+func cancel_owner_from(owner_id: String, from_day: int) -> Array:
+	var doomed := _by_id.values().filter(func(e: ScheduledEntry):
+		return e.owner_id == owner_id and e.last_day() >= from_day
+	)
+	for e in doomed:
+		remove(e.id)
+	return doomed
 
 
 func remove(id: int) -> void:
@@ -91,6 +132,51 @@ static func from_dict(d: Dictionary) -> Scheduler:
 	for ed in d["entries"]:
 		s._index(ScheduledEntry.from_dict(ed))
 	return s
+
+
+func _locking_entries_of(owner_id: String, except: ScheduledEntry) -> Array:
+	return _by_id.values().filter(func(o: ScheduledEntry):
+		return o != except and o.owner_id == owner_id and o.locks()
+	)
+
+
+func _passes_no_overlap(e: ScheduledEntry, _ctx: Dictionary) -> bool:
+	if not e.locks():
+		return true
+	for o in _locking_entries_of(e.owner_id, e):
+		if e.absolute_day <= o.last_day() and o.absolute_day <= e.last_day():
+			return false
+	return true
+
+
+func _passes_rest_gap(e: ScheduledEntry, _ctx: Dictionary) -> bool:
+	if not e.locks():
+		return true
+	for o in _locking_entries_of(e.owner_id, e):
+		var gap := maxi(e.absolute_day - o.last_day(), o.absolute_day - e.last_day()) - 1
+		if gap >= 0 and gap < REST_DAYS_AFTER_TOUR:
+			return false
+	return true
+
+
+func _passes_contracted_shows(e: ScheduledEntry, ctx: Dictionary) -> bool:
+	var promo_id: String = ctx.get("contracted_promotion_id", "")
+	if not e.locks() or e.owner_id != ScheduledEntry.OWNER_PLAYER or promo_id == "":
+		return true
+	for day in range(e.absolute_day, e.last_day() + 1):
+		if show_on(day, promo_id) != null:
+			return false
+	return true
+
+
+# The entry must end before the first lifespan_end of its owner on or after its start.
+func _passes_within_lifespan(e: ScheduledEntry, _ctx: Dictionary) -> bool:
+	if not e.locks():
+		return true
+	for end in entries_for(e.owner_id, "lifespan_end"):
+		if end.absolute_day >= e.absolute_day and e.last_day() >= end.absolute_day:
+			return false
+	return true
 
 
 func _index(e: ScheduledEntry) -> void:

@@ -132,6 +132,12 @@ func new_game(game_seed: int) -> void:
 	_start_new_wrestler()
 
 
+# Validates and books an entry (a tour) against the player's contract.
+# Returns the broken rule names; empty means it is on the calendar.
+func book(e: ScheduledEntry) -> Array[String]:
+	return schedule.book(e, {"contracted_promotion_id": contracted_promotion_id})
+
+
 # Seeded Fisher-Yates; Array.shuffle() would use the global generator.
 func rng_shuffle(arr: Array) -> void:
 	for i in range(arr.size() - 1, 0, -1):
@@ -483,6 +489,7 @@ func voluntary_retire() -> void:
 
 	emit_signal("wrestler_retired", current_wrestler_node, coach)
 	release_contract()
+	_cancel_player_bookings()
 	_start_new_wrestler()
 
 
@@ -497,7 +504,14 @@ func die_current_wrestler() -> void:
 
 	emit_signal("wrestler_died", current_wrestler_node)
 	release_contract()
+	_cancel_player_bookings()
 	_start_new_wrestler()
+
+
+# Today's entries have already resolved, so only later days are cancelled.
+func _cancel_player_bookings() -> void:
+	for e in schedule.cancel_owner_from(ScheduledEntry.OWNER_PLAYER, absolute_day + 1):
+		SL.log_event("CANCELLED — %s on %s" % [e.kind, GameClock.label(e.absolute_day)])
 
 
 # ---------------------------------------------------------------------------

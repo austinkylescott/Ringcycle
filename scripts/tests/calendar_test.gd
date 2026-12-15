@@ -42,6 +42,10 @@ func _ready() -> void:
 	_test_no_global_random()
 	_test_same_seed_same_run()
 
+	print("\n[Test] --- Tours: validation and cancellation ---")
+	_test_tour_validation()
+	_test_cancel_on_death_and_retire()
+
 	print("\n[Test] --- %d lives: visibility, hints, show placement ---" % LIVES)
 	_test_lives()
 
@@ -107,6 +111,61 @@ func _test_same_seed_same_run() -> void:
 	var c := _run_trace(OTHER_SEED, 120)
 	_assert(a == b, "same seed gives an identical 120-day trace")
 	_assert(a != c, "a different seed gives a different trace")
+
+
+# ---------------------------------------------------------------------------
+# Tours
+# ---------------------------------------------------------------------------
+
+func _tour(start: int, length: int, owner: String = ScheduledEntry.OWNER_PLAYER) -> ScheduledEntry:
+	return ScheduledEntry.create(
+		start, ScheduledEntry.Layer.TOUR, ScheduledEntry.Visibility.PUBLIC, "tour", owner, {}, length
+	)
+
+
+func _test_tour_validation() -> void:
+	var rest := Scheduler.REST_DAYS_AFTER_TOUR
+	var s := Scheduler.new()
+	s.add(ScheduledEntry.create(500, ScheduledEntry.Layer.MONSTER_CLOCK, ScheduledEntry.Visibility.HIDDEN,
+		"lifespan_end", ScheduledEntry.OWNER_PLAYER))
+	s.add(ScheduledEntry.create(100, ScheduledEntry.Layer.TV, ScheduledEntry.Visibility.PUBLIC,
+		"tv", "promo_x", {"show_name": "X"}))
+	var ctx := {"contracted_promotion_id": "promo_x"}
+
+	_assert(s.book(_tour(10, 5), ctx).is_empty(), "a clear 5-day tour books")
+	var tours_before := s.entries_for(ScheduledEntry.OWNER_PLAYER, "tour").size()
+	_assert("no_overlap" in s.book(_tour(12, 5), ctx), "an overlapping tour is rejected (no_overlap)")
+	_assert("rest_gap" in s.book(_tour(15, 3), ctx), "a tour with no rest after the last is rejected (rest_gap)")
+	_assert(s.entries_for(ScheduledEntry.OWNER_PLAYER, "tour").size() == tours_before,
+		"a rejected booking writes nothing")
+	_assert(s.validate(_tour(15 + rest, 3), ctx).is_empty(), "a tour after exactly REST_DAYS_AFTER_TOUR free days passes")
+	_assert(s.validate(_tour(12, 5, "npc_0001"), ctx).is_empty(), "another owner's tour may overlap the player's")
+	_assert("contracted_show_clash" in s.validate(_tour(98, 5), ctx),
+		"a tour over a contracted TV date is rejected (contracted_show_clash)")
+	_assert(s.validate(_tour(98, 5), {}).is_empty(), "the same tour passes when unsigned")
+	_assert("within_lifespan" in s.validate(_tour(497, 5), ctx),
+		"a tour running into the lifespan end is rejected (within_lifespan)")
+	_assert(s.validate(_tour(490, 10), ctx).is_empty(), "a tour ending the day before the lifespan end passes")
+
+
+func _test_cancel_on_death_and_retire() -> void:
+	for exit in ["die", "retire"]:
+		GM.new_game(TRACE_SEED)
+		var tour := _tour(GM.absolute_day + 30, 5)
+		_assert(GM.book(tour).is_empty(), "%s: a tour books for the living wrestler" % exit)
+		var old_clock := GM.schedule.entries_for(ScheduledEntry.OWNER_PLAYER).filter(
+			func(e: ScheduledEntry): return e.layer == ScheduledEntry.Layer.MONSTER_CLOCK
+		)
+		if exit == "die":
+			GM.die_current_wrestler()
+		else:
+			GM.voluntary_retire()
+		_assert(not GM.schedule.has(tour.id), "%s: the old wrestler's future tour is cancelled" % exit)
+		_assert(old_clock.all(func(e: ScheduledEntry): return not GM.schedule.has(e.id)),
+			"%s: the old wrestler's hidden clock is cancelled" % exit)
+		var ends := GM.schedule.entries_for(ScheduledEntry.OWNER_PLAYER, "lifespan_end")
+		_assert(ends.size() == 1 and ends[0].absolute_day == GM.absolute_day + GM.current_wrestler_node.res.lifespan_days,
+			"%s: exactly one lifespan_end remains, the new wrestler's" % exit)
 
 
 # ---------------------------------------------------------------------------
