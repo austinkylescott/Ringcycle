@@ -12,7 +12,7 @@ res://scripts/data/species/
 
 ## File types
 
-- WrestlerSpeciesResource (`WrestlerSpeciesResource`): canonical species files. These define an `id`, `display_name`, `base_stats`, `growth_profile`, `move_pool`, and optional portrait/sprite resources. Files should be `.tres` or `.res` exported from Godot and use the `WrestlerSpeciesResource` script (`scripts/data/WrestlerSpeciesResource.gd`).
+- WrestlerSpeciesResource (`WrestlerSpeciesResource`): canonical species files. These define an `id`, `display_name`, `base_stats`, `growth_profile`, `move_pool`, and optional portrait/sprite resources. Files should be `.tres` or `.res` exported from Godot and use the `WrestlerSpeciesResource` script (`scripts/data/species/WrestlerSpeciesResource.gd`).
 - WrestlerResource templates (`WrestlerResource`) — deprecated: simple saved `WrestlerResource` templates. Use species files where possible. If present, the registry will detect them as templates, but prefer converting them to `WrestlerSpeciesResource`.
 
 ## SpeciesRegistry behavior
@@ -36,7 +36,7 @@ res://scripts/data/species/
 ## Creating a new species (recommended)
 
 1. In Godot, right-click the `scripts/data` folder and choose "New Resource".
-2. Select `WrestlerSpeciesResource` (backed by `scripts/data/WrestlerSpeciesResource.gd`).
+2. Select `WrestlerSpeciesResource` (backed by `scripts/data/species/WrestlerSpeciesResource.gd`).
 3. Fill fields:
    - `id` (unique string, e.g. `rookie`)
    - `display_name` (human readable)
