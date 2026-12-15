@@ -10,12 +10,9 @@ class_name GameManager
 #   by either CalendarSystem (player) or CareerSimulator (sim). Nothing else
 #   should ever call advance_day() or wrestler.age_one_day() directly.
 #
-# Calendar: tracks world timeline continuously, never resets.
-# Lifespan: tracked on WrestlerResource (days_lived / lifespan_days).
-#
-# RosterManager integration:
-#   RM.tick_day() is called once per advance_day() after the calendar tick.
-#   RM.tick_week() is called once per week boundary after week_started fires.
+# Every timed mechanic is an entry on schedule (see Scheduler). advance_day()
+# resolves the day's entries through _entry_handlers; death, the retire
+# unlock and hints all arrive that way.
 # ---------------------------------------------------------------------------
 
 var current_wrestler_node: Wrestler
@@ -41,9 +38,33 @@ var coaches: Array[CoachResource] = []
 # Hall of Fame — all voluntarily retired wrestlers
 var hall_of_fame: Array[CoachResource] = []
 
-# Retire threshold — rolled per wrestler, fuzzy around 50%
-var retire_option_unlocked: bool  = false
-var _retire_threshold_pct:  float = 0.0
+var schedule := Scheduler.new()
+
+# Set when the wrestler's prime_turn entry fires.
+var retire_option_unlocked: bool = false
+
+# Resolution order for one day. Each name is a method on this node. The
+# order is one of the operator's experiments, so permute this list to try
+# another; nothing else assumes it.
+var day_steps: Array[StringName] = [
+	&"_age_monster",
+	&"_tick_clock",
+	&"_resolve_todays_entries",
+	&"_tick_coaches",
+	&"_tick_roster",
+	&"_check_evolution",
+	&"_week_boundary",
+]
+
+# kind -> handler(entry). A kind with no handler (tv, ple, growth_gate,
+# season_start) only emits entry_fired.
+var _entry_handlers: Dictionary = {
+	"lifespan_end": _on_lifespan_end,
+	"prime_turn":   _on_prime_turn,
+	"hint":         _on_hint,
+}
+
+var _died_today: bool = false
 
 # ---------------------------------------------------------------------------
 # Player contract state
@@ -73,11 +94,18 @@ signal week_started(wrestler: Wrestler)
 signal contract_offered(promotion: PromotionResource)
 signal contract_signed(promotion: PromotionResource)
 signal contract_released(promotion_id: String)
+signal entry_fired(entry: ScheduledEntry)
+signal hint_shown(text: String)
 
 
 # ---------------------------------------------------------------------------
 # Startup
 # ---------------------------------------------------------------------------
+
+func _init() -> void:
+	for kind in ScheduleWriters.SURPRISE_HEADLINES:
+		_entry_handlers[kind] = _on_surprise
+
 
 func _ready() -> void:
 	new_game(int(Time.get_unix_time_from_system() * 1000.0))
@@ -95,8 +123,12 @@ func new_game(game_seed: int) -> void:
 	contract_shows_attended = 0
 	player_relationships = {}
 	retire_option_unlocked = false
+	schedule = Scheduler.new()
 	RM.reset_world()
 	HL.clear()
+	# The calendar always holds the current season and the next one.
+	ScheduleWriters.write_season(schedule, RM.get_all_promotions(), 1, rng)
+	ScheduleWriters.write_season(schedule, RM.get_all_promotions(), 2, rng)
 	_start_new_wrestler()
 
 
@@ -111,63 +143,85 @@ func rng_shuffle(arr: Array) -> void:
 
 # ---------------------------------------------------------------------------
 # THE single day-advance function.
-# Advances both the wrestler's lifespan AND the world calendar exactly once.
-# Returns true if the wrestler died this day (caller should stop and handle).
+# Runs day_steps in order. Returns true if the wrestler died this day; a
+# replacement wrestler is already in place when it returns.
 # ---------------------------------------------------------------------------
 
 func advance_day() -> bool:
-	var wrestler: Wrestler = current_wrestler_node
-	if wrestler == null:
+	if current_wrestler_node == null:
 		return false
+	_died_today = false
+	for step in day_steps:
+		call(step)
+	emit_signal("day_advanced", day, week, month, year)
+	return _died_today
 
-	# 1. Age the wrestler exactly once
-	wrestler.age_one_day()
 
-	# 2. Death check — if dead, retire and return true so caller can react
-	if wrestler.is_dead():
-		die_current_wrestler()
-		return true
+func _age_monster() -> void:
+	current_wrestler_node.age_one_day()
 
-	# 3. Advance world calendar
+
+func _tick_clock() -> void:
 	absolute_day += 1
 
-	# 4. Tick coaches
-	_tick_coaches()
 
-	# 5. Tick the world roster — NPC aging, death, anchor replacement
-	if has_node("/root/RM"):
-		var rm: RosterManager = get_node("/root/RM") as RosterManager
-		if rm != null:
-			rm.tick_day()
-
-	# 6. Check evolution
-	_check_evolution()
-
-	# 7. Check retire threshold
-	_check_retire_threshold()
-
-	# 8. Week boundary — fire signal and tick week-level systems
-	if day == 1:
-		emit_signal("week_started", current_wrestler_node)
-		_on_week_boundary()
-
-	emit_signal("day_advanced", day, week, month, year)
-	return false
+func _resolve_todays_entries() -> void:
+	if ScheduleWriters.SURPRISE_MODE == ScheduleWriters.SurpriseMode.ROLL_ON_DAY:
+		ScheduleWriters.roll_surprise(schedule, absolute_day, rng)
+	for e in schedule.entries_on(absolute_day):
+		# An earlier entry today (a death) may have cancelled this one.
+		if not schedule.has(e.id):
+			continue
+		var handler: Callable = _entry_handlers.get(e.kind, Callable())
+		if handler.is_valid():
+			handler.call(e)
+		emit_signal("entry_fired", e)
 
 
-# Called once per week boundary from advance_day()
+func _tick_roster() -> void:
+	RM.tick_day()
+
+
+func _week_boundary() -> void:
+	if day != 1:
+		return
+	emit_signal("week_started", current_wrestler_node)
+	_on_week_boundary()
+
+
 func _on_week_boundary() -> void:
-	# Tick week-level roster logic (relationship decay, NPC promotion checks)
-	if has_node("/root/RM"):
-		var rm: RosterManager = get_node("/root/RM") as RosterManager
-		if rm != null:
-			rm.tick_week()
+	RM.tick_week()
 
 	# Decay player relationships
 	_tick_player_relationships()
 
 	# Check for contract offer eligibility
 	_check_contract_offer()
+
+	if absolute_day % GameClock.DAYS_PER_YEAR == 0:
+		ScheduleWriters.write_season(schedule, RM.get_all_promotions(), year + 1, rng)
+
+
+# ---------------------------------------------------------------------------
+# Scheduled entry handlers
+# ---------------------------------------------------------------------------
+
+func _on_lifespan_end(_e: ScheduledEntry) -> void:
+	_died_today = true
+	die_current_wrestler()
+
+
+func _on_prime_turn(_e: ScheduledEntry) -> void:
+	retire_option_unlocked = true
+	emit_signal("retire_available")
+
+
+func _on_hint(e: ScheduledEntry) -> void:
+	emit_signal("hint_shown", e.payload.get("text", ""))
+
+
+func _on_surprise(e: ScheduledEntry) -> void:
+	HL._add_entry(e.payload.get("headline", ""), "surprise")
 
 
 # ---------------------------------------------------------------------------
@@ -323,7 +377,8 @@ func get_player_rank() -> String:
 # ---------------------------------------------------------------------------
 
 func _start_new_wrestler() -> void:
-	_retire_threshold_pct  = rng.randf_range(0.45, 0.55)
+	# The retire option opens at this fraction of the lifespan (prime_turn).
+	var prime_fraction := rng.randf_range(0.45, 0.55)
 	retire_option_unlocked = false
 
 	var rookies: Array = SR.get_all_species().filter(
@@ -337,6 +392,7 @@ func _start_new_wrestler() -> void:
 		var species: WrestlerSpeciesResource = valid_rookies[rng.randi() % valid_rookies.size()]
 		var wr := create_wrestler_from_species(species)
 		_load_wrestler_from_resource(wr)
+		_write_monster_clock(prime_fraction)
 		return
 
 	push_warning("GameManager: no valid rookie species found with a complete evolution line")
@@ -345,6 +401,27 @@ func _start_new_wrestler() -> void:
 	default_wr.stage        = "Rookie"
 	default_wr.lifespan_days = 1825
 	_load_wrestler_from_resource(default_wr)
+	_write_monster_clock(prime_fraction)
+
+
+func _write_monster_clock(prime_fraction: float) -> void:
+	var res := current_wrestler_node.res
+	ScheduleWriters.write_monster_clock(
+		schedule, absolute_day, res.lifespan_days, _growth_gate_age(res.species), prime_fraction
+	)
+
+
+# The AGE_MIN of the line's rookie_to_pro conditions, or 0 if it has none.
+func _growth_gate_age(species: WrestlerSpeciesResource) -> int:
+	if species == null:
+		return 0
+	var line := ES.get_line_for_species(species.id)
+	if line == null:
+		return 0
+	for c in line.conditions_rookie_to_pro:
+		if c.type == EvolutionCondition.Type.AGE_MIN:
+			return c.days
+	return 0
 
 
 func create_wrestler_from_species(species: WrestlerSpeciesResource) -> WrestlerResource:
@@ -421,29 +498,6 @@ func die_current_wrestler() -> void:
 	emit_signal("wrestler_died", current_wrestler_node)
 	release_contract()
 	_start_new_wrestler()
-
-
-# ---------------------------------------------------------------------------
-# Retire threshold
-# ---------------------------------------------------------------------------
-
-func _check_retire_threshold() -> void:
-	if retire_option_unlocked:
-		return
-	if current_wrestler_node == null:
-		return
-
-	var res := current_wrestler_node.res
-	if res == null:
-		return
-
-	var original_lifespan := res.days_lived + res.lifespan_days
-	if original_lifespan <= 0:
-		return
-
-	if res.days_lived >= original_lifespan * _retire_threshold_pct:
-		retire_option_unlocked = true
-		emit_signal("retire_available")
 
 
 # ---------------------------------------------------------------------------

@@ -14,10 +14,18 @@ const OTHER_SEED := 99
 const GLOBAL_RANDOM_PATTERN := "(?<![\\w.])(randf|randi|randi_range|randf_range|randfn|randomize|seed)\\(|\\.(shuffle|pick_random)\\("
 const SEEDED_DIRS := ["res://scripts/core", "res://scripts/data"]
 
+const LIVES := 50
+const PLE_WEEK_OF_MONTH := 4
+
 var _pass_count: int = 0
 var _fail_count: int = 0
 
 var _sim: CareerSimulator
+var _fired_today: Array[String] = []
+
+# Lives run bookkeeping, written by _on_entry_fired.
+var _shows_by_week: Dictionary = {}   # "promo_id|absolute_week" -> Array["kind@dow"]
+var _hint_days: Array[int] = []       # hints fired for the current wrestler
 
 
 func _ready() -> void:
@@ -25,6 +33,7 @@ func _ready() -> void:
 
 	_sim = CareerSimulator.new()
 	add_child(_sim)
+	GM.entry_fired.connect(_on_entry_fired)
 
 	print("\n[Test] --- GameClock ---")
 	_test_game_clock()
@@ -32,6 +41,9 @@ func _ready() -> void:
 	print("\n[Test] --- Seeded RNG ---")
 	_test_no_global_random()
 	_test_same_seed_same_run()
+
+	print("\n[Test] --- %d lives: visibility, hints, show placement ---" % LIVES)
+	_test_lives()
 
 	print("\n[Test] ==================== RESULTS: %d passed, %d failed ====================" % [
 		_pass_count, _fail_count
@@ -98,6 +110,99 @@ func _test_same_seed_same_run() -> void:
 
 
 # ---------------------------------------------------------------------------
+# Lives — no player actions, just the clock, until LIVES wrestlers have died
+# ---------------------------------------------------------------------------
+
+func _test_lives() -> void:
+	GM.new_game(TRACE_SEED)
+	_shows_by_week.clear()
+	_hint_days.clear()
+	var started_ms := Time.get_ticks_msec()
+
+	var deaths := 0
+	var unhinted_deaths := 0
+	var off_clock_deaths := 0
+	var countdown_mismatches := 0
+	var leaks: Array[String] = []
+	var end_day := _lifespan_end_day()
+
+	while deaths < LIVES:
+		var died := GM.advance_day()
+		var today := GM.absolute_day
+		if died:
+			deaths += 1
+			if today != end_day:
+				off_clock_deaths += 1
+			if not _hint_days.any(func(d: int): return d <= today - ScheduleWriters.HINT_LEAD_DAYS):
+				unhinted_deaths += 1
+			_hint_days.clear()
+			end_day = _lifespan_end_day()
+		if GM.current_wrestler_node.res.lifespan_days != end_day - today:
+			countdown_mismatches += 1
+		if died or today % GameClock.DAYS_PER_YEAR == 0:
+			leaks.append_array(_view_leaks(today))
+
+	print("[Test] INFO: %d lives took %d days, %d ms" % [
+		LIVES, GM.absolute_day, Time.get_ticks_msec() - started_ms
+	])
+	_assert(off_clock_deaths == 0, "every death fell on its lifespan_end day (%d off)" % off_clock_deaths)
+	_assert(countdown_mismatches == 0,
+		"lifespan_days always equals lifespan_end day minus today (%d mismatches)" % countdown_mismatches)
+	_assert(leaks.is_empty(), "player_view never shows a HIDDEN entry or an unreached HINTED one %s" % str(leaks.slice(0, 5)))
+	_assert(unhinted_deaths == 0,
+		"every death had a hint fired >= %d days before it (%d without)" % [ScheduleWriters.HINT_LEAD_DAYS, unhinted_deaths])
+	_check_show_placement(GameClock.absolute_week(GM.absolute_day) - 1)
+
+
+func _lifespan_end_day() -> int:
+	for e in GM.schedule.entries_for(ScheduledEntry.OWNER_PLAYER, "lifespan_end"):
+		if e.absolute_day > GM.absolute_day:
+			return e.absolute_day
+	return -1
+
+
+func _view_leaks(today: int) -> Array[String]:
+	var out: Array[String] = []
+	var view := GM.schedule.player_view(maxi(0, today - GameClock.DAYS_PER_YEAR), today + GameClock.DAYS_PER_YEAR, today)
+	for e in view:
+		if e.visibility == ScheduledEntry.Visibility.HIDDEN \
+				or (e.visibility == ScheduledEntry.Visibility.HINTED and e.absolute_day > today):
+			out.append("%s@%d" % [e.kind, e.absolute_day])
+	return out
+
+
+# Every promotion, every elapsed week: TV on show_day; a two-show promotion
+# also on day 7; in week 4 of each month the day-7 slot is the PLE.
+func _check_show_placement(last_week: int) -> void:
+	var bad: Array[String] = []
+	for promo in RM.get_all_promotions():
+		for wk in range(1, last_week + 1):
+			var expected: Array = ["tv@%d" % promo.show_day]
+			if (wk - 1) % GameClock.WEEKS_PER_MONTH + 1 == PLE_WEEK_OF_MONTH:
+				expected.append("ple@7")
+			elif promo.weekly_show_count == 2:
+				expected.append("tv@7")
+			var got: Array = _shows_by_week.get("%s|%d" % [promo.id, wk], [])
+			expected.sort()
+			got.sort()
+			if got != expected:
+				bad.append("%s wk%d %s" % [promo.id, wk, str(got)])
+	_assert(bad.is_empty(),
+		"%d weeks x %d promotions: PLE only on week 4 day 7, TV on every scheduled day %s" % [
+			last_week, RM.get_all_promotions().size(), str(bad.slice(0, 5))
+		])
+
+
+func _on_entry_fired(e: ScheduledEntry) -> void:
+	_fired_today.append("%s:%s" % [e.kind, e.owner_id])
+	if e.layer in [ScheduledEntry.Layer.TV, ScheduledEntry.Layer.PLE]:
+		var key := "%s|%d" % [e.owner_id, GameClock.absolute_week(e.absolute_day)]
+		_shows_by_week.get_or_add(key, []).append("%s@%d" % [e.kind, GameClock.day_of_week(e.absolute_day)])
+	elif e.kind == "hint":
+		_hint_days.append(e.absolute_day)
+
+
+# ---------------------------------------------------------------------------
 # Scripted run — deterministic policy on GM.rng
 # ---------------------------------------------------------------------------
 
@@ -112,8 +217,9 @@ func _run_trace(game_seed: int, days: int) -> Array[String]:
 func _play_one_day() -> String:
 	var w := GM.current_wrestler_node
 	_sim._ts.apply_training(w, _sim._choose_action(w, GM.day))
+	_fired_today.clear()
 	var died := GM.advance_day()
-	if GM.day in [6, 7]:
+	if SM.todays_show() != null:
 		SM.run_show()
 	return _trace_line(died)
 
@@ -126,8 +232,8 @@ func _trace_line(died: bool) -> String:
 	var champs: Array[String] = []
 	for promo in RM.get_all_promotions():
 		champs.append(promo.championships[0].champion_id)
-	return "%d|%s|%d|%d|%d|%s|%s|%s" % [
-		GM.absolute_day, w.get_stage(), int(w.get_stat("days_lived")),
+	return "%d|%s|%s|%d|%d|%d|%s|%s|%s" % [
+		GM.absolute_day, ",".join(_fired_today), w.get_stage(), int(w.get_stat("days_lived")),
 		int(w.get_stat("lifespan_days")), int(w.get_stat("fame")),
 		",".join(stats), "died" if died else "", ",".join(champs),
 	]

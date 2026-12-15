@@ -39,11 +39,15 @@ func run_show() -> ShowResult:
 
 	var rank: String             = GM.get_player_rank()
 	var promo: PromotionResource = _get_show_promotion(rank)
-	var is_ple: bool             = promo != null and promo.is_ple_week(GM.week)
+	var show: ScheduledEntry     = todays_show()
+	var is_ple: bool             = show != null and show.layer == ScheduledEntry.Layer.PLE
 	var result: ShowResult       = ShowResult.new()
 
 	result.promotion_name = promo.display_name if promo != null else "Indie Circuit"
-	result.show_name      = promo.get_show_name(GM.week) if promo != null else "Indie Show"
+	if show != null:
+		result.show_name = show.payload["show_name"]
+	else:
+		result.show_name = promo.display_name if promo != null else "Indie Show"
 	result.is_ple         = is_ple
 	result.week           = GM.week
 	result.month          = GM.month
@@ -76,6 +80,14 @@ func run_show() -> ShowResult:
 
 	emit_signal("show_completed", result)
 	return result
+
+
+# The calendar entry for the show the player's promotion runs today, or null.
+func todays_show() -> ScheduledEntry:
+	var promo: PromotionResource = _get_show_promotion(GM.get_player_rank())
+	if promo == null:
+		return null
+	return GM.schedule.show_on(GM.absolute_day, promo.id)
 
 
 # ---------------------------------------------------------------------------

@@ -134,18 +134,6 @@ func release_npc(npc_id: String) -> void:
 	roster_ids.erase(npc_id)
 
 
-# Returns true if this week (given week-of-month 1–4) is a PLE week.
-func is_ple_week(week_of_month: int) -> bool:
-	return week_of_month == ple_week
-
-
-# Returns the show name for a given week.
-func get_show_name(week_of_month: int) -> String:
-	if is_ple_week(week_of_month):
-		return ple_name if ple_name != "" else ("%s PLE" % display_name)
-	return display_name
-
-
 # Returns the championship record for a given id, or null.
 func get_championship(champ_id: String):
 	for c in championships:
