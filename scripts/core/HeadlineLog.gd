@@ -65,6 +65,10 @@ func _add_entry(text: String, type: String) -> void:
 	emit_signal("headline_added", entry)
 
 
+func clear() -> void:
+	_entries.clear()
+
+
 # ---------------------------------------------------------------------------
 # Prune — call on week boundary
 # ---------------------------------------------------------------------------

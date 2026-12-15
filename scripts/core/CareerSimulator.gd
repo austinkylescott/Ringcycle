@@ -72,11 +72,11 @@ func simulate_days(num_days: int) -> void:
 	_week_stat_gains.clear()
 
 	# Roll strategy for this run
-	_is_specialist = randf() < SPECIALIST_STRATEGY_CHANCE
+	_is_specialist = GM.rng.randf() < SPECIALIST_STRATEGY_CHANCE
 	if _is_specialist:
 		# Pick a random stat to drill and a random stat to neglect
 		var stats := StatDefs.CORE.duplicate()
-		stats.shuffle()
+		GM.rng_shuffle(stats)
 		_specialist_stat = stats[0]
 		_neglect_stat    = stats[1]
 
@@ -103,10 +103,10 @@ func simulate_days(num_days: int) -> void:
 			_flush_weekly_summary(week_number)
 			_week_stat_gains.clear()
 			# Re-roll strategy for the new wrestler
-			_is_specialist = randf() < SPECIALIST_STRATEGY_CHANCE
+			_is_specialist = GM.rng.randf() < SPECIALIST_STRATEGY_CHANCE
 			if _is_specialist:
 				var stats := StatDefs.CORE.duplicate()
-				stats.shuffle()
+				GM.rng_shuffle(stats)
 				_specialist_stat = stats[0]
 				_neglect_stat    = stats[1]
 
@@ -188,7 +188,7 @@ func _simulate_one_day(_week: int, day_of_week: int) -> bool:
 		if current_fame < 100:
 			wrestler.add_to_stat("fame", 3)
 			# Simulate a win ~60% of the time for realistic pressure distribution
-			if randf() < 0.6:
+			if GM.rng.randf() < 0.6:
 				wrestler.trigger_event("show_win")
 			else:
 				wrestler.trigger_event("show_loss")
@@ -264,7 +264,7 @@ func _choose_action(wrestler: Wrestler, day_of_week: int) -> String:
 	if pool.is_empty():
 		return "Rest"
 
-	return pool[randi() % pool.size()]
+	return pool[GM.rng.randi() % pool.size()]
 
 
 func _stat_to_standard_action(stat: String) -> String:

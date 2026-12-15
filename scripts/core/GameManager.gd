@@ -20,6 +20,9 @@ class_name GameManager
 
 var current_wrestler_node: Wrestler
 
+# One seeded generator per save. Every roll on the game path draws from it.
+var rng := RandomNumberGenerator.new()
+
 # The only stored time value. 0 = Yr1 Mo1 Wk1 Day1. See GameClock.
 var absolute_day: int = 0
 
@@ -77,7 +80,33 @@ signal contract_released(promotion_id: String)
 # ---------------------------------------------------------------------------
 
 func _ready() -> void:
+	new_game(int(Time.get_unix_time_from_system() * 1000.0))
+
+
+# Resets every piece of game state, then starts a fresh wrestler.
+# The same seed always produces the same world and the same run.
+func new_game(game_seed: int) -> void:
+	rng = RandomNumberGenerator.new()
+	rng.seed = game_seed
+	absolute_day = 0
+	coaches.clear()
+	hall_of_fame.clear()
+	contracted_promotion_id = ""
+	contract_shows_attended = 0
+	player_relationships = {}
+	retire_option_unlocked = false
+	RM.reset_world()
+	HL.clear()
 	_start_new_wrestler()
+
+
+# Seeded Fisher-Yates; Array.shuffle() would use the global generator.
+func rng_shuffle(arr: Array) -> void:
+	for i in range(arr.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp = arr[i]
+		arr[i] = arr[j]
+		arr[j] = tmp
 
 
 # ---------------------------------------------------------------------------
@@ -294,7 +323,7 @@ func get_player_rank() -> String:
 # ---------------------------------------------------------------------------
 
 func _start_new_wrestler() -> void:
-	_retire_threshold_pct  = randf_range(0.45, 0.55)
+	_retire_threshold_pct  = rng.randf_range(0.45, 0.55)
 	retire_option_unlocked = false
 
 	var rookies: Array = SR.get_all_species().filter(
@@ -305,7 +334,7 @@ func _start_new_wrestler() -> void:
 	)
 
 	if not valid_rookies.is_empty():
-		var species: WrestlerSpeciesResource = valid_rookies[randi() % valid_rookies.size()]
+		var species: WrestlerSpeciesResource = valid_rookies[rng.randi() % valid_rookies.size()]
 		var wr := create_wrestler_from_species(species)
 		_load_wrestler_from_resource(wr)
 		return
@@ -326,13 +355,13 @@ func create_wrestler_from_species(species: WrestlerSpeciesResource) -> WrestlerR
 
 	for key in StatDefs.CORE:
 		var base: int = species.base_stats.get(key, 40)
-		wr.set(key, base + randi_range(-5, 5))
+		wr.set(key, base + rng.randi_range(-5, 5))
 
 	wr.lifespan_days = _roll_lifespan(species)
 
 	var all_personalities := PersonalityDefs.all_ids()
 	var eligible := all_personalities.filter(func(p): return p != "legendary")
-	wr.personality = eligible[randi() % eligible.size()]
+	wr.personality = eligible[rng.randi() % eligible.size()]
 
 	wr.training_session_counts = {}
 	wr.personality_pressure    = {}
@@ -344,7 +373,7 @@ func create_wrestler_from_species(species: WrestlerSpeciesResource) -> WrestlerR
 
 
 func _roll_lifespan(species: WrestlerSpeciesResource) -> int:
-	var roll := randi_range(-species.lifespan_variance, species.lifespan_variance)
+	var roll := rng.randi_range(-species.lifespan_variance, species.lifespan_variance)
 	return max(species.lifespan_min, species.lifespan_base + roll)
 
 

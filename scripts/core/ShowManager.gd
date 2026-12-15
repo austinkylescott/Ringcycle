@@ -144,7 +144,7 @@ func _resolve_player_promo(
 				seg_type = "backstage_duo"
 
 	var base_score: float  = _player_promo_score(wrestler)
-	var roll: float        = (randf() * PROMO_ROLL_RANGE) - (PROMO_ROLL_RANGE * 0.5)
+	var roll: float        = (GM.rng.randf() * PROMO_ROLL_RANGE) - (PROMO_ROLL_RANGE * 0.5)
 	var final_score: float = clamp(base_score + roll, 0.0, 1.0)
 
 	var outcome_tier: String = _promo_tier_from_score(final_score)
@@ -217,8 +217,8 @@ func _resolve_player_match(
 	var rank_diff: int = _rank_diff(rank, opponent.rank)
 	player_score += float(rank_diff) * RANK_ADVANTAGE_PER_TIER
 
-	var player_roll: float   = (randf() + randf()) * 0.5 * MATCH_ROLL_RANGE
-	var opponent_roll: float = (randf() + randf()) * 0.5 * MATCH_ROLL_RANGE
+	var player_roll: float   = (GM.rng.randf() + GM.rng.randf()) * 0.5 * MATCH_ROLL_RANGE
+	var opponent_roll: float = (GM.rng.randf() + GM.rng.randf()) * 0.5 * MATCH_ROLL_RANGE
 
 	var player_final: float   = player_score   + player_roll
 	var opponent_final: float = opponent_score + opponent_roll
@@ -334,7 +334,7 @@ func _resolve_background_segment(rank: String, _promo: PromotionResource) -> Sho
 	if npcs_at_rank.size() < 2:
 		return null
 
-	npcs_at_rank.shuffle()
+	GM.rng_shuffle(npcs_at_rank)
 	var npc_a: NPCResource = npcs_at_rank[0]
 	var npc_b: NPCResource = npcs_at_rank[1]
 
@@ -344,8 +344,8 @@ func _resolve_background_segment(rank: String, _promo: PromotionResource) -> Sho
 	seg.participant_a     = npc_a.display_name
 	seg.participant_b     = npc_b.display_name
 
-	var a_score: float = npc_a.get_combat_score() + randf() * MATCH_ROLL_RANGE
-	var b_score: float = npc_b.get_combat_score() + randf() * MATCH_ROLL_RANGE
+	var a_score: float = npc_a.get_combat_score() + GM.rng.randf() * MATCH_ROLL_RANGE
+	var b_score: float = npc_b.get_combat_score() + GM.rng.randf() * MATCH_ROLL_RANGE
 	var a_won: bool    = a_score >= b_score
 	var margin: float  = abs(a_score - b_score) / max(a_score, b_score)
 	var tier: String   = _match_outcome_tier(true, margin, false)
@@ -566,5 +566,5 @@ func _add_headline(headline_type: String, params: Dictionary) -> void:
 
 func _get_finish_move(wrestler: Wrestler) -> String:
 	if wrestler.res != null and not wrestler.res.learned_moves.is_empty():
-		return wrestler.res.learned_moves[randi() % wrestler.res.learned_moves.size()]
+		return wrestler.res.learned_moves[GM.rng.randi() % wrestler.res.learned_moves.size()]
 	return "signature move"

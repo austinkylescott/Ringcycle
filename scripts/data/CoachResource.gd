@@ -51,7 +51,7 @@ static func from_wrestler(w: Wrestler) -> CoachResource:
 
 	# Pick randomly between top two stats
 	var top_two := _get_top_two_stats(res)
-	var chosen  := top_two[randi() % top_two.size()]
+	var chosen  := top_two[GM.rng.randi() % top_two.size()]
 	var stat_val := int(res.get(chosen)) if res.get(chosen) != null else 0
 
 	coach.bonus_stat  = chosen
