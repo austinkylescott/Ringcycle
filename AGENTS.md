@@ -1,0 +1,19 @@
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues for austinkylescott/Ringcycle, managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five-role vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+## Which skills to use
+
+- If I don't yet know what I want: grill-with-docs
+- If the task is clear: implement. For a hard bug: diagnosing-bugs
+- Use pstack only when I type /pstack:poteto-mode, and during that run use its skills, not the Matt Pocock versions.
