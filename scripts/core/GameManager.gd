@@ -15,6 +15,9 @@ class_name GameManager
 # unlock and hints all arrive that way.
 # ---------------------------------------------------------------------------
 
+const SAVE_VERSION := 1
+const SAVE_PATH    := "user://save.json"
+
 var current_wrestler_node: Wrestler
 
 # One seeded generator per save. Every roll on the game path draws from it.
@@ -130,6 +133,67 @@ func new_game(game_seed: int) -> void:
 	ScheduleWriters.write_season(schedule, RM.get_all_promotions(), 1, rng)
 	ScheduleWriters.write_season(schedule, RM.get_all_promotions(), 2, rng)
 	_start_new_wrestler()
+
+
+# ---------------------------------------------------------------------------
+# Save / load
+# ---------------------------------------------------------------------------
+
+func save_state() -> Dictionary:
+	return {
+		"version":      SAVE_VERSION,
+		"absolute_day": absolute_day,
+		# Strings: JSON numbers are doubles and would round a 64-bit state.
+		"rng_seed":     str(rng.seed),
+		"rng_state":    str(rng.state),
+		"schedule":     schedule.to_dict(),
+		"wrestler":     SaveCodec.encode(current_wrestler_node.res),
+		"hall_of_fame": SaveCodec.encode(hall_of_fame),
+		# Every coach is also in the hall of fame. Indices keep them the same objects.
+		"coach_indices": coaches.map(func(c: CoachResource): return hall_of_fame.find(c)),
+		"retire_option_unlocked":  retire_option_unlocked,
+		"contracted_promotion_id": contracted_promotion_id,
+		"contract_shows_attended": contract_shows_attended,
+		"player_relationships":    SaveCodec.encode(player_relationships),
+		"world":     RM.save_state(),
+		"headlines": HL.save_state(),
+	}
+
+
+func load_state(d: Dictionary) -> bool:
+	if d.get("version") != SAVE_VERSION:
+		push_error("GM.load_state: unsupported save version %s" % str(d.get("version")))
+		return false
+	rng = RandomNumberGenerator.new()
+	rng.seed  = String(d["rng_seed"]).to_int()
+	rng.state = String(d["rng_state"]).to_int()
+	absolute_day = d["absolute_day"]
+	schedule = Scheduler.from_dict(d["schedule"])
+	hall_of_fame.assign(SaveCodec.decode(d["hall_of_fame"]))
+	coaches.assign(d["coach_indices"].map(func(i: int): return hall_of_fame[i]))
+	retire_option_unlocked  = d["retire_option_unlocked"]
+	contracted_promotion_id = d["contracted_promotion_id"]
+	contract_shows_attended = d["contract_shows_attended"]
+	player_relationships    = SaveCodec.decode(d["player_relationships"])
+	RM.load_state(d["world"])
+	HL.load_state(d["headlines"])
+	_load_wrestler_from_resource(SaveCodec.decode(d["wrestler"]))
+	return true
+
+
+func save_to_file(path: String = SAVE_PATH) -> Error:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return FileAccess.get_open_error()
+	f.store_string(SaveCodec.to_json(save_state()))
+	return OK
+
+
+func load_from_file(path: String = SAVE_PATH) -> bool:
+	if not FileAccess.file_exists(path):
+		return false
+	var data = SaveCodec.from_json(FileAccess.get_file_as_string(path))
+	return data is Dictionary and load_state(data)
 
 
 # Validates and books an entry (a tour) against the player's contract.

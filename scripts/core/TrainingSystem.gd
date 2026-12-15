@@ -29,10 +29,6 @@ class_name TrainingSystem
 #     End of Legend career:        250–400 range; 800+ requires show/tour bonuses
 # ---------------------------------------------------------------------------
 
-# Tracks which stats were trained this in-game week for varied detection.
-# Cleared by on_week_start() each Monday.
-var _stats_trained_this_week: Array[String] = []
-
 
 # ---------------------------------------------------------------------------
 # Base deltas
@@ -147,8 +143,8 @@ func apply_training(w: Wrestler, action_name: String) -> void:
 		w.record_training_session(primary_stat)
 
 		# Track for varied week detection
-		if not primary_stat in _stats_trained_this_week:
-			_stats_trained_this_week.append(primary_stat)
+		if not primary_stat in w.res.stats_trained_this_week:
+			w.res.stats_trained_this_week.append(primary_stat)
 
 		# Stress accumulation
 		var stress_tick := 0.005
@@ -172,6 +168,8 @@ func apply_training(w: Wrestler, action_name: String) -> void:
 # ---------------------------------------------------------------------------
 
 func on_week_start(w: Wrestler) -> void:
-	if w != null and _stats_trained_this_week.size() >= 3:
+	if w == null:
+		return
+	if w.res.stats_trained_this_week.size() >= 3:
 		w.apply_personality_pressure("train_varied")
-	_stats_trained_this_week.clear()
+	w.res.stats_trained_this_week.clear()

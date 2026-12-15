@@ -114,6 +114,22 @@ func reset_world() -> void:
 	])
 
 
+func save_state() -> Dictionary:
+	return {
+		"npc_counter": _npc_counter,
+		"npcs":        SaveCodec.encode(_npcs),
+		"promotions":  SaveCodec.encode(_promotions),
+		"anchors":     SaveCodec.encode(_anchors),
+	}
+
+
+func load_state(d: Dictionary) -> void:
+	_npc_counter = d["npc_counter"]
+	_npcs        = SaveCodec.decode(d["npcs"])
+	_promotions  = SaveCodec.decode(d["promotions"])
+	_anchors     = SaveCodec.decode(d["anchors"])
+
+
 func _generate_world() -> void:
 	# Generate one promotion per rank tier
 	for rank in RANK_ORDER:

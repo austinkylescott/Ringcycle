@@ -77,6 +77,17 @@ class ChampionshipRecord:
 	var champion_id: String  = ""  # NPC id or player wrestler id. Empty = vacant.
 	var reign_days: int      = 0   # days the current champion has held the title
 
+	func to_dict() -> Dictionary:
+		return {"id": id, "display_name": display_name, "champion_id": champion_id, "reign_days": reign_days}
+
+	static func from_dict(d: Dictionary) -> ChampionshipRecord:
+		var c := ChampionshipRecord.new()
+		c.id           = d["id"]
+		c.display_name = d["display_name"]
+		c.champion_id  = d["champion_id"]
+		c.reign_days   = d["reign_days"]
+		return c
+
 @export var championships: Array = []  # Array[ChampionshipRecord]
 
 

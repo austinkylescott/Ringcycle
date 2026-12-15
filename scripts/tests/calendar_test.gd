@@ -15,6 +15,13 @@ const GLOBAL_RANDOM_PATTERN := "(?<![\\w.])(randf|randi|randi_range|randf_range|
 const SEEDED_DIRS := ["res://scripts/core", "res://scripts/data"]
 
 const LIVES := 50
+const GOLDEN_DAYS := 2 * GameClock.DAYS_PER_YEAR
+const SAVE_DAY := 300
+const SCRAMBLE_DAYS := 10
+const SAVE_FILE := "user://calendar_test_save.json"
+# sha256 of the TRACE_SEED golden trace. A change here is a behavior change:
+# update it only when that change is intended.
+const GOLDEN_HASH := "edb51cd936ddba008d5bb4926f9ef5f8bb5f849ffbb5dd0ce9cd2aee44f6e3ad"
 const PLE_WEEK_OF_MONTH := 4
 
 var _pass_count: int = 0
@@ -22,6 +29,7 @@ var _fail_count: int = 0
 
 var _sim: CareerSimulator
 var _fired_today: Array[String] = []
+var _countdown_mismatches: int = 0
 
 # Lives run bookkeeping, written by _on_entry_fired.
 var _shows_by_week: Dictionary = {}   # "promo_id|absolute_week" -> Array["kind@dow"]
@@ -41,6 +49,9 @@ func _ready() -> void:
 	print("\n[Test] --- Seeded RNG ---")
 	_test_no_global_random()
 	_test_same_seed_same_run()
+
+	print("\n[Test] --- Golden seed and save/load ---")
+	_test_golden()
 
 	print("\n[Test] --- Tours: validation and cancellation ---")
 	_test_tour_validation()
@@ -111,6 +122,55 @@ func _test_same_seed_same_run() -> void:
 	var c := _run_trace(OTHER_SEED, 120)
 	_assert(a == b, "same seed gives an identical 120-day trace")
 	_assert(a != c, "a different seed gives a different trace")
+
+
+# ---------------------------------------------------------------------------
+# Golden seed
+# ---------------------------------------------------------------------------
+
+func _test_golden() -> void:
+	_countdown_mismatches = 0
+	var started_ms := Time.get_ticks_msec()
+	var golden := _run_trace(TRACE_SEED, GOLDEN_DAYS)
+	var run_ms := Time.get_ticks_msec() - started_ms
+	var hash := "\n".join(golden).sha256_text()
+	print("[Test] INFO: golden %d-day run took %d ms, hash %s" % [GOLDEN_DAYS, run_ms, hash])
+
+	_assert(_run_trace(TRACE_SEED, GOLDEN_DAYS) == golden, "two uninterrupted runs give identical %d-day traces" % GOLDEN_DAYS)
+	_assert(hash == GOLDEN_HASH, "golden trace hash is unchanged (got %s)" % hash)
+	_assert(_run_trace_with_reload(TRACE_SEED, false) == golden,
+		"save at day %d, scramble with another seed, load in memory: trace matches" % SAVE_DAY)
+	_assert(_run_trace_with_reload(TRACE_SEED, true) == golden,
+		"save at day %d to a JSON file, scramble, reload from disk: trace matches" % SAVE_DAY)
+	_assert(_countdown_mismatches == 0,
+		"lifespan_days equals lifespan_end day minus today on every golden day (%d mismatches)" % _countdown_mismatches)
+
+
+func _run_trace_with_reload(game_seed: int, through_disk: bool) -> Array[String]:
+	GM.new_game(game_seed)
+	var trace: Array[String] = [_world_line()]
+	for _i in SAVE_DAY:
+		trace.append(_play_one_day())
+
+	var snapshot := {}
+	if through_disk:
+		_assert(GM.save_to_file(SAVE_FILE) == OK, "save file written")
+	else:
+		snapshot = GM.save_state()
+
+	GM.new_game(OTHER_SEED)
+	for _i in SCRAMBLE_DAYS:
+		_play_one_day()
+
+	if through_disk:
+		_assert(GM.load_from_file(SAVE_FILE), "save file loads")
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
+	else:
+		_assert(GM.load_state(snapshot), "in-memory save loads")
+
+	for _i in GOLDEN_DAYS - SAVE_DAY:
+		trace.append(_play_one_day())
+	return trace
 
 
 # ---------------------------------------------------------------------------
@@ -280,6 +340,8 @@ func _play_one_day() -> String:
 	var died := GM.advance_day()
 	if SM.todays_show() != null:
 		SM.run_show()
+	if GM.current_wrestler_node.res.lifespan_days != _lifespan_end_day() - GM.absolute_day:
+		_countdown_mismatches += 1
 	return _trace_line(died)
 
 

@@ -69,6 +69,14 @@ func clear() -> void:
 	_entries.clear()
 
 
+func save_state() -> Array:
+	return SaveCodec.encode(_entries)
+
+
+func load_state(entries: Array) -> void:
+	_entries = SaveCodec.decode(entries)
+
+
 # ---------------------------------------------------------------------------
 # Prune — call on week boundary
 # ---------------------------------------------------------------------------
