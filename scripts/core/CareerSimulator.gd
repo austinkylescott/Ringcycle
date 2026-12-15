@@ -15,10 +15,6 @@ const LOG_WEEKLY_PRESSURE    := true
 const LOG_EVOLUTION_PROGRESS := true
 const LOG_NOTABLE_EVENTS     := true
 
-const DAYS_PER_WEEK  := 7
-const DAYS_PER_MONTH := 28
-const DAYS_PER_YEAR  := 336   # 12 months × 4 weeks × 7 days
-
 const REST_FATIGUE_THRESHOLD := 70
 const INTENSIVE_FATIGUE_MAX  := 30
 const INTENSIVE_MORALE_MIN   := 60
@@ -65,7 +61,7 @@ func _on_week_started(wrestler: Wrestler) -> void:
 # ---------------------------------------------------------------------------
 
 func simulate_weeks(num_weeks: int) -> void:
-	simulate_days(num_weeks * DAYS_PER_WEEK)
+	simulate_days(num_weeks * GameClock.DAYS_PER_WEEK)
 
 
 func simulate_days(num_days: int) -> void:
@@ -116,7 +112,7 @@ func simulate_days(num_days: int) -> void:
 
 		wrestler = GM.current_wrestler_node
 
-		if day_of_week == DAYS_PER_WEEK:
+		if day_of_week == GameClock.DAYS_PER_WEEK:
 			_flush_weekly_summary(week_number)
 			_week_stat_gains.clear()
 			day_of_week = 1

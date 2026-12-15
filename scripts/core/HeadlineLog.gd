@@ -54,7 +54,7 @@ func _add_entry(text: String, type: String) -> void:
 		"month": GM.month,
 		"year":  GM.year,
 		"type":  type,
-		"absolute_week": _absolute_week(),
+		"absolute_week": GM.absolute_week(),
 	}
 	_entries.append(entry)
 
@@ -70,7 +70,7 @@ func _add_entry(text: String, type: String) -> void:
 # ---------------------------------------------------------------------------
 
 func prune_old_headlines() -> void:
-	var current_week: int = _absolute_week()
+	var current_week: int = GM.absolute_week()
 	_entries = _entries.filter(func(e: Dictionary):
 		return (current_week - e.get("absolute_week", 0)) <= MAX_AGE_WEEKS
 	)
@@ -89,7 +89,7 @@ func get_all() -> Array:
 
 # Returns headlines from the current week only.
 func get_this_week() -> Array:
-	var aw: int = _absolute_week()
+	var aw: int = GM.absolute_week()
 	return _entries.filter(
 		func(e: Dictionary): return e.get("absolute_week", 0) == aw
 	)
@@ -97,7 +97,7 @@ func get_this_week() -> Array:
 
 # Returns headlines from the last N weeks, newest first.
 func get_recent(num_weeks: int = 4) -> Array:
-	var aw: int = _absolute_week()
+	var aw: int = GM.absolute_week()
 	var result := _entries.filter(func(e: Dictionary):
 		return (aw - e.get("absolute_week", 0)) <= num_weeks
 	)
@@ -129,10 +129,6 @@ func get_latest(count: int = 5) -> Array:
 # ---------------------------------------------------------------------------
 # Internal helpers
 # ---------------------------------------------------------------------------
-
-func _absolute_week() -> int:
-	return ((GM.year - 1) * 48) + ((GM.month - 1) * 4) + GM.week
-
 
 static func _get_instance() -> HeadlineLog:
 	var tree := Engine.get_main_loop()

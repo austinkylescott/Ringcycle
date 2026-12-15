@@ -162,7 +162,7 @@ func tick_week() -> void:
 	# are decayed by ShowManager after each show)
 	for npc in _npcs.values():
 		for rel in npc.relationships.values():
-			rel.tick_decay(_absolute_week())
+			rel.tick_decay(GM.absolute_week())
 
 	# Check career NPCs for rank promotion
 	for npc in _npcs.values():
@@ -519,13 +519,3 @@ func get_random_opponent(rank: String, exclude_id: String = "") -> NPCResource:
 		# Fall back to generating a transient if nobody is available
 		return generate_transient_opponent(rank)
 	return pool[randi() % pool.size()]
-
-
-# ---------------------------------------------------------------------------
-# Absolute week counter helper
-# Converts GM calendar into a monotonically increasing week number.
-# ---------------------------------------------------------------------------
-
-func _absolute_week() -> int:
-	# GM.year and GM.month are 1-based, GM.week is 1-4
-	return ((GM.year - 1) * 48) + ((GM.month - 1) * 4) + GM.week

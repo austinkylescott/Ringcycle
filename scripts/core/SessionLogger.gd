@@ -110,7 +110,7 @@ func log_header(text: String) -> void:
 # ---------------------------------------------------------------------------
 
 func _calendar_stamp() -> String:
-	return "Yr%d Mo%d Wk%d Day%d" % [GM.year, GM.month, GM.week, GM.day]
+	return GameClock.label(GM.absolute_day)
 
 
 func _format_changes(changes: Dictionary) -> String:

@@ -18,14 +18,19 @@ class_name GameManager
 #   RM.tick_week() is called once per week boundary after week_started fires.
 # ---------------------------------------------------------------------------
 
-var current_wrestler_res:  WrestlerResource
 var current_wrestler_node: Wrestler
 
-# World calendar — continuous, never resets
-var day:   int = 1
-var week:  int = 1
-var month: int = 1
-var year:  int = 1
+# The only stored time value. 0 = Yr1 Mo1 Wk1 Day1. See GameClock.
+var absolute_day: int = 0
+
+var day: int:
+	get: return GameClock.day_of_week(absolute_day)
+var week: int:
+	get: return GameClock.week_of_month(absolute_day)
+var month: int:
+	get: return GameClock.month(absolute_day)
+var year: int:
+	get: return GameClock.year(absolute_day)
 
 # Coach queue — index 0 = primary, index 1 = secondary
 var coaches: Array[CoachResource] = []
@@ -95,8 +100,7 @@ func advance_day() -> bool:
 		return true
 
 	# 3. Advance world calendar
-	var prev_week: int = week
-	_tick_calendar()
+	absolute_day += 1
 
 	# 4. Tick coaches
 	_tick_coaches()
@@ -114,26 +118,12 @@ func advance_day() -> bool:
 	_check_retire_threshold()
 
 	# 8. Week boundary — fire signal and tick week-level systems
-	if week != prev_week:
+	if day == 1:
 		emit_signal("week_started", current_wrestler_node)
 		_on_week_boundary()
 
 	emit_signal("day_advanced", day, week, month, year)
 	return false
-
-
-# Internal calendar tick — only called from advance_day()
-func _tick_calendar() -> void:
-	day += 1
-	if day > 7:
-		day = 1
-		week += 1
-		if week > 4:
-			week = 1
-			month += 1
-			if month > 12:
-				month = 1
-				year += 1
 
 
 # Called once per week boundary from advance_day()
@@ -165,7 +155,7 @@ func get_player_relationship(npc_id: String) -> RelationshipRecord:
 			if rm != null:
 				npc = rm.get_npc(npc_id)
 		var npc_name: String = npc.display_name if npc != null else npc_id
-		var rel: RelationshipRecord = RelationshipRecord.create(npc_id, npc_name, _absolute_week())
+		var rel: RelationshipRecord = RelationshipRecord.create(npc_id, npc_name, absolute_week())
 		player_relationships[npc_id] = rel
 	return player_relationships[npc_id]
 
@@ -174,11 +164,11 @@ func get_player_relationship(npc_id: String) -> RelationshipRecord:
 # Called by ShowManager after resolving each show event.
 func record_player_interaction(npc_id: String, event_type: String) -> void:
 	var rel: RelationshipRecord = get_player_relationship(npc_id)
-	rel.record_interaction(event_type, _absolute_week())
+	rel.record_interaction(event_type, absolute_week())
 
 
 func _tick_player_relationships() -> void:
-	var current_week := _absolute_week()
+	var current_week := absolute_week()
 	for rel in player_relationships.values():
 		rel.tick_decay(current_week)
 
@@ -359,7 +349,6 @@ func _roll_lifespan(species: WrestlerSpeciesResource) -> int:
 
 
 func _load_wrestler_from_resource(res: WrestlerResource) -> void:
-	current_wrestler_res = res
 	if is_instance_valid(current_wrestler_node):
 		current_wrestler_node.queue_free()
 	current_wrestler_node = Wrestler.new()
@@ -507,8 +496,8 @@ func _get_rm_promotion(promo_id: String) -> PromotionResource:
 	return rm.get_promotion(promo_id)
 
 
-func _absolute_week() -> int:
-	return ((year - 1) * 48) + ((month - 1) * 4) + week
+func absolute_week() -> int:
+	return GameClock.absolute_week(absolute_day)
 
 
 # ---------------------------------------------------------------------------

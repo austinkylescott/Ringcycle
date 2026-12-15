@@ -530,10 +530,10 @@ func _record_npc_interaction(
 			var other_npc: NPCResource = rm.get_npc(other_id)
 			other_name = other_npc.display_name if other_npc != null else other_id
 		npc.relationships[other_id] = RelationshipRecord.create(
-			other_id, other_name, _absolute_week()
+			other_id, other_name, GM.absolute_week()
 		)
 	var rel: RelationshipRecord = npc.relationships[other_id]
-	rel.record_interaction(event_type, _absolute_week())
+	rel.record_interaction(event_type, GM.absolute_week())
 
 
 # ---------------------------------------------------------------------------
@@ -568,7 +568,3 @@ func _get_finish_move(wrestler: Wrestler) -> String:
 	if wrestler.res != null and not wrestler.res.learned_moves.is_empty():
 		return wrestler.res.learned_moves[randi() % wrestler.res.learned_moves.size()]
 	return "signature move"
-
-
-func _absolute_week() -> int:
-	return ((GM.year - 1) * 48) + ((GM.month - 1) * 4) + GM.week
