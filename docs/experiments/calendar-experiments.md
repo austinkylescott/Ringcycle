@@ -1,5 +1,18 @@
 # Calendar experiments: seeded Monte Carlo on the scheduler
 
+## Operator decisions (2026-12-15)
+
+The operator settled the questions this document left open. Those marked "later step" are not built yet.
+
+- **Cadence: per day (experiment 1).** The player decides every day. Skipping the training animation jumps to the next decision.
+- **Lifespan: kept at about 6.5 years (experiment 6).** The flat 2190 ± 365 day roll stays.
+- **PLEs: one a month, every one a big event (experiment 4).** The Big 4 fall in months 1, 4, 7 and 10, and month 4 is the flagship. Each PLE entry carries its tier (`regular`, `big4` or `flagship`) from `ScheduleWriters.PLE_TIER_BY_MONTH`.
+- **Tournaments: two a season (experiment 4).** Month 6's PLE is a single-night tournament. Month 12 is a multi-day tournament: one TENTPOLE round entry per day of the PLE week, ending with the final on the PLE. Both are rows in `ScheduleWriters.TOURNAMENTS`. Names are placeholders.
+- **Hints: the first one lands 112 days before death (experiment 5).** Later step: hints escalate through body tells, coach remarks, crowd and press, and a stat dip.
+- **Lifespan readout (later step).** A menu shows a fuzzy lifespan. The exact date comes only from a rare item, a coach or a story beat.
+- **Tours (later step).** A tour lasts 2 to 3 weeks. Rest after a tour is a warning, never a refusal, and so is a tour over the player's own shows. `Scheduler.book()` refuses only on `no_overlap` and `within_lifespan`.
+- **Promotions (later step).** The player works for one promotion for now.
+
 These are the experiments that `docs/prompts/calendar-scheduler.md` asks for under "Prototype and decide by experiment". Each one runs thousands of headless monster lives through `GM.advance_day()` on the day-keyed scheduler.
 
 This document settles two choices: surprise timing (experiment 2) and the resolution order inside `advance_day()` (experiment 3). The other four belong to the operator. For those, it gives the numbers and the options and picks nothing.
@@ -181,9 +194,9 @@ The data file has all twelve combinations.
 |---|---|---|---|---|---|---|---|
 | 7 | 1 | 0.1 | 4.5% | 8.5% | 100% | 24.5% | 4.5 / 8.5% |
 | 14 | 2 | 0.3 | 9.1% | 17.5% | 100% | 25.8% | 4.5 / 9.0% |
-| 28 (current) | 4 | 0.5 | 16.6% | 34.3% | 100% | 25.8% | 3.6 / 8.3% |
+| 28 (game value when measured) | 4 | 0.5 | 16.6% | 34.3% | 100% | 25.8% | 3.6 / 8.3% |
 | 56 | 8 | 1.1 | 33.5% | 66.8% | 100% | 25.8% | 4.1 / 8.2% |
-| 112 | 16 | 2.1 | 67.0% | 100% | 100% | 25.8% | 4.7 / 8.3% |
+| 112 (chosen) | 16 | 2.1 | 67.0% | 100% | 100% | 25.8% | 4.7 / 8.3% |
 
 - **Shows left after the hint scale with K.** It works out to about one show per week and one PLE per 8 weeks, at this policy's attendance.
 - **Pick K by how many big events the hint should still leave.** "A last tentpole after the warning" goes from rare at 28 days to likely at 56 days with 4 tentpoles per year, or at 112 days with 2.
@@ -233,7 +246,7 @@ The one way to move the share without the window is to anchor births to the cale
 
 ## Other findings that change the design
 
-- **The scheduler keeps every past entry forever.** By count from `write_season`, three one-show and three two-show promotions write about 470 entries per game year (inferred, not measured). A 20-monster game runs about 130 years, or about 60,000 entries. `cancel_owner_from` and `entries_for` scan all of them on every death. The save file grows with them. Pruning entries older than today, apart from history the game needs, would bound both.
+- **The scheduler kept every past entry forever (fixed).** On the calendar test's seed it held 11,002 entries after 20 years and 161,687 after 321 years, and `cancel_owner_from` and `entries_for` scanned all of them on every death. Each season boundary now prunes every entry that ended before it, keeping a tour for `REST_DAYS_AFTER_TOUR` more days because the rest warning reads it. The same run now holds 997 entries at year 20 and 1,005 at year 321. Both lookups read a per-owner index.
 - **Appearance targets need a show-aware policy first.** The current policy skips 44% of TV and is bimodal on PLEs. Those numbers measure the policy, not the calendar.
 
 ## Data
