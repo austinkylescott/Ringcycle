@@ -8,8 +8,8 @@ The operator settled the questions this document left open. Those marked "later 
 - **Lifespan: kept at about 6.5 years (experiment 6).** The flat 2190 ± 365 day roll stays.
 - **PLEs: one a month, every one a big event (experiment 4).** The Big 4 fall in months 1, 4, 7 and 10, and month 4 is the flagship. Each PLE entry carries its tier (`regular`, `big4` or `flagship`) from `ScheduleWriters.PLE_TIER_BY_MONTH`.
 - **Tournaments: two a season (experiment 4).** Month 6's PLE is a single-night tournament. Month 12 is a multi-day tournament: one TENTPOLE round entry per day of the PLE week, ending with the final on the PLE. Both are rows in `ScheduleWriters.TOURNAMENTS`. Names are placeholders.
-- **Hints: the first one lands 112 days before death (experiment 5).** Later step: hints escalate through body tells, coach remarks, crowd and press, and a stat dip.
-- **Lifespan readout (later step).** A menu shows a fuzzy lifespan. The exact date comes only from a rare item, a coach or a story beat.
+- **Hints: the first one lands 112 days before death (experiment 5).** Built: five stages in `ScheduleWriters.HINT_STAGES` (112, 84, 56, 28 and 7 days out) escalate through body tells, coach remarks, the press and a stat decline (`Wrestler.DECLINE`).
+- **Lifespan readout.** Built: the Status screen shows a fuzzy band (`GM.life_band()`). The exact date shows only after `GM.reveal_exact_lifespan()`. No item, coach or story beat calls it yet.
 - **Tours (later step).** A tour lasts 2 to 3 weeks. Rest after a tour is a warning, never a refusal, and so is a tour over the player's own shows. `Scheduler.book()` refuses only on `no_overlap` and `within_lifespan`.
 - **Promotions (later step).** The player works for one promotion for now.
 

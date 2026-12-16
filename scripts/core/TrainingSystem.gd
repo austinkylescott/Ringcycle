@@ -14,7 +14,8 @@ class_name TrainingSystem
 #   3. compute_effective_delta() scales core gains through:
 #        - get_growth_multiplier() — species profile, personality, soft cap
 #        - get_training_efficiency() — fatigue and morale combined factor
-#      Support stats (fatigue, morale) are never scaled — always applied raw.
+#      Support stats (fatigue, morale) are applied raw, except that fatigue
+#      recovery is scaled by get_fatigue_recovery() (the decline).
 #   4. apply_training() writes delta, records session, fires personality pressure
 #
 # CalendarSystem calls on_week_start(wrestler) every Monday.
@@ -103,7 +104,7 @@ func is_intensive(action_name: String) -> bool:
 # ---------------------------------------------------------------------------
 # Effective delta computation
 # Core stats scaled by growth multiplier * training efficiency.
-# Support stats (fatigue, morale) always applied raw.
+# Support stats applied raw, except fatigue recovery, which decline scales.
 # ---------------------------------------------------------------------------
 
 func compute_effective_delta(w: Wrestler, base: Dictionary) -> Dictionary:
@@ -115,6 +116,8 @@ func compute_effective_delta(w: Wrestler, base: Dictionary) -> Dictionary:
 		if key in StatDefs.CORE:
 			var growth_mult := w.get_growth_multiplier(key)
 			eff[key] = roundi(value * growth_mult * efficiency)
+		elif key == "fatigue" and value < 0.0:
+			eff[key] = roundi(value * w.get_fatigue_recovery())
 		else:
 			eff[key] = value
 

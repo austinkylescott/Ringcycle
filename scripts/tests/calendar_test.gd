@@ -33,9 +33,10 @@ var _countdown_mismatches: int = 0
 
 # Lives run bookkeeping, written by _on_entry_fired.
 var _shows_by_week: Dictionary = {}   # "promo_id|absolute_week" -> Array["kind@dow"]
-var _hint_days: Array[int] = []       # hints fired for the current wrestler
+var _hint_fires: Array = []          # [day, intensity] of each hint fired for the current wrestler
 var _ples: Dictionary = {}            # "promo_id|year|month" -> PLE payload
 var _rounds: Dictionary = {}          # "promo_id|year" -> Array[[day, round, final]]
+var _hints_shown: Array = []          # [channel, text] of every hint_shown since the last clear
 
 
 func _ready() -> void:
@@ -44,6 +45,7 @@ func _ready() -> void:
 	_sim = CareerSimulator.new()
 	add_child(_sim)
 	GM.entry_fired.connect(_on_entry_fired)
+	GM.hint_shown.connect(func(channel: String, text: String): _hints_shown.append([channel, text]))
 
 	print("\n[Test] --- GameClock ---")
 	_test_game_clock()
@@ -59,6 +61,13 @@ func _ready() -> void:
 	_test_tour_validation()
 	_test_cancel_on_death_and_retire()
 	_test_prune()
+
+	print("\n[Test] --- Death hints, decline, life band ---")
+	_test_hint_channels()
+	_test_decline()
+	_test_life_band()
+	_test_reveal()
+	_test_gymhub()
 
 	print("\n[Test] --- %d lives: visibility, hints, show placement ---" % LIVES)
 	_test_lives()
@@ -246,13 +255,14 @@ func _test_cancel_on_death_and_retire() -> void:
 func _test_lives() -> void:
 	GM.new_game(TRACE_SEED)
 	_shows_by_week.clear()
-	_hint_days.clear()
+	_hint_fires.clear()
+	_hints_shown.clear()
 	_ples.clear()
 	_rounds.clear()
 	var started_ms := Time.get_ticks_msec()
 
 	var deaths := 0
-	var unhinted_deaths := 0
+	var bad_hint_lives: Array[String] = []
 	var off_clock_deaths := 0
 	var countdown_mismatches := 0
 	var leaks: Array[String] = []
@@ -268,9 +278,10 @@ func _test_lives() -> void:
 			deaths += 1
 			if today != end_day:
 				off_clock_deaths += 1
-			if not _hint_days.any(func(d: int): return d <= today - ScheduleWriters.HINT_LEAD_DAYS):
-				unhinted_deaths += 1
-			_hint_days.clear()
+			var problem := _hint_problem(today)
+			if problem != "":
+				bad_hint_lives.append(problem)
+			_hint_fires.clear()
 			end_day = _lifespan_end_day()
 		if GM.current_wrestler_node.res.lifespan_days != end_day - today:
 			countdown_mismatches += 1
@@ -284,8 +295,10 @@ func _test_lives() -> void:
 	_assert(countdown_mismatches == 0,
 		"lifespan_days always equals lifespan_end day minus today (%d mismatches)" % countdown_mismatches)
 	_assert(leaks.is_empty(), "player_view never shows a HIDDEN entry or an unreached HINTED one %s" % str(leaks.slice(0, 5)))
-	_assert(unhinted_deaths == 0,
-		"every death had a hint fired >= %d days before it (%d without)" % [ScheduleWriters.HINT_LEAD_DAYS, unhinted_deaths])
+	_assert(bad_hint_lives.is_empty(),
+		"every death had a hint at each stage lead %s, the first >= 112 days out, escalating (%d bad) %s" % [
+			str(_stage_leads()), bad_hint_lives.size(), str(bad_hint_lives.slice(0, 3))])
+	_check_hint_texts(_hints_shown.map(func(h: Array): return h[1]))
 	_check_show_placement(GameClock.absolute_week(GM.absolute_day) - 1)
 	_check_big_events(GM.year - 1)
 	_check_pruned(entries_at_year_20)
@@ -320,6 +333,252 @@ func _test_prune() -> void:
 	_assert(not s.has(tv.id) and s.entries_on(10).is_empty(), "pruning drops an entry that ended before the cutoff")
 	_assert(s.book(_tour(26, 3))["warnings"] == ["rest_gap"],
 		"a tour that ended the day before pruning still raises the rest warning")
+
+
+# ---------------------------------------------------------------------------
+# Death hints
+# ---------------------------------------------------------------------------
+
+# A newborn, unsigned and with no coach, played to its third hint.
+func _test_hint_channels() -> void:
+	GM.new_game(TRACE_SEED)
+	var hint_days := _player_hint_days()
+	_hints_shown.clear()
+	_advance_to(hint_days[0] - 1)
+	_assert(_hints_shown.is_empty(), "no hint shows before the first hint day")
+	GM.advance_day()
+	var first := _hints_shown.duplicate()
+	_assert(first.size() == 1 and first[0][0] == "body_tell",
+		"the first hint is a lone body tell %s" % str(first))
+
+	_advance_to(hint_days[2] - 1)
+	var press_before := HL.get_by_type("hint").size()
+	var shown_before := _hints_shown.size()
+	GM.advance_day()
+	var third := _hints_shown.slice(shown_before)
+	var by_channel := {}
+	for h in third:
+		by_channel[h[0]] = h[1]
+	_assert(by_channel.has("body_tell") and by_channel.has("coach_remark") and by_channel.has("press"),
+		"by the third hint the body, the coach and the press all show it %s" % str(third))
+	_assert(String(by_channel.get("coach_remark", "")).begins_with(NarrativeLibrary.HINT_FALLBACK_COACH),
+		"with no coach assigned, the house trainer speaks the coach remark")
+	var press: Array = HL.get_by_type("hint")
+	_assert(press.size() == press_before + 1 and press[-1]["text"] == by_channel.get("press"),
+		"the press hint lands in the headlines")
+	var seen: Array = GM.current_wrestler_node.res.hints_seen.map(func(h: Dictionary): return [h["channel"], h["text"]])
+	_assert(seen == _hints_shown, "the wrestler keeps every hint it was shown, in order (%d)" % seen.size())
+
+
+# Each hint day of one life: the monster after the hint trains and rests no
+# better than itself the day before, given the same fatigue and morale, and
+# the hint itself takes no core stat away.
+func _test_decline() -> void:
+	GM.new_game(TRACE_SEED)
+	var ts := TrainingSystem.new()
+	var worse_gain := 0
+	var worse_rest := 0
+	var bad: Array[String] = []
+	var hint_days := _player_hint_days()
+	for i in hint_days.size():
+		_advance_to(hint_days[i] - 1)
+		var before: WrestlerResource = GM.current_wrestler_node.res.duplicate(true)
+		GM.advance_day()
+		var after: WrestlerResource = GM.current_wrestler_node.res.duplicate(true)
+		for key in StatDefs.CORE:
+			if after.get(key) < before.get(key):
+				bad.append("stage %d lowered %s" % [i + 1, key])
+		var gain_before := _try(ts, before, "Heavy Lifting", 0, 100)
+		var gain_after := _try(ts, after, "Heavy Lifting", 0, 100)
+		var rest_before := -_try(ts, before, "Rest", 60, 50, "fatigue")
+		var rest_after := -_try(ts, after, "Rest", 60, 50, "fatigue")
+		if gain_after > gain_before or rest_after > rest_before or gain_after < 0:
+			bad.append("stage %d gain %d->%d rest %d->%d" % [i + 1, gain_before, gain_after, rest_before, rest_after])
+		worse_gain += int(gain_after < gain_before)
+		worse_rest += int(rest_after < rest_before)
+	ts.free()
+	_assert(bad.is_empty(), "no hint day makes training pay more, rest clear more, or a core stat drop %s" % str(bad))
+	_assert(worse_rest == hint_days.size(), "every hint day leaves rest clearing less fatigue (%d of %d)" % [worse_rest, hint_days.size()])
+	_assert(worse_gain >= 2, "training gains visibly shrink across the hint days (%d of %d)" % [worse_gain, hint_days.size()])
+
+
+# One whole life, no reveal: the band walks its stages in order, and no
+# readout ever holds a digit (no day count, no date). Then the band and the
+# decline survive save/load mid-decline, in memory and through a file.
+func _test_life_band() -> void:
+	GM.new_game(TRACE_SEED)
+	var bands: Array[String] = [GM.life_band()]
+	var digit := RegEx.create_from_string("\\d")
+	var leaky: Array[String] = []
+	var twilight_snapshot := {}
+	var twilight_state := []
+	while not GM.advance_day():
+		var readout := GM.life_readout()
+		if digit.search(readout) != null:
+			leaky.append(readout)
+		if readout != bands[-1]:
+			bands.append(readout)
+		if twilight_snapshot.is_empty() and readout == "Twilight":
+			twilight_snapshot = GM.save_state()
+			twilight_state = _decline_state()
+			_assert(GM.save_to_file(SAVE_FILE) == OK, "save file written in the twilight")
+	_assert(bands == ["Fresh", "Rising", "In their prime", "Veteran", "Twilight"],
+		"the life band walks Fresh, Rising, In their prime, Veteran, Twilight %s" % str(bands))
+	_assert(leaky.is_empty(), "no readout in a life without a reveal holds a digit %s" % str(leaky.slice(0, 3)))
+
+	GM.new_game(OTHER_SEED)
+	_assert(GM.load_state(twilight_snapshot) and _decline_state() == twilight_state,
+		"in-memory save/load mid-decline keeps the band, the decline and the hints %s" % str(twilight_state.slice(0, 2)))
+	GM.new_game(OTHER_SEED)
+	_assert(GM.load_from_file(SAVE_FILE) and _decline_state() == twilight_state,
+		"file save/load mid-decline keeps the band, the decline and the hints")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
+
+
+func _decline_state() -> Array:
+	var ts := TrainingSystem.new()
+	var rest := _try(ts, GM.current_wrestler_node.res, "Rest", 60, 50, "fatigue")
+	ts.free()
+	return [GM.life_readout(), rest, GM.current_wrestler_node.res.hints_seen.duplicate(true)]
+
+
+# Only reveal_exact_lifespan puts the death date in the readout, and it stays
+# there through save/load.
+func _test_reveal() -> void:
+	GM.new_game(TRACE_SEED)
+	_advance_to(400)
+	var date := GameClock.label(_lifespan_end_day())
+	var reveals: Array = []
+	var on_reveal := func(_w: Wrestler, source: String): reveals.append(source)
+	GM.lifespan_revealed.connect(on_reveal)
+	_assert(not GM.life_readout().contains(date), "before a reveal the readout has no death date (%s)" % GM.life_readout())
+	GM.reveal_exact_lifespan("test_item")
+	GM.reveal_exact_lifespan("test_item")
+	GM.lifespan_revealed.disconnect(on_reveal)
+	_assert(GM.life_readout().contains(date) and reveals == ["test_item"],
+		"a reveal puts the exact death date %s in the readout, once (%s)" % [date, GM.life_readout()])
+	_advance_to(410)
+	_assert(GM.load_state(GM.save_state()) and GM.life_readout().contains(date),
+		"the revealed date holds as days pass and through save/load")
+	GM.die_current_wrestler()
+	_assert(not GM.life_readout().contains("("), "the next wrestler starts unrevealed (%s)" % GM.life_readout())
+
+
+# GymHub through one whole life: the top bar's Life field, the hint label, the
+# status screen and the retire dialog name the band, never a count of days.
+func _test_gymhub() -> void:
+	GM.new_game(TRACE_SEED)
+	var hub: Control = load("res://scenes/GymHub.tscn").instantiate()
+	add_child(hub)
+	var top_bar: Label = hub.get_node("TopBar/Label")
+	var hint_label: Label = hub.get_node("HintLabel")
+	var digit := RegEx.create_from_string("\\d")
+	var life_field := RegEx.create_from_string("\\| Life: ([^|]*) \\|")
+	var bad: Array[String] = []
+	var bands := {}
+	var hint_lines := {}
+	var screens := 0
+	while not GM.advance_day():
+		var m := life_field.search(top_bar.text)
+		var life := m.get_string(1) if m != null else "<no Life field>"
+		bands[life] = true
+		if m == null or life != GM.life_band() or top_bar.text.contains("days left"):
+			bad.append(top_bar.text)
+		if hint_label.text != "":
+			hint_lines[hint_label.text] = true
+		if GM.absolute_day in _player_hint_days():
+			var status := _open_status(hub)
+			var shown: String = status.get_node("Panel/VBox/LifeLabel").text
+			if shown != "Life: %s" % GM.life_band() or status.get_node("Panel/VBox/ScrollContainer/HintList").get_child_count() == 0:
+				bad.append("status: %s" % shown)
+			status.free()
+			screens += 1
+			if GM.retire_option_unlocked:
+				var problem := _retire_dialog_problem(hub)
+				if problem != "":
+					bad.append(problem)
+	bad.append_array(hint_lines.keys().filter(func(t: String): return digit.search(t) != null))
+	remove_child(hub)
+	hub.free()
+	_assert(bad.is_empty() and screens == ScheduleWriters.HINT_STAGES.size() and hint_lines.size() > 0,
+		"GymHub over one life shows bands %s, %d hint lines and %d status screens, never a day count %s" % [
+			str(bands.keys()), hint_lines.size(), screens, str(bad.slice(0, 3))])
+
+
+func _open_status(hub: Control) -> Control:
+	var modal: Control = hub.get_node("ModalLayer")
+	var before := modal.get_child_count()
+	(hub.get_node("Actions/StatusButton") as Button).pressed.emit()
+	return modal.get_child(before)
+
+
+# "" when the retire dialog gives the band for the time left, else its text.
+func _retire_dialog_problem(hub: Control) -> String:
+	hub._on_retire_pressed()
+	var dialog: ConfirmationDialog = hub.get_child(hub.get_child_count() - 1)
+	var text := dialog.dialog_text
+	dialog.free()
+	return "" if text.contains("Life: %s\n" % GM.life_band()) and not text.contains("Days remaining") else "retire: " + text
+
+
+# Change in stat from one action by a copy of res set to fatigue and morale.
+# stat "" sums the core stat gains.
+func _try(ts: TrainingSystem, res: WrestlerResource, action: String, fatigue: int, morale: int, stat: String = "") -> int:
+	var w := Wrestler.new()
+	w.apply_resource(res)
+	w.set_stat_absolute("fatigue", fatigue)
+	w.set_stat_absolute("morale", morale)
+	var keys: Array = [stat] if stat != "" else StatDefs.CORE
+	var sum_before := 0
+	for k in keys:
+		sum_before += int(w.get_stat(k))
+	ts.apply_training(w, action)
+	var sum_after := 0
+	for k in keys:
+		sum_after += int(w.get_stat(k))
+	w.free()
+	return sum_after - sum_before
+
+
+# No hint line could state a count of days: none holds a digit or an unfilled slot.
+func _check_hint_texts(texts: Array) -> void:
+	var digit := RegEx.create_from_string("\\d")
+	var pool_lines: Array = []
+	for channel in NarrativeLibrary.HINT_LINES:
+		for pool in NarrativeLibrary.HINT_LINES[channel]:
+			pool_lines.append_array(pool)
+	var bad := pool_lines.filter(func(t: String): return digit.search(t) != null) \
+		+ texts.filter(func(t: String): return digit.search(t) != null or t.contains("{"))
+	_assert(not texts.is_empty() and bad.is_empty(),
+		"%d hints shown and %d pool lines: no digits, no unfilled slots %s" % [texts.size(), pool_lines.size(), str(bad.slice(0, 3))])
+
+
+func _player_hint_days() -> Array:
+	var days: Array = GM.schedule.entries_for(ScheduledEntry.OWNER_PLAYER, "hint").map(
+		func(e: ScheduledEntry): return e.absolute_day)
+	days.sort()
+	return days
+
+
+func _advance_to(day: int) -> void:
+	while GM.absolute_day < day:
+		GM.advance_day()
+
+
+func _stage_leads() -> Array:
+	return ScheduleWriters.HINT_STAGES.map(func(s: Dictionary): return s["lead"])
+
+
+# "" when the hints fired this life landed on every stage lead, the first at
+# least 112 days before death_day, with intensity never falling and rising overall.
+func _hint_problem(death_day: int) -> String:
+	var leads: Array = _hint_fires.map(func(h: Array): return death_day - h[0])
+	var intensities: Array = _hint_fires.map(func(h: Array): return h[1])
+	var ok: bool = leads == _stage_leads() and not leads.is_empty() and leads[0] >= 112 \
+		and intensities[-1] > intensities[0]
+	for i in range(1, intensities.size()):
+		ok = ok and intensities[i] >= intensities[i - 1]
+	return "" if ok else "death@%d leads %s intensities %s" % [death_day, str(leads), str(intensities)]
 
 
 func _lifespan_end_day() -> int:
@@ -397,7 +656,7 @@ func _on_entry_fired(e: ScheduledEntry) -> void:
 		_rounds.get_or_add("%s|%d" % [e.owner_id, GameClock.year(e.absolute_day)], []).append(
 			[e.absolute_day, e.payload["round"], e.payload["final"]])
 	elif e.kind == "hint":
-		_hint_days.append(e.absolute_day)
+		_hint_fires.append([e.absolute_day, int(e.payload["intensity"])])
 
 
 # ---------------------------------------------------------------------------

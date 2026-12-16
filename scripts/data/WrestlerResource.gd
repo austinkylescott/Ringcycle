@@ -56,6 +56,20 @@ class_name WrestlerResource
 @export var lifespan_days: int = 1825   # overwritten at birth by GameManager
 @export var days_lived: int    = 0
 
+# Death hints the player has been shown, oldest first: {day, channel, text}.
+@export var hints_seen: Array[Dictionary] = []
+
+# The intensity of the last stat_dip hint, 0 before any. Indexes Wrestler.DECLINE.
+@export var decline_stage: int = 0
+
+# Monster-clock kinds that have fired for this wrestler ("growth_gate",
+# "prime_turn"). With decline_stage, the only inputs to GM.life_band().
+@export var clock_fired: Array[String] = []
+
+# Set by a rare reveal (GM.reveal_exact_lifespan). Only then does the
+# player see the exact death date.
+@export var lifespan_revealed: bool = false
+
 
 # ---------------------------------------------------------------------------
 # Personality

@@ -131,7 +131,37 @@ func get_training_efficiency() -> float:
 	var fatigue_factor: float = lerp(1.0, 0.3, fatigue / 100.0)
 	var morale_factor: float  = lerp(0.8, 1.2, morale  / 100.0)
 
-	return fatigue_factor * morale_factor
+	return fatigue_factor * morale_factor * _decline()["training"]
+
+
+# ---------------------------------------------------------------------------
+# Decline — the last months before a hidden death. A stat_dip hint sets the
+# stage; training pays less and rest clears less fatigue. Core stats never drop.
+# ---------------------------------------------------------------------------
+
+# Indexed by decline_stage. training scales training efficiency; recovery
+# scales the fatigue a rest clears.
+const DECLINE := [
+	{"training": 1.0,  "recovery": 1.0},
+	{"training": 0.95, "recovery": 0.9},
+	{"training": 0.88, "recovery": 0.8},
+	{"training": 0.8,  "recovery": 0.7},
+	{"training": 0.7,  "recovery": 0.6},
+	{"training": 0.6,  "recovery": 0.5},
+]
+
+
+func set_decline_stage(stage: int) -> void:
+	if res != null:
+		res.decline_stage = stage
+
+
+func get_fatigue_recovery() -> float:
+	return _decline()["recovery"]
+
+
+func _decline() -> Dictionary:
+	return DECLINE[res.decline_stage if res != null else 0]
 
 
 # ---------------------------------------------------------------------------
@@ -176,6 +206,22 @@ func record_championship(championship_id: String) -> void:
 	if not championship_id in res.championships_held:
 		res.championships_held.append(championship_id)
 	trigger_event("championship_won")
+
+
+func record_clock(kind: String) -> void:
+	if res != null and not kind in res.clock_fired:
+		res.clock_fired.append(kind)
+
+
+func reveal_lifespan() -> void:
+	if res != null:
+		res.lifespan_revealed = true
+
+
+func record_hint(day: int, channel: String, text: String) -> void:
+	if res == null:
+		return
+	res.hints_seen.append({"day": day, "channel": channel, "text": text})
 
 
 # Call when an injury event fires.
@@ -308,6 +354,9 @@ func get_display_name() -> String:
 
 func get_stage() -> String:
 	return res.stage if res != null else ""
+
+func get_hints_seen() -> Array:
+	return res.hints_seen.duplicate(true) if res != null else []
 
 func get_personality_display() -> String:
 	return PersonalityDefs.get_display_name(res.personality) if res != null else ""

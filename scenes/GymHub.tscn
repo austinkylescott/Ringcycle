@@ -46,6 +46,10 @@ text = "Attend Show"
 layout_mode = 2
 text = "Headlines"
 
+[node name="StatusButton" type="Button" parent="Actions"]
+layout_mode = 2
+text = "Status"
+
 [node name="TourButton" type="Button" parent="Actions" unique_id=1189807601]
 layout_mode = 2
 disabled = true
@@ -99,6 +103,15 @@ offset_bottom = 96.0
 layout_mode = 2
 text = "Contract: None (Indie)"
 vertical_alignment = 1
+
+[node name="HintLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 130.0
+offset_top = 100.0
+offset_right = 1100.0
+offset_bottom = 124.0
+modulate = Color(0.85, 0.8, 0.65, 1)
+clip_text = true
 
 [node name="LogPanel" type="RichTextLabel" parent="." unique_id=1132572186]
 layout_mode = 1

@@ -8,6 +8,7 @@ extends Control
 @onready var rest_button:      Button          = $Actions/RestButton
 @onready var show_button:      Button          = $Actions/ShowButton
 @onready var headlines_button: Button          = $Actions/HeadlinesButton
+@onready var status_button:    Button          = $Actions/StatusButton
 @onready var tour_button:      Button          = $Actions/TourButton
 @onready var retire_button:    Button          = $Actions/RetireButton
 @onready var modal_layer:      Control         = $ModalLayer
@@ -21,6 +22,7 @@ extends Control
 @onready var log_panel:        RichTextLabel   = $LogPanel
 @onready var career_sim:       CareerSimulator = $CareerSimulator
 @onready var contract_label:   Label           = $ContractBar/ContractLabel
+@onready var hint_label:       Label           = $HintLabel
 
 var _stats_snapshot: Dictionary = {}
 var _retire_first_confirmation_shown: bool = false
@@ -43,6 +45,7 @@ func _ready() -> void:
 	rest_button.pressed.connect(_on_rest_pressed)
 	show_button.pressed.connect(_on_show_pressed)
 	headlines_button.pressed.connect(_on_headlines_pressed)
+	status_button.pressed.connect(_on_status_pressed)
 
 	tour_button.disabled = true
 	tour_button.text     = "Tour (Soon)"
@@ -65,6 +68,7 @@ func _ready() -> void:
 	GM.wrestler_retired.connect(_on_wrestler_retired)
 	GM.wrestler_changed.connect(_on_wrestler_changed)
 	GM.retire_available.connect(_on_retire_available)
+	GM.hint_shown.connect(_on_hint_shown)
 	GM.contract_offered.connect(_on_contract_offered)
 	GM.contract_signed.connect(_on_contract_signed)
 	GM.contract_released.connect(_on_contract_released)
@@ -89,13 +93,8 @@ func _refresh_ui() -> void:
 	for key in StatDefs.CORE:
 		parts.append("%s: %d" % [key.capitalize(), int(wrestler.get_stat(key))])
 
-	var days_lived: int  = int(wrestler.get_stat("days_lived"))
-	var lifespan: int    = int(wrestler.get_stat("lifespan_days"))
-	var original: int    = days_lived + lifespan
-	var pct_lived: int   = int((float(days_lived) / float(original)) * 100.0) if original > 0 else 0
-
 	$TopBar/Label.text = (
-		"Yr %d Mo %d Wk %d Day %d | %s (%s) | %s | Fatigue: %d | Morale: %d | Fame: %d | Life: %d%% (%d days left) | Mood: %s"
+		"Yr %d Mo %d Wk %d Day %d | %s (%s) | %s | Fatigue: %d | Morale: %d | Fame: %d | Life: %s | Mood: %s"
 		% [
 			GM.year, GM.month, GM.week, GM.day,
 			wrestler.get_display_name(),
@@ -104,8 +103,7 @@ func _refresh_ui() -> void:
 			int(wrestler.get_stat("fatigue")),
 			int(wrestler.get_stat("morale")),
 			int(wrestler.get_stat("fame")),
-			pct_lived,
-			lifespan,
+			GM.life_readout(),
 			wrestler.get_personality_display(),
 		]
 	)
@@ -251,6 +249,25 @@ func _on_headlines_pressed() -> void:
 
 
 # ---------------------------------------------------------------------------
+# Status and hints
+# ---------------------------------------------------------------------------
+
+func _on_status_pressed() -> void:
+	var screen: StatusScreen = preload(
+		"res://scenes/menus/StatusScreen.tscn"
+	).instantiate()
+	modal_layer.add_child(screen)
+	screen.dismissed.connect(_close_menus)
+	screen.present()
+
+
+func _on_hint_shown(channel: String, text: String) -> void:
+	if channel != "press":
+		hint_label.text = text
+	_log_to_panel("… %s" % text)
+
+
+# ---------------------------------------------------------------------------
 # Contract handlers
 # ---------------------------------------------------------------------------
 
@@ -329,7 +346,6 @@ func _on_retire_pressed() -> void:
 	if wrestler == null:
 		return
 
-	var days_left: int  = int(wrestler.get_stat("lifespan_days"))
 	var stage: String   = wrestler.get_stage()
 	var preview: CoachResource = _get_retire_preview(wrestler)
 
@@ -338,13 +354,13 @@ func _on_retire_pressed() -> void:
 	dialog.dialog_text = (
 		"Retire %s now?\n\n"
 		+ "Stage: %s\n"
-		+ "Days remaining as coach: ~%d\n"
+		+ "Life: %s\n"
 		+ "Estimated coaching bonus: %s +%d\n\n"
 		+ "This cannot be undone."
 	) % [
 		wrestler.get_display_name(),
 		stage,
-		days_left,
+		GM.life_readout(),
 		preview.bonus_stat,
 		preview.bonus_value,
 	]
@@ -438,6 +454,7 @@ func _on_day_advanced(_day: int, _week: int, _month: int, _year: int) -> void:
 
 func _on_wrestler_changed(_wrestler: Wrestler) -> void:
 	_retire_first_confirmation_shown = false
+	hint_label.text = ""
 	_refresh_ui()
 
 

@@ -265,6 +265,103 @@ const HEADLINE_PROMOTION := [
 
 
 # ---------------------------------------------------------------------------
+# Death hints — channel -> one pool per intensity, intensity 1 first.
+# Subtle at 1, unmistakable at 5, and never a count of days.
+# Slots: {a} the wrestler, {coach} the trainer, {promotion} the player's promotion.
+# ---------------------------------------------------------------------------
+
+const HINT_LINES := {
+	"body_tell": [
+		[
+			"{a} shakes out a hand between sets, then carries on like nothing happened.",
+			"{a} takes the ring steps a little slower today.",
+			"{a} sleeps straight through the morning bell.",
+			"There's a faint hitch in {a}'s stride on the cooldown lap.",
+		],
+		[
+			"{a} rolls a shoulder that never used to need rolling.",
+			"The tape on {a}'s knees is getting thicker.",
+			"{a} sits on the apron for a long breath before climbing back in.",
+		],
+		[
+			"{a} winces getting up from a simple bump.",
+			"It takes {a} a long while to stop breathing hard after the drill.",
+			"{a}'s grip slips on the top rope. Then it slips again.",
+		],
+		[
+			"{a} needs the ropes to stand after a routine fall.",
+			"{a}'s hands shake while lacing up, and the knot takes forever.",
+			"{a} nods off on the bench between drills.",
+			"Last week's bruises still haven't faded on {a}.",
+		],
+		[
+			"{a} moves like every joint is arguing with the rest.",
+			"{a} stares at the ring for a long time before getting in. Something in their eyes has gone quiet.",
+			"{a} can barely raise both arms overhead anymore.",
+			"{a} sits down in the middle of the drill and stays down.",
+		],
+	],
+	"coach_remark": [
+		[
+			"{coach}: \"You're dragging your feet a little. Late night?\"",
+			"{coach} squints at {a}'s footwork and says nothing, which is worse.",
+			"{coach}: \"Bit slow off the ropes today. Shake it out.\"",
+		],
+		[
+			"{coach}: \"Your recovery isn't what it was. Go easy on the heavy days.\"",
+			"{coach} quietly swaps the afternoon drills for something lighter.",
+			"{coach}: \"I've seen this in good workers before. Listen to your body.\"",
+		],
+		[
+			"{coach}: \"If there's a match you've been saving yourself for, start wanting it.\"",
+			"{coach} watches {a} cool down and rubs the back of their neck. \"We should talk about what comes next.\"",
+			"{coach}: \"You've still got it. You just don't have as much of it.\"",
+		],
+		[
+			"{coach}: \"Whatever you've got left, spend it on the nights that matter.\"",
+			"{coach} stops the drill halfway. \"That's enough. Save it.\"",
+			"{coach}: \"If you're thinking about hanging up the boots, nobody here would blame you.\"",
+		],
+		[
+			"{coach}, very quietly: \"Whatever you want to do, do it now.\"",
+			"{coach} doesn't run drills today. They just sit with {a} by the ring.",
+			"{coach}: \"It's been an honour. I mean that.\"",
+		],
+	],
+	"press": [
+		[
+			"Is {a} a half-step slow? Ringside regulars think so",
+			"{a} looks tired in the gym, say {promotion} insiders",
+			"Fans notice {a} favouring one side",
+		],
+		[
+			"Whispers grow: has {a} lost a step?",
+			"{a} skips the post-show signing and {promotion} fans wonder why",
+			"Ringside chatter turns to {a}'s conditioning",
+		],
+		[
+			"Is the clock running down on {a}?",
+			"{a} still game, but the burst is gone",
+			"{promotion} crowd notices {a} slowing between spots",
+		],
+		[
+			"Farewell tour? {a} fuels retirement talk",
+			"{a}'s best days are behind them, say veterans",
+			"Fans chant {a}'s name like they're saying goodbye",
+		],
+		[
+			"Locker room braces for the worst as {a} fades",
+			"Tribute videos already in the works for {a}, sources say",
+			"{a} looks like a ghost of the wrestler fans fell for",
+		],
+	],
+}
+
+# Who speaks a coach_remark when no coach is assigned.
+const HINT_FALLBACK_COACH := "The house trainer"
+
+
+# ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
 
@@ -327,6 +424,14 @@ static func get_headline(headline_type: String, params: Dictionary) -> String:
 	var pool: Array = _headline_pool(headline_type)
 	if pool.is_empty():
 		return ""
+	return _fill(pool[GM.rng.randi() % pool.size()], params)
+
+
+# Returns a filled death hint for channel ("body_tell" | "coach_remark" |
+# "press") at intensity 1-5.
+# params keys: a, coach, promotion
+static func get_hint(channel: String, intensity: int, params: Dictionary) -> String:
+	var pool: Array = HINT_LINES[channel][intensity - 1]
 	return _fill(pool[GM.rng.randi() % pool.size()], params)
 
 
