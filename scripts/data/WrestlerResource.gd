@@ -59,6 +59,9 @@ class_name WrestlerResource
 # Death hints the player has been shown, oldest first: {day, channel, text}.
 @export var hints_seen: Array[Dictionary] = []
 
+# The intensity of the last stat_dip hint, 0 before any. Indexes Wrestler.DECLINE.
+@export var decline_stage: int = 0
+
 
 # ---------------------------------------------------------------------------
 # Personality

@@ -295,6 +295,7 @@ func _on_hint(e: ScheduledEntry) -> void:
 	var intensity: int = e.payload["intensity"]
 	for channel: String in e.payload["channels"]:
 		if channel == "stat_dip":
+			current_wrestler_node.set_decline_stage(intensity)
 			continue
 		var text := NarrativeLibrary.get_hint(channel, intensity, _hint_params())
 		current_wrestler_node.record_hint(absolute_day, channel, text)

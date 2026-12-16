@@ -64,6 +64,7 @@ func _ready() -> void:
 
 	print("\n[Test] --- Death hints ---")
 	_test_hint_channels()
+	_test_decline()
 
 	print("\n[Test] --- %d lives: visibility, hints, show placement ---" % LIVES)
 	_test_lives()
@@ -364,6 +365,57 @@ func _test_hint_channels() -> void:
 		"the press hint lands in the headlines")
 	var seen: Array = GM.current_wrestler_node.res.hints_seen.map(func(h: Dictionary): return [h["channel"], h["text"]])
 	_assert(seen == _hints_shown, "the wrestler keeps every hint it was shown, in order (%d)" % seen.size())
+
+
+# Each hint day of one life: the monster after the hint trains and rests no
+# better than itself the day before, given the same fatigue and morale, and
+# the hint itself takes no core stat away.
+func _test_decline() -> void:
+	GM.new_game(TRACE_SEED)
+	var ts := TrainingSystem.new()
+	var worse_gain := 0
+	var worse_rest := 0
+	var bad: Array[String] = []
+	var hint_days := _player_hint_days()
+	for i in hint_days.size():
+		_advance_to(hint_days[i] - 1)
+		var before: WrestlerResource = GM.current_wrestler_node.res.duplicate(true)
+		GM.advance_day()
+		var after: WrestlerResource = GM.current_wrestler_node.res.duplicate(true)
+		for key in StatDefs.CORE:
+			if after.get(key) < before.get(key):
+				bad.append("stage %d lowered %s" % [i + 1, key])
+		var gain_before := _try(ts, before, "Heavy Lifting", 0, 100)
+		var gain_after := _try(ts, after, "Heavy Lifting", 0, 100)
+		var rest_before := -_try(ts, before, "Rest", 60, 50, "fatigue")
+		var rest_after := -_try(ts, after, "Rest", 60, 50, "fatigue")
+		if gain_after > gain_before or rest_after > rest_before or gain_after < 0:
+			bad.append("stage %d gain %d->%d rest %d->%d" % [i + 1, gain_before, gain_after, rest_before, rest_after])
+		worse_gain += int(gain_after < gain_before)
+		worse_rest += int(rest_after < rest_before)
+	ts.free()
+	_assert(bad.is_empty(), "no hint day makes training pay more, rest clear more, or a core stat drop %s" % str(bad))
+	_assert(worse_rest == hint_days.size(), "every hint day leaves rest clearing less fatigue (%d of %d)" % [worse_rest, hint_days.size()])
+	_assert(worse_gain >= 2, "training gains visibly shrink across the hint days (%d of %d)" % [worse_gain, hint_days.size()])
+
+
+# Change in stat from one action by a copy of res set to fatigue and morale.
+# stat "" sums the core stat gains.
+func _try(ts: TrainingSystem, res: WrestlerResource, action: String, fatigue: int, morale: int, stat: String = "") -> int:
+	var w := Wrestler.new()
+	w.apply_resource(res)
+	w.set_stat_absolute("fatigue", fatigue)
+	w.set_stat_absolute("morale", morale)
+	var keys: Array = [stat] if stat != "" else StatDefs.CORE
+	var sum_before := 0
+	for k in keys:
+		sum_before += int(w.get_stat(k))
+	ts.apply_training(w, action)
+	var sum_after := 0
+	for k in keys:
+		sum_after += int(w.get_stat(k))
+	w.free()
+	return sum_after - sum_before
 
 
 # No hint line could state a count of days: none holds a digit or an unfilled slot.

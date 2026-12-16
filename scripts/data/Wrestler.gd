@@ -131,7 +131,37 @@ func get_training_efficiency() -> float:
 	var fatigue_factor: float = lerp(1.0, 0.3, fatigue / 100.0)
 	var morale_factor: float  = lerp(0.8, 1.2, morale  / 100.0)
 
-	return fatigue_factor * morale_factor
+	return fatigue_factor * morale_factor * _decline()["training"]
+
+
+# ---------------------------------------------------------------------------
+# Decline — the last months before a hidden death. A stat_dip hint sets the
+# stage; training pays less and rest clears less fatigue. Core stats never drop.
+# ---------------------------------------------------------------------------
+
+# Indexed by decline_stage. training scales training efficiency; recovery
+# scales the fatigue a rest clears.
+const DECLINE := [
+	{"training": 1.0,  "recovery": 1.0},
+	{"training": 0.95, "recovery": 0.9},
+	{"training": 0.88, "recovery": 0.8},
+	{"training": 0.8,  "recovery": 0.7},
+	{"training": 0.7,  "recovery": 0.6},
+	{"training": 0.6,  "recovery": 0.5},
+]
+
+
+func set_decline_stage(stage: int) -> void:
+	if res != null:
+		res.decline_stage = stage
+
+
+func get_fatigue_recovery() -> float:
+	return _decline()["recovery"]
+
+
+func _decline() -> Dictionary:
+	return DECLINE[res.decline_stage if res != null else 0]
 
 
 # ---------------------------------------------------------------------------
