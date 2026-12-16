@@ -11,6 +11,19 @@ const HINT_LEAD_DAYS := 28
 # PENDING OPERATOR DECISION: the hint fiction. Placeholder text only.
 const HINT_PLACEHOLDER_TEXT := "[hint placeholder] Your wrestler seems slower to recover lately."
 
+# Every month's PLE is a big event. Months not listed are "regular".
+const PLE_TIER_BY_MONTH := {1: "big4", 4: "flagship", 7: "big4", 10: "big4"}
+
+# The tournaments of each season. A tournament's final is its month's PLE.
+# single_night: the PLE is the whole tournament.
+# multi_day: one TENTPOLE round entry per day, the last round on the PLE day.
+const TOURNAMENTS := [
+	{"month": 6,  "format": "single_night"},
+	{"month": 12, "format": "multi_day", "rounds": 4},
+]
+# PENDING OPERATOR DECISION: names
+const TOURNAMENT_NAME := "%s Grand Prix"
+
 # Surprises are rolled in exactly one place (roll_surprise). The mode picks
 # when: all at once when a season is written, or each day as it arrives.
 # PREROLL_SEASON, chosen by experiment 2 (docs/experiments/calendar-experiments.md):
@@ -29,7 +42,8 @@ const SURPRISE_HEADLINES := {
 
 # Writes one season of PUBLIC TV and PLE entries for every promotion.
 # TV runs on show_day each week, and also on day 7 for two-show promotions.
-# The PLE runs on day 7 of ple_week and takes that day's TV slot.
+# The PLE runs on day 7 of ple_week and takes that day's TV slot. Its payload
+# carries its tier and, in a tournament month, the tournament format.
 static func write_season(schedule: Scheduler, promotions: Array, season_year: int, rng: RandomNumberGenerator) -> void:
 	var start := GameClock.day_for(season_year, 1, 1, 1)
 	var marker := ScheduledEntry.create(
@@ -45,6 +59,9 @@ static func write_season(schedule: Scheduler, promotions: Array, season_year: in
 			var slots := _show_slots(promo, GameClock.week_of_month(week_start))
 			for dow in slots:
 				schedule.add(_show_entry(promo, week_start + dow - 1, slots[dow]))
+		for t in TOURNAMENTS:
+			if t["format"] == "multi_day":
+				_write_tournament_rounds(schedule, promo, season_year, t)
 
 	if SURPRISE_MODE == SurpriseMode.PREROLL_SEASON:
 		# Day 0 never resolves (play starts on it), so nothing is rolled for it.
@@ -92,16 +109,40 @@ static func _show_slots(promo: PromotionResource, week_of_month: int) -> Diction
 
 
 static func _show_entry(promo: PromotionResource, day: int, kind: String) -> ScheduledEntry:
-	var is_ple := kind == "ple"
-	var show_name := promo.display_name
-	if is_ple:
-		show_name = promo.ple_name if promo.ple_name != "" else "%s PLE" % promo.display_name
-	return ScheduledEntry.create(
-		day,
-		ScheduledEntry.Layer.PLE if is_ple else ScheduledEntry.Layer.TV,
-		ScheduledEntry.Visibility.PUBLIC,
-		kind, promo.id, {"show_name": show_name}
-	)
+	if kind == "tv":
+		return ScheduledEntry.create(
+			day, ScheduledEntry.Layer.TV, ScheduledEntry.Visibility.PUBLIC,
+			kind, promo.id, {"show_name": promo.display_name}
+		)
+	var month := GameClock.month(day)
+	var payload := {
+		"show_name": promo.ple_name if promo.ple_name != "" else "%s PLE" % promo.display_name,
+		"tier": PLE_TIER_BY_MONTH.get(month, "regular"),
+	}
+	var t := _tournament_in(month)
+	if not t.is_empty():
+		payload["tournament"] = t["format"]
+		payload["tournament_name"] = TOURNAMENT_NAME % promo.display_name
+	return ScheduledEntry.create(day, ScheduledEntry.Layer.PLE, ScheduledEntry.Visibility.PUBLIC, kind, promo.id, payload)
+
+
+# One PUBLIC TENTPOLE entry per round, on consecutive days ending on the PLE.
+static func _write_tournament_rounds(schedule: Scheduler, promo: PromotionResource, season_year: int, t: Dictionary) -> void:
+	var rounds: int = t["rounds"]
+	var final_day := GameClock.day_for(season_year, t["month"], promo.ple_week, GameClock.DAYS_PER_WEEK)
+	for r in range(1, rounds + 1):
+		schedule.add(ScheduledEntry.create(
+			final_day - rounds + r, ScheduledEntry.Layer.TENTPOLE, ScheduledEntry.Visibility.PUBLIC,
+			"tournament_round", promo.id,
+			{"tournament_name": TOURNAMENT_NAME % promo.display_name, "round": r, "final": r == rounds}
+		))
+
+
+static func _tournament_in(month: int) -> Dictionary:
+	for t in TOURNAMENTS:
+		if t["month"] == month:
+			return t
+	return {}
 
 
 static func _clock(

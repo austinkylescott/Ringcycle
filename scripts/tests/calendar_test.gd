@@ -21,7 +21,7 @@ const SCRAMBLE_DAYS := 10
 const SAVE_FILE := "user://calendar_test_save.json"
 # sha256 of the TRACE_SEED golden trace. A change here is a behavior change:
 # update it only when that change is intended.
-const GOLDEN_HASH := "edb51cd936ddba008d5bb4926f9ef5f8bb5f849ffbb5dd0ce9cd2aee44f6e3ad"
+const GOLDEN_HASH := "6241dcbf49dd2ec9a5b9cdfe9d3b074e2f014f7e643712554ec5364d5adfd8a1"
 const PLE_WEEK_OF_MONTH := 4
 
 var _pass_count: int = 0
@@ -34,6 +34,8 @@ var _countdown_mismatches: int = 0
 # Lives run bookkeeping, written by _on_entry_fired.
 var _shows_by_week: Dictionary = {}   # "promo_id|absolute_week" -> Array["kind@dow"]
 var _hint_days: Array[int] = []       # hints fired for the current wrestler
+var _ples: Dictionary = {}            # "promo_id|year|month" -> PLE payload
+var _rounds: Dictionary = {}          # "promo_id|year" -> Array[[day, round, final]]
 
 
 func _ready() -> void:
@@ -244,6 +246,8 @@ func _test_lives() -> void:
 	GM.new_game(TRACE_SEED)
 	_shows_by_week.clear()
 	_hint_days.clear()
+	_ples.clear()
+	_rounds.clear()
 	var started_ms := Time.get_ticks_msec()
 
 	var deaths := 0
@@ -279,6 +283,7 @@ func _test_lives() -> void:
 	_assert(unhinted_deaths == 0,
 		"every death had a hint fired >= %d days before it (%d without)" % [ScheduleWriters.HINT_LEAD_DAYS, unhinted_deaths])
 	_check_show_placement(GameClock.absolute_week(GM.absolute_day) - 1)
+	_check_big_events(GM.year - 1)
 
 
 func _lifespan_end_day() -> int:
@@ -320,11 +325,41 @@ func _check_show_placement(last_week: int) -> void:
 		])
 
 
+# Every promotion, every elapsed year: PLE tiers are Big 4 in months 1, 4, 7
+# and 10 with month 4 the only flagship; month 6's PLE is a single-night
+# tournament; month 12's PLE is the final of rounds on the days just before it.
+func _check_big_events(last_year: int) -> void:
+	var tiers := {1: "big4", 4: "flagship", 7: "big4", 10: "big4"}
+	var tournaments := {6: "single_night", 12: "multi_day"}
+	var bad: Array[String] = []
+	for promo in RM.get_all_promotions():
+		for y in range(1, last_year + 1):
+			for m in range(1, GameClock.MONTHS_PER_YEAR + 1):
+				var ple: Dictionary = _ples.get("%s|%d|%d" % [promo.id, y, m], {})
+				if ple.get("tier") != tiers.get(m, "regular") or ple.get("tournament", "") != tournaments.get(m, ""):
+					bad.append("%s Yr%d Mo%d %s" % [promo.id, y, m, str(ple)])
+			var rounds: Array = _rounds.get("%s|%d" % [promo.id, y], [])
+			var final_day := GameClock.day_for(y, 12, PLE_WEEK_OF_MONTH, GameClock.DAYS_PER_WEEK)
+			var ok := rounds.size() >= 2
+			for i in rounds.size():
+				ok = ok and rounds[i] == [final_day - rounds.size() + 1 + i, i + 1, i == rounds.size() - 1]
+			if not ok:
+				bad.append("%s Yr%d rounds %s" % [promo.id, y, str(rounds)])
+	_assert(bad.is_empty(), "%d years x %d promotions: PLE tiers, month 6 single-night and month 12 multi-day tournaments %s" % [
+		last_year, RM.get_all_promotions().size(), str(bad.slice(0, 5))
+	])
+
+
 func _on_entry_fired(e: ScheduledEntry) -> void:
 	_fired_today.append("%s:%s" % [e.kind, e.owner_id])
 	if e.layer in [ScheduledEntry.Layer.TV, ScheduledEntry.Layer.PLE]:
 		var key := "%s|%d" % [e.owner_id, GameClock.absolute_week(e.absolute_day)]
 		_shows_by_week.get_or_add(key, []).append("%s@%d" % [e.kind, GameClock.day_of_week(e.absolute_day)])
+		if e.layer == ScheduledEntry.Layer.PLE:
+			_ples["%s|%d|%d" % [e.owner_id, GameClock.year(e.absolute_day), GameClock.month(e.absolute_day)]] = e.payload
+	elif e.kind == "tournament_round":
+		_rounds.get_or_add("%s|%d" % [e.owner_id, GameClock.year(e.absolute_day)], []).append(
+			[e.absolute_day, e.payload["round"], e.payload["final"]])
 	elif e.kind == "hint":
 		_hint_days.append(e.absolute_day)
 
