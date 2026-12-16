@@ -67,6 +67,7 @@ func _ready() -> void:
 	_test_decline()
 	_test_life_band()
 	_test_reveal()
+	_test_gymhub()
 
 	print("\n[Test] --- %d lives: visibility, hints, show placement ---" % LIVES)
 	_test_lives()
@@ -461,6 +462,63 @@ func _test_reveal() -> void:
 		"the revealed date holds as days pass and through save/load")
 	GM.die_current_wrestler()
 	_assert(not GM.life_readout().contains("("), "the next wrestler starts unrevealed (%s)" % GM.life_readout())
+
+
+# GymHub through one whole life: the top bar's Life field, the hint label, the
+# status screen and the retire dialog name the band, never a count of days.
+func _test_gymhub() -> void:
+	GM.new_game(TRACE_SEED)
+	var hub: Control = load("res://scenes/GymHub.tscn").instantiate()
+	add_child(hub)
+	var top_bar: Label = hub.get_node("TopBar/Label")
+	var hint_label: Label = hub.get_node("HintLabel")
+	var digit := RegEx.create_from_string("\\d")
+	var life_field := RegEx.create_from_string("\\| Life: ([^|]*) \\|")
+	var bad: Array[String] = []
+	var bands := {}
+	var hint_lines := {}
+	var screens := 0
+	while not GM.advance_day():
+		var m := life_field.search(top_bar.text)
+		var life := m.get_string(1) if m != null else "<no Life field>"
+		bands[life] = true
+		if m == null or life != GM.life_band() or top_bar.text.contains("days left"):
+			bad.append(top_bar.text)
+		if hint_label.text != "":
+			hint_lines[hint_label.text] = true
+		if GM.absolute_day in _player_hint_days():
+			var status := _open_status(hub)
+			var shown: String = status.get_node("Panel/VBox/LifeLabel").text
+			if shown != "Life: %s" % GM.life_band() or status.get_node("Panel/VBox/ScrollContainer/HintList").get_child_count() == 0:
+				bad.append("status: %s" % shown)
+			status.free()
+			screens += 1
+			if GM.retire_option_unlocked:
+				var problem := _retire_dialog_problem(hub)
+				if problem != "":
+					bad.append(problem)
+	bad.append_array(hint_lines.keys().filter(func(t: String): return digit.search(t) != null))
+	remove_child(hub)
+	hub.free()
+	_assert(bad.is_empty() and screens == ScheduleWriters.HINT_STAGES.size() and hint_lines.size() > 0,
+		"GymHub over one life shows bands %s, %d hint lines and %d status screens, never a day count %s" % [
+			str(bands.keys()), hint_lines.size(), screens, str(bad.slice(0, 3))])
+
+
+func _open_status(hub: Control) -> Control:
+	var modal: Control = hub.get_node("ModalLayer")
+	var before := modal.get_child_count()
+	(hub.get_node("Actions/StatusButton") as Button).pressed.emit()
+	return modal.get_child(before)
+
+
+# "" when the retire dialog gives the band for the time left, else its text.
+func _retire_dialog_problem(hub: Control) -> String:
+	hub._on_retire_pressed()
+	var dialog: ConfirmationDialog = hub.get_child(hub.get_child_count() - 1)
+	var text := dialog.dialog_text
+	dialog.free()
+	return "" if text.contains("Life: %s\n" % GM.life_band()) and not text.contains("Days remaining") else "retire: " + text
 
 
 # Change in stat from one action by a copy of res set to fatigue and morale.

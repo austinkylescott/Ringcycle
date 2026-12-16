@@ -355,6 +355,9 @@ func get_display_name() -> String:
 func get_stage() -> String:
 	return res.stage if res != null else ""
 
+func get_hints_seen() -> Array:
+	return res.hints_seen.duplicate(true) if res != null else []
+
 func get_personality_display() -> String:
 	return PersonalityDefs.get_display_name(res.personality) if res != null else ""
 
