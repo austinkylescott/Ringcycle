@@ -15,6 +15,7 @@ enum Severity { BLOCK, WARN }
 var _next_id: int = 1
 var _by_id: Dictionary = {}    # int -> ScheduledEntry
 var _by_day: Dictionary = {}   # int -> Array[ScheduledEntry], kept in resolution order
+var _by_owner: Dictionary = {} # owner_id -> {id: ScheduledEntry}, in insertion order
 
 # Booking rules. check(entry, ctx) returns true when the entry passes.
 # ctx: {"contracted_promotion_id": String} — the promotion whose shows the player works.
@@ -68,12 +69,19 @@ func book(e: ScheduledEntry, ctx: Dictionary = {}) -> Dictionary:
 # Removes every entry of owner_id that is not wholly before from_day, and
 # returns them. Used when a wrestler dies or retires.
 func cancel_owner_from(owner_id: String, from_day: int) -> Array:
-	var doomed := _by_id.values().filter(func(e: ScheduledEntry):
-		return e.owner_id == owner_id and e.last_day() >= from_day
-	)
+	var doomed := entries_for(owner_id).filter(func(e: ScheduledEntry): return e.last_day() >= from_day)
 	for e in doomed:
 		remove(e.id)
 	return doomed
+
+
+# Removes every entry that ended before day: past entries never fire again.
+# A tour stays REST_DAYS_AFTER_TOUR days longer, because rest_gap reads it.
+func prune_before(day: int) -> void:
+	for e: ScheduledEntry in _by_id.values():
+		var needed_until := e.last_day() + (REST_DAYS_AFTER_TOUR if e.locks() else 0)
+		if needed_until < day:
+			remove(e.id)
 
 
 func remove(id: int) -> void:
@@ -81,6 +89,10 @@ func remove(id: int) -> void:
 	if e == null:
 		return
 	_by_id.erase(id)
+	var owned: Dictionary = _by_owner[e.owner_id]
+	owned.erase(id)
+	if owned.is_empty():
+		_by_owner.erase(e.owner_id)
 	for day in range(e.absolute_day, e.last_day() + 1):
 		var list: Array = _by_day[day]
 		list.erase(e)
@@ -98,8 +110,8 @@ func entries_on(day: int) -> Array:
 
 
 func entries_for(owner_id: String, kind: String = "") -> Array:
-	return _by_id.values().filter(func(e: ScheduledEntry):
-		return e.owner_id == owner_id and (kind == "" or e.kind == kind)
+	return _by_owner.get(owner_id, {}).values().filter(func(e: ScheduledEntry):
+		return kind == "" or e.kind == kind
 	)
 
 
@@ -140,9 +152,7 @@ static func from_dict(d: Dictionary) -> Scheduler:
 
 
 func _locking_entries_of(owner_id: String, except: ScheduledEntry) -> Array:
-	return _by_id.values().filter(func(o: ScheduledEntry):
-		return o != except and o.owner_id == owner_id and o.locks()
-	)
+	return entries_for(owner_id).filter(func(o: ScheduledEntry): return o != except and o.locks())
 
 
 func _passes_no_overlap(e: ScheduledEntry, _ctx: Dictionary) -> bool:
@@ -186,6 +196,7 @@ func _passes_within_lifespan(e: ScheduledEntry, _ctx: Dictionary) -> bool:
 
 func _index(e: ScheduledEntry) -> void:
 	_by_id[e.id] = e
+	_by_owner.get_or_add(e.owner_id, {})[e.id] = e
 	for day in range(e.absolute_day, e.last_day() + 1):
 		var list: Array = _by_day.get_or_add(day, [])
 		list.append(e)

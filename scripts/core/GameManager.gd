@@ -131,7 +131,8 @@ func new_game(game_seed: int) -> void:
 	schedule = Scheduler.new()
 	RM.reset_world()
 	HL.clear()
-	# The calendar always holds the current season and the next one.
+	# The calendar always holds the current season and the next one. Each
+	# season boundary prunes what ended before it (see _on_week_boundary).
 	ScheduleWriters.write_season(schedule, RM.get_all_promotions(), 1, rng)
 	ScheduleWriters.write_season(schedule, RM.get_all_promotions(), 2, rng)
 	_start_new_wrestler()
@@ -271,6 +272,7 @@ func _on_week_boundary() -> void:
 	_check_contract_offer()
 
 	if absolute_day % GameClock.DAYS_PER_YEAR == 0:
+		schedule.prune_before(absolute_day)
 		ScheduleWriters.write_season(schedule, RM.get_all_promotions(), year + 1, rng)
 
 

@@ -58,6 +58,7 @@ func _ready() -> void:
 	print("\n[Test] --- Tours: validation and cancellation ---")
 	_test_tour_validation()
 	_test_cancel_on_death_and_retire()
+	_test_prune()
 
 	print("\n[Test] --- %d lives: visibility, hints, show placement ---" % LIVES)
 	_test_lives()
@@ -256,10 +257,13 @@ func _test_lives() -> void:
 	var countdown_mismatches := 0
 	var leaks: Array[String] = []
 	var end_day := _lifespan_end_day()
+	var entries_at_year_20 := 0
 
 	while deaths < LIVES:
 		var died := GM.advance_day()
 		var today := GM.absolute_day
+		if today == 20 * GameClock.DAYS_PER_YEAR:
+			entries_at_year_20 = GM.schedule.to_dict()["entries"].size()
 		if died:
 			deaths += 1
 			if today != end_day:
@@ -284,6 +288,38 @@ func _test_lives() -> void:
 		"every death had a hint fired >= %d days before it (%d without)" % [ScheduleWriters.HINT_LEAD_DAYS, unhinted_deaths])
 	_check_show_placement(GameClock.absolute_week(GM.absolute_day) - 1)
 	_check_big_events(GM.year - 1)
+	_check_pruned(entries_at_year_20)
+
+
+# Past entries are pruned at each season boundary: nothing that ended before
+# this season's start is left, and the pruned calendar survives save/load.
+func _check_pruned(entries_at_year_20: int) -> void:
+	var saved := GM.schedule.to_dict()
+	var season_start := GameClock.day_for(GM.year, 1, 1, 1)
+	var stale: Array = saved["entries"].filter(func(d: Dictionary):
+		return int(d["absolute_day"]) + int(d["length_days"]) - 1 < season_start
+	)
+	print("[Test] INFO: calendar entries after 20 years: %d; after %d years: %d" % [
+		entries_at_year_20, GM.year - 1, saved["entries"].size()
+	])
+	_assert(stale.is_empty(), "after %d years no entry ended before this season's start (%d of %d)" % [
+		GM.year - 1, stale.size(), saved["entries"].size()
+	])
+	_assert(GM.load_state(GM.save_state()) and GM.schedule.to_dict() == saved,
+		"the pruned calendar round-trips through save/load")
+
+
+func _test_prune() -> void:
+	var s := Scheduler.new()
+	var tv := ScheduledEntry.create(10, ScheduledEntry.Layer.TV, ScheduledEntry.Visibility.PUBLIC,
+		"tv", "promo_x", {"show_name": "X"})
+	s.add(tv)
+	var tour := _tour(20, 5)
+	s.add(tour)
+	s.prune_before(26)
+	_assert(not s.has(tv.id) and s.entries_on(10).is_empty(), "pruning drops an entry that ended before the cutoff")
+	_assert(s.book(_tour(26, 3))["warnings"] == ["rest_gap"],
+		"a tour that ended the day before pruning still raises the rest warning")
 
 
 func _lifespan_end_day() -> int:
