@@ -199,8 +199,8 @@ func load_from_file(path: String = SAVE_PATH) -> bool:
 
 
 # Validates and books an entry (a tour) against the player's contract.
-# Returns the broken rule names; empty means it is on the calendar.
-func book(e: ScheduledEntry) -> Array[String]:
+# Returns Scheduler.book's {"blocked", "warnings"}; an empty "blocked" means it is on the calendar.
+func book(e: ScheduledEntry) -> Dictionary:
 	return schedule.book(e, {"contracted_promotion_id": contracted_promotion_id})
 
 

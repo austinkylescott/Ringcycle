@@ -6,21 +6,24 @@ class_name Scheduler
 # A multi-day entry is indexed under every day it covers.
 # ---------------------------------------------------------------------------
 
-# PENDING OPERATOR DECISION: tour structure. Free days an owner needs between
-# two locking entries (tours).
+# Free days an owner should have between two locking entries (tours).
 const REST_DAYS_AFTER_TOUR := 3
+
+# BLOCK refuses a booking. WARN books it and reports the rule to the caller.
+enum Severity { BLOCK, WARN }
 
 var _next_id: int = 1
 var _by_id: Dictionary = {}    # int -> ScheduledEntry
 var _by_day: Dictionary = {}   # int -> Array[ScheduledEntry], kept in resolution order
 
 # Booking rules. check(entry, ctx) returns true when the entry passes.
-# ctx: {"contracted_promotion_id": String} — the shows the player must work.
+# ctx: {"contracted_promotion_id": String} — the promotion whose shows the player works.
+# Resting and working a show are the player's daily choice, so those rules only warn.
 var _rules: Array[Dictionary] = [
-	{"name": "no_overlap",            "check": _passes_no_overlap},
-	{"name": "rest_gap",              "check": _passes_rest_gap},
-	{"name": "contracted_show_clash", "check": _passes_contracted_shows},
-	{"name": "within_lifespan",       "check": _passes_within_lifespan},
+	{"name": "no_overlap",            "severity": Severity.BLOCK, "check": _passes_no_overlap},
+	{"name": "rest_gap",              "severity": Severity.WARN,  "check": _passes_rest_gap},
+	{"name": "overlaps_booked_shows", "severity": Severity.WARN,  "check": _passes_no_booked_shows},
+	{"name": "within_lifespan",       "severity": Severity.BLOCK, "check": _passes_within_lifespan},
 ]
 
 
@@ -43,21 +46,23 @@ func ensure(e: ScheduledEntry) -> ScheduledEntry:
 	return e
 
 
-# Names of the rules e breaks; empty means it can be booked.
-func validate(e: ScheduledEntry, ctx: Dictionary = {}) -> Array[String]:
-	var broken: Array[String] = []
+# Names of the rules e breaks, split by severity: {"blocked": [...], "warnings": [...]}.
+# An empty "blocked" list means it can be booked.
+func validate(e: ScheduledEntry, ctx: Dictionary = {}) -> Dictionary:
+	var blocked: Array[String] = []
+	var warnings: Array[String] = []
 	for rule in _rules:
 		if not rule["check"].call(e, ctx):
-			broken.append(rule["name"])
-	return broken
+			(blocked if rule["severity"] == Severity.BLOCK else warnings).append(rule["name"])
+	return {"blocked": blocked, "warnings": warnings}
 
 
-# validate, then add. Writes nothing when any rule fails.
-func book(e: ScheduledEntry, ctx: Dictionary = {}) -> Array[String]:
-	var broken := validate(e, ctx)
-	if broken.is_empty():
+# validate, then add unless a BLOCK rule fails. Returns validate's result.
+func book(e: ScheduledEntry, ctx: Dictionary = {}) -> Dictionary:
+	var result := validate(e, ctx)
+	if result["blocked"].is_empty():
 		add(e)
-	return broken
+	return result
 
 
 # Removes every entry of owner_id that is not wholly before from_day, and
@@ -159,7 +164,7 @@ func _passes_rest_gap(e: ScheduledEntry, _ctx: Dictionary) -> bool:
 	return true
 
 
-func _passes_contracted_shows(e: ScheduledEntry, ctx: Dictionary) -> bool:
+func _passes_no_booked_shows(e: ScheduledEntry, ctx: Dictionary) -> bool:
 	var promo_id: String = ctx.get("contracted_promotion_id", "")
 	if not e.locks() or e.owner_id != ScheduledEntry.OWNER_PLAYER or promo_id == "":
 		return true

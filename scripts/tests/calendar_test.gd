@@ -192,27 +192,35 @@ func _test_tour_validation() -> void:
 		"tv", "promo_x", {"show_name": "X"}))
 	var ctx := {"contracted_promotion_id": "promo_x"}
 
-	_assert(s.book(_tour(10, 5), ctx).is_empty(), "a clear 5-day tour books")
+	var clear := {"blocked": [], "warnings": []}
+	_assert(s.book(_tour(10, 5), ctx) == clear, "a clear 5-day tour books with no warnings")
 	var tours_before := s.entries_for(ScheduledEntry.OWNER_PLAYER, "tour").size()
-	_assert("no_overlap" in s.book(_tour(12, 5), ctx), "an overlapping tour is rejected (no_overlap)")
-	_assert("rest_gap" in s.book(_tour(15, 3), ctx), "a tour with no rest after the last is rejected (rest_gap)")
+	var overlap := s.book(_tour(12, 5), ctx)
+	_assert(overlap["blocked"] == ["no_overlap"], "an overlapping tour is refused (no_overlap) %s" % str(overlap))
 	_assert(s.entries_for(ScheduledEntry.OWNER_PLAYER, "tour").size() == tours_before,
-		"a rejected booking writes nothing")
-	_assert(s.validate(_tour(15 + rest, 3), ctx).is_empty(), "a tour after exactly REST_DAYS_AFTER_TOUR free days passes")
-	_assert(s.validate(_tour(12, 5, "npc_0001"), ctx).is_empty(), "another owner's tour may overlap the player's")
-	_assert("contracted_show_clash" in s.validate(_tour(98, 5), ctx),
-		"a tour over a contracted TV date is rejected (contracted_show_clash)")
-	_assert(s.validate(_tour(98, 5), {}).is_empty(), "the same tour passes when unsigned")
-	_assert("within_lifespan" in s.validate(_tour(497, 5), ctx),
-		"a tour running into the lifespan end is rejected (within_lifespan)")
-	_assert(s.validate(_tour(490, 10), ctx).is_empty(), "a tour ending the day before the lifespan end passes")
+		"a refused booking writes nothing")
+	_assert(s.validate(_tour(15 + rest, 3), ctx) == clear, "a tour after exactly REST_DAYS_AFTER_TOUR free days is clear")
+	_assert(s.validate(_tour(12, 5, "npc_0001"), ctx) == clear, "another owner's tour may overlap the player's")
+	_assert(s.validate(_tour(98, 5), {}) == clear, "a tour over a promotion's TV is clear when unsigned")
+	var past_life := s.book(_tour(497, 5), ctx)
+	_assert(past_life["blocked"] == ["within_lifespan"] and s.entries_on(497).is_empty(),
+		"a tour running into the lifespan end is refused (within_lifespan)")
+	_assert(s.validate(_tour(490, 10), ctx) == clear, "a tour ending the day before the lifespan end is clear")
+
+	var tired := _tour(15, 3)
+	_assert(s.book(tired, ctx) == {"blocked": [], "warnings": ["rest_gap"]} and s.has(tired.id),
+		"a tour with no rest after the last books and warns (rest_gap)")
+	var over_show := _tour(98, 5)
+	_assert(s.book(over_show, ctx) == {"blocked": [], "warnings": ["overlaps_booked_shows"]} and s.has(over_show.id),
+		"a tour over the contracted promotion's TV books and warns (overlaps_booked_shows)")
 
 
 func _test_cancel_on_death_and_retire() -> void:
 	for exit in ["die", "retire"]:
 		GM.new_game(TRACE_SEED)
 		var tour := _tour(GM.absolute_day + 30, 5)
-		_assert(GM.book(tour).is_empty(), "%s: a tour books for the living wrestler" % exit)
+		_assert(GM.book(tour)["blocked"].is_empty() and GM.schedule.has(tour.id),
+			"%s: a tour books for the living wrestler" % exit)
 		var old_clock := GM.schedule.entries_for(ScheduledEntry.OWNER_PLAYER).filter(
 			func(e: ScheduledEntry): return e.layer == ScheduledEntry.Layer.MONSTER_CLOCK
 		)
