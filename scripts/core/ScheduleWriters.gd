@@ -5,8 +5,8 @@ class_name ScheduleWriters
 # Each writer is idempotent: running it twice for the same input writes nothing new.
 # ---------------------------------------------------------------------------
 
-# PENDING OPERATOR DECISION: how far ahead of a hidden death the hint lands.
-const HINT_LEAD_DAYS := 28
+# How far ahead of a hidden death the first hint lands.
+const HINT_LEAD_DAYS := 112
 
 # PENDING OPERATOR DECISION: the hint fiction. Placeholder text only.
 const HINT_PLACEHOLDER_TEXT := "[hint placeholder] Your wrestler seems slower to recover lately."
