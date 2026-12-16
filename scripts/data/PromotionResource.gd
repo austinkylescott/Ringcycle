@@ -77,6 +77,17 @@ class ChampionshipRecord:
 	var champion_id: String  = ""  # NPC id or player wrestler id. Empty = vacant.
 	var reign_days: int      = 0   # days the current champion has held the title
 
+	func to_dict() -> Dictionary:
+		return {"id": id, "display_name": display_name, "champion_id": champion_id, "reign_days": reign_days}
+
+	static func from_dict(d: Dictionary) -> ChampionshipRecord:
+		var c := ChampionshipRecord.new()
+		c.id           = d["id"]
+		c.display_name = d["display_name"]
+		c.champion_id  = d["champion_id"]
+		c.reign_days   = d["reign_days"]
+		return c
+
 @export var championships: Array = []  # Array[ChampionshipRecord]
 
 
@@ -132,18 +143,6 @@ func sign_npc(npc_id: String) -> bool:
 # Removes an NPC from the roster (death, release, rank-up departure).
 func release_npc(npc_id: String) -> void:
 	roster_ids.erase(npc_id)
-
-
-# Returns true if this week (given week-of-month 1–4) is a PLE week.
-func is_ple_week(week_of_month: int) -> bool:
-	return week_of_month == ple_week
-
-
-# Returns the show name for a given week.
-func get_show_name(week_of_month: int) -> String:
-	if is_ple_week(week_of_month):
-		return ple_name if ple_name != "" else ("%s PLE" % display_name)
-	return display_name
 
 
 # Returns the championship record for a given id, or null.

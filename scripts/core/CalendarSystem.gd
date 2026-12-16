@@ -21,8 +21,6 @@ func _ready() -> void:
 
 
 func after_action_advance() -> void:
-	var prev_day := GM.day
-
 	# GM.advance_day() handles everything: lifespan, death, calendar, evolution
 	var died := GM.advance_day()
 
@@ -30,9 +28,12 @@ func after_action_advance() -> void:
 		# Wrestler died — GM already swapped in a new one. Nothing more to do.
 		return
 
-	# Weekend show/tour event trigger
-	if GM.day in [6, 7] and GM.day != prev_day:
-		emit_signal("special_event", GM.day, GM.week, GM.month, GM.year)
+	# Fires when the player's calendar shows a TV or PLE today.
+	var today := GM.absolute_day
+	for e in GM.schedule.player_view(today, today, today):
+		if e.layer in [ScheduledEntry.Layer.TV, ScheduledEntry.Layer.PLE]:
+			emit_signal("special_event", GM.day, GM.week, GM.month, GM.year)
+			return
 
 
 func _on_week_started(wrestler: Wrestler) -> void:

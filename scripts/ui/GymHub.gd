@@ -54,7 +54,7 @@ func _ready() -> void:
 	sim_2w_button.pressed.connect(func(): _run_simulation_weeks(2))
 	sim_3w_button.pressed.connect(func(): _run_simulation_weeks(3))
 	sim_4w_button.pressed.connect(func(): _run_simulation_weeks(4))
-	sim_1y_button.pressed.connect(func(): _run_simulation_days(CareerSimulator.DAYS_PER_YEAR))
+	sim_1y_button.pressed.connect(func(): _run_simulation_days(GameClock.DAYS_PER_YEAR))
 
 	career_sim.simulation_completed.connect(_on_simulation_completed)
 

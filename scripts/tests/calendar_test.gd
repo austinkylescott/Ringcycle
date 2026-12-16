@@ -1,0 +1,472 @@
+extends Node
+
+# ---------------------------------------------------------------------------
+# Calendar scheduler test — headless:
+#   godot --headless --path . res://scenes/tests/CalendarTest.tscn
+# Exits non-zero on any failure.
+# ---------------------------------------------------------------------------
+
+const TRACE_SEED := 20261215
+const OTHER_SEED := 99
+
+# Global random calls that bypass GM.rng. A leading "." means a method call on
+# some object (rng.randf()), which is allowed.
+const GLOBAL_RANDOM_PATTERN := "(?<![\\w.])(randf|randi|randi_range|randf_range|randfn|randomize|seed)\\(|\\.(shuffle|pick_random)\\("
+const SEEDED_DIRS := ["res://scripts/core", "res://scripts/data"]
+
+const LIVES := 50
+const GOLDEN_DAYS := 2 * GameClock.DAYS_PER_YEAR
+const SAVE_DAY := 300
+const SCRAMBLE_DAYS := 10
+const SAVE_FILE := "user://calendar_test_save.json"
+# sha256 of the TRACE_SEED golden trace. A change here is a behavior change:
+# update it only when that change is intended.
+const GOLDEN_HASH := "6241dcbf49dd2ec9a5b9cdfe9d3b074e2f014f7e643712554ec5364d5adfd8a1"
+const PLE_WEEK_OF_MONTH := 4
+
+var _pass_count: int = 0
+var _fail_count: int = 0
+
+var _sim: CareerSimulator
+var _fired_today: Array[String] = []
+var _countdown_mismatches: int = 0
+
+# Lives run bookkeeping, written by _on_entry_fired.
+var _shows_by_week: Dictionary = {}   # "promo_id|absolute_week" -> Array["kind@dow"]
+var _hint_days: Array[int] = []       # hints fired for the current wrestler
+var _ples: Dictionary = {}            # "promo_id|year|month" -> PLE payload
+var _rounds: Dictionary = {}          # "promo_id|year" -> Array[[day, round, final]]
+
+
+func _ready() -> void:
+	print("\n[Test] ==================== CALENDAR TEST START ====================")
+
+	_sim = CareerSimulator.new()
+	add_child(_sim)
+	GM.entry_fired.connect(_on_entry_fired)
+
+	print("\n[Test] --- GameClock ---")
+	_test_game_clock()
+
+	print("\n[Test] --- Seeded RNG ---")
+	_test_no_global_random()
+	_test_same_seed_same_run()
+
+	print("\n[Test] --- Golden seed and save/load ---")
+	_test_golden()
+
+	print("\n[Test] --- Tours: validation and cancellation ---")
+	_test_tour_validation()
+	_test_cancel_on_death_and_retire()
+	_test_prune()
+
+	print("\n[Test] --- %d lives: visibility, hints, show placement ---" % LIVES)
+	_test_lives()
+
+	print("\n[Test] ==================== RESULTS: %d passed, %d failed ====================" % [
+		_pass_count, _fail_count
+	])
+	get_tree().quit(1 if _fail_count > 0 else 0)
+
+
+# ---------------------------------------------------------------------------
+# GameClock
+# ---------------------------------------------------------------------------
+
+func _test_game_clock() -> void:
+	# Walk the old day/week/month/year tick and compare every derived field.
+	var d := 1
+	var w := 1
+	var m := 1
+	var y := 1
+	var mismatches := 0
+	for abs_day in range(GameClock.DAYS_PER_YEAR * 3):
+		var old_abs_week := ((y - 1) * 48) + ((m - 1) * 4) + w
+		if GameClock.day_of_week(abs_day) != d or GameClock.week_of_month(abs_day) != w \
+				or GameClock.month(abs_day) != m or GameClock.year(abs_day) != y \
+				or GameClock.absolute_week(abs_day) != old_abs_week \
+				or GameClock.day_for(y, m, w, d) != abs_day:
+			mismatches += 1
+		d += 1
+		if d > 7:
+			d = 1
+			w += 1
+			if w > 4:
+				w = 1
+				m += 1
+				if m > 12:
+					m = 1
+					y += 1
+	_assert(mismatches == 0, "GameClock matches the legacy calendar tick for 3 years (%d mismatches)" % mismatches)
+	_assert(GameClock.label(0) == "Yr1 Mo1 Wk1 Day1", "day 0 is Yr1 Mo1 Wk1 Day1")
+	_assert(GameClock.label(335) == "Yr1 Mo12 Wk4 Day7", "day 335 is the last day of year 1")
+
+
+# ---------------------------------------------------------------------------
+# Seeded RNG
+# ---------------------------------------------------------------------------
+
+func _test_no_global_random() -> void:
+	var re := RegEx.create_from_string(GLOBAL_RANDOM_PATTERN)
+	var hits: Array[String] = []
+	for dir in SEEDED_DIRS:
+		for path in _gd_files(dir):
+			var lines := FileAccess.get_file_as_string(path).split("\n")
+			for i in lines.size():
+				var code := lines[i].get_slice("#", 0)
+				if re.search(code) != null:
+					hits.append("%s:%d" % [path, i + 1])
+	_assert(hits.is_empty(), "no global random calls under scripts/core or scripts/data %s" % str(hits))
+
+
+func _test_same_seed_same_run() -> void:
+	var a := _run_trace(TRACE_SEED, 120)
+	var b := _run_trace(TRACE_SEED, 120)
+	var c := _run_trace(OTHER_SEED, 120)
+	_assert(a == b, "same seed gives an identical 120-day trace")
+	_assert(a != c, "a different seed gives a different trace")
+
+
+# ---------------------------------------------------------------------------
+# Golden seed
+# ---------------------------------------------------------------------------
+
+func _test_golden() -> void:
+	_countdown_mismatches = 0
+	var started_ms := Time.get_ticks_msec()
+	var golden := _run_trace(TRACE_SEED, GOLDEN_DAYS)
+	var run_ms := Time.get_ticks_msec() - started_ms
+	var hash := "\n".join(golden).sha256_text()
+	print("[Test] INFO: golden %d-day run took %d ms, hash %s" % [GOLDEN_DAYS, run_ms, hash])
+
+	_assert(_run_trace(TRACE_SEED, GOLDEN_DAYS) == golden, "two uninterrupted runs give identical %d-day traces" % GOLDEN_DAYS)
+	_assert(hash == GOLDEN_HASH, "golden trace hash is unchanged (got %s)" % hash)
+	_assert(_run_trace_with_reload(TRACE_SEED, false) == golden,
+		"save at day %d, scramble with another seed, load in memory: trace matches" % SAVE_DAY)
+	_assert(_run_trace_with_reload(TRACE_SEED, true) == golden,
+		"save at day %d to a JSON file, scramble, reload from disk: trace matches" % SAVE_DAY)
+	_assert(_countdown_mismatches == 0,
+		"lifespan_days equals lifespan_end day minus today on every golden day (%d mismatches)" % _countdown_mismatches)
+
+
+func _run_trace_with_reload(game_seed: int, through_disk: bool) -> Array[String]:
+	GM.new_game(game_seed)
+	var trace: Array[String] = [_world_line()]
+	for _i in SAVE_DAY:
+		trace.append(_play_one_day())
+
+	var snapshot := {}
+	if through_disk:
+		_assert(GM.save_to_file(SAVE_FILE) == OK, "save file written")
+	else:
+		snapshot = GM.save_state()
+
+	GM.new_game(OTHER_SEED)
+	for _i in SCRAMBLE_DAYS:
+		_play_one_day()
+
+	if through_disk:
+		_assert(GM.load_from_file(SAVE_FILE), "save file loads")
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
+	else:
+		_assert(GM.load_state(snapshot), "in-memory save loads")
+
+	for _i in GOLDEN_DAYS - SAVE_DAY:
+		trace.append(_play_one_day())
+	return trace
+
+
+# ---------------------------------------------------------------------------
+# Tours
+# ---------------------------------------------------------------------------
+
+func _tour(start: int, length: int, owner: String = ScheduledEntry.OWNER_PLAYER) -> ScheduledEntry:
+	return ScheduledEntry.create(
+		start, ScheduledEntry.Layer.TOUR, ScheduledEntry.Visibility.PUBLIC, "tour", owner, {}, length
+	)
+
+
+func _test_tour_validation() -> void:
+	var rest := Scheduler.REST_DAYS_AFTER_TOUR
+	var s := Scheduler.new()
+	s.add(ScheduledEntry.create(500, ScheduledEntry.Layer.MONSTER_CLOCK, ScheduledEntry.Visibility.HIDDEN,
+		"lifespan_end", ScheduledEntry.OWNER_PLAYER))
+	s.add(ScheduledEntry.create(100, ScheduledEntry.Layer.TV, ScheduledEntry.Visibility.PUBLIC,
+		"tv", "promo_x", {"show_name": "X"}))
+	var ctx := {"contracted_promotion_id": "promo_x"}
+
+	var clear := {"blocked": [], "warnings": []}
+	_assert(s.book(_tour(10, 5), ctx) == clear, "a clear 5-day tour books with no warnings")
+	var tours_before := s.entries_for(ScheduledEntry.OWNER_PLAYER, "tour").size()
+	var overlap := s.book(_tour(12, 5), ctx)
+	_assert(overlap["blocked"] == ["no_overlap"], "an overlapping tour is refused (no_overlap) %s" % str(overlap))
+	_assert(s.entries_for(ScheduledEntry.OWNER_PLAYER, "tour").size() == tours_before,
+		"a refused booking writes nothing")
+	_assert(s.validate(_tour(15 + rest, 3), ctx) == clear, "a tour after exactly REST_DAYS_AFTER_TOUR free days is clear")
+	_assert(s.validate(_tour(12, 5, "npc_0001"), ctx) == clear, "another owner's tour may overlap the player's")
+	_assert(s.validate(_tour(98, 5), {}) == clear, "a tour over a promotion's TV is clear when unsigned")
+	var past_life := s.book(_tour(497, 5), ctx)
+	_assert(past_life["blocked"] == ["within_lifespan"] and s.entries_on(497).is_empty(),
+		"a tour running into the lifespan end is refused (within_lifespan)")
+	_assert(s.validate(_tour(490, 10), ctx) == clear, "a tour ending the day before the lifespan end is clear")
+
+	var tired := _tour(15, 3)
+	_assert(s.book(tired, ctx) == {"blocked": [], "warnings": ["rest_gap"]} and s.has(tired.id),
+		"a tour with no rest after the last books and warns (rest_gap)")
+	var over_show := _tour(98, 5)
+	_assert(s.book(over_show, ctx) == {"blocked": [], "warnings": ["overlaps_booked_shows"]} and s.has(over_show.id),
+		"a tour over the contracted promotion's TV books and warns (overlaps_booked_shows)")
+
+
+func _test_cancel_on_death_and_retire() -> void:
+	for exit in ["die", "retire"]:
+		GM.new_game(TRACE_SEED)
+		var tour := _tour(GM.absolute_day + 30, 5)
+		_assert(GM.book(tour)["blocked"].is_empty() and GM.schedule.has(tour.id),
+			"%s: a tour books for the living wrestler" % exit)
+		var old_clock := GM.schedule.entries_for(ScheduledEntry.OWNER_PLAYER).filter(
+			func(e: ScheduledEntry): return e.layer == ScheduledEntry.Layer.MONSTER_CLOCK
+		)
+		if exit == "die":
+			GM.die_current_wrestler()
+		else:
+			GM.voluntary_retire()
+		_assert(not GM.schedule.has(tour.id), "%s: the old wrestler's future tour is cancelled" % exit)
+		_assert(old_clock.all(func(e: ScheduledEntry): return not GM.schedule.has(e.id)),
+			"%s: the old wrestler's hidden clock is cancelled" % exit)
+		var ends := GM.schedule.entries_for(ScheduledEntry.OWNER_PLAYER, "lifespan_end")
+		_assert(ends.size() == 1 and ends[0].absolute_day == GM.absolute_day + GM.current_wrestler_node.res.lifespan_days,
+			"%s: exactly one lifespan_end remains, the new wrestler's" % exit)
+
+
+# ---------------------------------------------------------------------------
+# Lives — no player actions, just the clock, until LIVES wrestlers have died
+# ---------------------------------------------------------------------------
+
+func _test_lives() -> void:
+	GM.new_game(TRACE_SEED)
+	_shows_by_week.clear()
+	_hint_days.clear()
+	_ples.clear()
+	_rounds.clear()
+	var started_ms := Time.get_ticks_msec()
+
+	var deaths := 0
+	var unhinted_deaths := 0
+	var off_clock_deaths := 0
+	var countdown_mismatches := 0
+	var leaks: Array[String] = []
+	var end_day := _lifespan_end_day()
+	var entries_at_year_20 := 0
+
+	while deaths < LIVES:
+		var died := GM.advance_day()
+		var today := GM.absolute_day
+		if today == 20 * GameClock.DAYS_PER_YEAR:
+			entries_at_year_20 = GM.schedule.to_dict()["entries"].size()
+		if died:
+			deaths += 1
+			if today != end_day:
+				off_clock_deaths += 1
+			if not _hint_days.any(func(d: int): return d <= today - ScheduleWriters.HINT_LEAD_DAYS):
+				unhinted_deaths += 1
+			_hint_days.clear()
+			end_day = _lifespan_end_day()
+		if GM.current_wrestler_node.res.lifespan_days != end_day - today:
+			countdown_mismatches += 1
+		if died or today % GameClock.DAYS_PER_YEAR == 0:
+			leaks.append_array(_view_leaks(today))
+
+	print("[Test] INFO: %d lives took %d days, %d ms" % [
+		LIVES, GM.absolute_day, Time.get_ticks_msec() - started_ms
+	])
+	_assert(off_clock_deaths == 0, "every death fell on its lifespan_end day (%d off)" % off_clock_deaths)
+	_assert(countdown_mismatches == 0,
+		"lifespan_days always equals lifespan_end day minus today (%d mismatches)" % countdown_mismatches)
+	_assert(leaks.is_empty(), "player_view never shows a HIDDEN entry or an unreached HINTED one %s" % str(leaks.slice(0, 5)))
+	_assert(unhinted_deaths == 0,
+		"every death had a hint fired >= %d days before it (%d without)" % [ScheduleWriters.HINT_LEAD_DAYS, unhinted_deaths])
+	_check_show_placement(GameClock.absolute_week(GM.absolute_day) - 1)
+	_check_big_events(GM.year - 1)
+	_check_pruned(entries_at_year_20)
+
+
+# Past entries are pruned at each season boundary: nothing that ended before
+# this season's start is left, and the pruned calendar survives save/load.
+func _check_pruned(entries_at_year_20: int) -> void:
+	var saved := GM.schedule.to_dict()
+	var season_start := GameClock.day_for(GM.year, 1, 1, 1)
+	var stale: Array = saved["entries"].filter(func(d: Dictionary):
+		return int(d["absolute_day"]) + int(d["length_days"]) - 1 < season_start
+	)
+	print("[Test] INFO: calendar entries after 20 years: %d; after %d years: %d" % [
+		entries_at_year_20, GM.year - 1, saved["entries"].size()
+	])
+	_assert(stale.is_empty(), "after %d years no entry ended before this season's start (%d of %d)" % [
+		GM.year - 1, stale.size(), saved["entries"].size()
+	])
+	_assert(GM.load_state(GM.save_state()) and GM.schedule.to_dict() == saved,
+		"the pruned calendar round-trips through save/load")
+
+
+func _test_prune() -> void:
+	var s := Scheduler.new()
+	var tv := ScheduledEntry.create(10, ScheduledEntry.Layer.TV, ScheduledEntry.Visibility.PUBLIC,
+		"tv", "promo_x", {"show_name": "X"})
+	s.add(tv)
+	var tour := _tour(20, 5)
+	s.add(tour)
+	s.prune_before(26)
+	_assert(not s.has(tv.id) and s.entries_on(10).is_empty(), "pruning drops an entry that ended before the cutoff")
+	_assert(s.book(_tour(26, 3))["warnings"] == ["rest_gap"],
+		"a tour that ended the day before pruning still raises the rest warning")
+
+
+func _lifespan_end_day() -> int:
+	for e in GM.schedule.entries_for(ScheduledEntry.OWNER_PLAYER, "lifespan_end"):
+		if e.absolute_day > GM.absolute_day:
+			return e.absolute_day
+	return -1
+
+
+func _view_leaks(today: int) -> Array[String]:
+	var out: Array[String] = []
+	var view := GM.schedule.player_view(maxi(0, today - GameClock.DAYS_PER_YEAR), today + GameClock.DAYS_PER_YEAR, today)
+	for e in view:
+		if e.visibility == ScheduledEntry.Visibility.HIDDEN \
+				or (e.visibility == ScheduledEntry.Visibility.HINTED and e.absolute_day > today):
+			out.append("%s@%d" % [e.kind, e.absolute_day])
+	return out
+
+
+# Every promotion, every elapsed week: TV on show_day; a two-show promotion
+# also on day 7; in week 4 of each month the day-7 slot is the PLE.
+func _check_show_placement(last_week: int) -> void:
+	var bad: Array[String] = []
+	for promo in RM.get_all_promotions():
+		for wk in range(1, last_week + 1):
+			var expected: Array = ["tv@%d" % promo.show_day]
+			if (wk - 1) % GameClock.WEEKS_PER_MONTH + 1 == PLE_WEEK_OF_MONTH:
+				expected.append("ple@7")
+			elif promo.weekly_show_count == 2:
+				expected.append("tv@7")
+			var got: Array = _shows_by_week.get("%s|%d" % [promo.id, wk], [])
+			expected.sort()
+			got.sort()
+			if got != expected:
+				bad.append("%s wk%d %s" % [promo.id, wk, str(got)])
+	_assert(bad.is_empty(),
+		"%d weeks x %d promotions: PLE only on week 4 day 7, TV on every scheduled day %s" % [
+			last_week, RM.get_all_promotions().size(), str(bad.slice(0, 5))
+		])
+
+
+# Every promotion, every elapsed year: PLE tiers are Big 4 in months 1, 4, 7
+# and 10 with month 4 the only flagship; month 6's PLE is a single-night
+# tournament; month 12's PLE is the final of rounds on the days just before it.
+func _check_big_events(last_year: int) -> void:
+	var tiers := {1: "big4", 4: "flagship", 7: "big4", 10: "big4"}
+	var tournaments := {6: "single_night", 12: "multi_day"}
+	var bad: Array[String] = []
+	for promo in RM.get_all_promotions():
+		for y in range(1, last_year + 1):
+			for m in range(1, GameClock.MONTHS_PER_YEAR + 1):
+				var ple: Dictionary = _ples.get("%s|%d|%d" % [promo.id, y, m], {})
+				if ple.get("tier") != tiers.get(m, "regular") or ple.get("tournament", "") != tournaments.get(m, ""):
+					bad.append("%s Yr%d Mo%d %s" % [promo.id, y, m, str(ple)])
+			var rounds: Array = _rounds.get("%s|%d" % [promo.id, y], [])
+			var final_day := GameClock.day_for(y, 12, PLE_WEEK_OF_MONTH, GameClock.DAYS_PER_WEEK)
+			var ok := rounds.size() >= 2
+			for i in rounds.size():
+				ok = ok and rounds[i] == [final_day - rounds.size() + 1 + i, i + 1, i == rounds.size() - 1]
+			if not ok:
+				bad.append("%s Yr%d rounds %s" % [promo.id, y, str(rounds)])
+	_assert(bad.is_empty(), "%d years x %d promotions: PLE tiers, month 6 single-night and month 12 multi-day tournaments %s" % [
+		last_year, RM.get_all_promotions().size(), str(bad.slice(0, 5))
+	])
+
+
+func _on_entry_fired(e: ScheduledEntry) -> void:
+	_fired_today.append("%s:%s" % [e.kind, e.owner_id])
+	if e.layer in [ScheduledEntry.Layer.TV, ScheduledEntry.Layer.PLE]:
+		var key := "%s|%d" % [e.owner_id, GameClock.absolute_week(e.absolute_day)]
+		_shows_by_week.get_or_add(key, []).append("%s@%d" % [e.kind, GameClock.day_of_week(e.absolute_day)])
+		if e.layer == ScheduledEntry.Layer.PLE:
+			_ples["%s|%d|%d" % [e.owner_id, GameClock.year(e.absolute_day), GameClock.month(e.absolute_day)]] = e.payload
+	elif e.kind == "tournament_round":
+		_rounds.get_or_add("%s|%d" % [e.owner_id, GameClock.year(e.absolute_day)], []).append(
+			[e.absolute_day, e.payload["round"], e.payload["final"]])
+	elif e.kind == "hint":
+		_hint_days.append(e.absolute_day)
+
+
+# ---------------------------------------------------------------------------
+# Scripted run — deterministic policy on GM.rng
+# ---------------------------------------------------------------------------
+
+func _run_trace(game_seed: int, days: int) -> Array[String]:
+	GM.new_game(game_seed)
+	var trace: Array[String] = [_world_line()]
+	for _i in days:
+		trace.append(_play_one_day())
+	return trace
+
+
+func _play_one_day() -> String:
+	var w := GM.current_wrestler_node
+	_sim._ts.apply_training(w, _sim._choose_action(w, GM.day))
+	_fired_today.clear()
+	var died := GM.advance_day()
+	if SM.todays_show() != null:
+		SM.run_show()
+	if GM.current_wrestler_node.res.lifespan_days != _lifespan_end_day() - GM.absolute_day:
+		_countdown_mismatches += 1
+	return _trace_line(died)
+
+
+func _trace_line(died: bool) -> String:
+	var w := GM.current_wrestler_node
+	var stats: Array[String] = []
+	for key in StatDefs.CORE:
+		stats.append(str(int(w.get_stat(key))))
+	var champs: Array[String] = []
+	for promo in RM.get_all_promotions():
+		champs.append(promo.championships[0].champion_id)
+	return "%d|%s|%s|%d|%d|%d|%s|%s|%s" % [
+		GM.absolute_day, ",".join(_fired_today), w.get_stage(), int(w.get_stat("days_lived")),
+		int(w.get_stat("lifespan_days")), int(w.get_stat("fame")),
+		",".join(stats), "died" if died else "", ",".join(champs),
+	]
+
+
+func _world_line() -> String:
+	var names: Array[String] = []
+	for promo in RM.get_all_promotions():
+		names.append(promo.display_name)
+	for npc in RM.get_all_npcs():
+		names.append(npc.display_name)
+	return "|".join(names) + "|" + GM.current_wrestler_node.res.personality
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+func _gd_files(dir: String) -> Array[String]:
+	var out: Array[String] = []
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".gd"):
+			out.append(dir.path_join(f))
+	for sub in DirAccess.get_directories_at(dir):
+		out.append_array(_gd_files(dir.path_join(sub)))
+	return out
+
+
+func _assert(condition: bool, message: String) -> bool:
+	if condition:
+		print("[Test] PASS: %s" % message)
+		_pass_count += 1
+	else:
+		push_error("[Test] FAIL: %s" % message)
+		_fail_count += 1
+	return condition

@@ -15,10 +15,6 @@ const LOG_WEEKLY_PRESSURE    := true
 const LOG_EVOLUTION_PROGRESS := true
 const LOG_NOTABLE_EVENTS     := true
 
-const DAYS_PER_WEEK  := 7
-const DAYS_PER_MONTH := 28
-const DAYS_PER_YEAR  := 336   # 12 months × 4 weeks × 7 days
-
 const REST_FATIGUE_THRESHOLD := 70
 const INTENSIVE_FATIGUE_MAX  := 30
 const INTENSIVE_MORALE_MIN   := 60
@@ -65,7 +61,7 @@ func _on_week_started(wrestler: Wrestler) -> void:
 # ---------------------------------------------------------------------------
 
 func simulate_weeks(num_weeks: int) -> void:
-	simulate_days(num_weeks * DAYS_PER_WEEK)
+	simulate_days(num_weeks * GameClock.DAYS_PER_WEEK)
 
 
 func simulate_days(num_days: int) -> void:
@@ -76,11 +72,11 @@ func simulate_days(num_days: int) -> void:
 	_week_stat_gains.clear()
 
 	# Roll strategy for this run
-	_is_specialist = randf() < SPECIALIST_STRATEGY_CHANCE
+	_is_specialist = GM.rng.randf() < SPECIALIST_STRATEGY_CHANCE
 	if _is_specialist:
 		# Pick a random stat to drill and a random stat to neglect
 		var stats := StatDefs.CORE.duplicate()
-		stats.shuffle()
+		GM.rng_shuffle(stats)
 		_specialist_stat = stats[0]
 		_neglect_stat    = stats[1]
 
@@ -107,16 +103,16 @@ func simulate_days(num_days: int) -> void:
 			_flush_weekly_summary(week_number)
 			_week_stat_gains.clear()
 			# Re-roll strategy for the new wrestler
-			_is_specialist = randf() < SPECIALIST_STRATEGY_CHANCE
+			_is_specialist = GM.rng.randf() < SPECIALIST_STRATEGY_CHANCE
 			if _is_specialist:
 				var stats := StatDefs.CORE.duplicate()
-				stats.shuffle()
+				GM.rng_shuffle(stats)
 				_specialist_stat = stats[0]
 				_neglect_stat    = stats[1]
 
 		wrestler = GM.current_wrestler_node
 
-		if day_of_week == DAYS_PER_WEEK:
+		if day_of_week == GameClock.DAYS_PER_WEEK:
 			_flush_weekly_summary(week_number)
 			_week_stat_gains.clear()
 			day_of_week = 1
@@ -192,7 +188,7 @@ func _simulate_one_day(_week: int, day_of_week: int) -> bool:
 		if current_fame < 100:
 			wrestler.add_to_stat("fame", 3)
 			# Simulate a win ~60% of the time for realistic pressure distribution
-			if randf() < 0.6:
+			if GM.rng.randf() < 0.6:
 				wrestler.trigger_event("show_win")
 			else:
 				wrestler.trigger_event("show_loss")
@@ -268,7 +264,7 @@ func _choose_action(wrestler: Wrestler, day_of_week: int) -> String:
 	if pool.is_empty():
 		return "Rest"
 
-	return pool[randi() % pool.size()]
+	return pool[GM.rng.randi() % pool.size()]
 
 
 func _stat_to_standard_action(stat: String) -> String:

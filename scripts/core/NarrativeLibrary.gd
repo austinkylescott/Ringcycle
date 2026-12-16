@@ -273,7 +273,7 @@ const HEADLINE_PROMOTION := [
 static func get_match_result(params: Dictionary) -> String:
 	var tier: String = params.get("outcome_tier", "clean")
 	var pool: Array  = _match_pool_for_tier(tier, params.get("player_won", true))
-	return _fill(pool[randi() % pool.size()], params)
+	return _fill(pool[GM.rng.randi() % pool.size()], params)
 
 
 # Returns a filled title match string.
@@ -284,7 +284,7 @@ static func get_title_result(params: Dictionary) -> String:
 		pool = TITLE_WIN
 	else:
 		pool = TITLE_DEFENCE_WIN
-	return _fill(pool[randi() % pool.size()], params)
+	return _fill(pool[GM.rng.randi() % pool.size()], params)
 
 
 # Returns a filled promo segment string.
@@ -294,14 +294,14 @@ static func get_promo_result(params: Dictionary) -> String:
 	var tier: String         = params.get("outcome_tier", "decent")
 	var rel_type: String     = params.get("relationship_type", "")
 	var pool: Array          = _promo_pool_for_type(seg_type, tier, rel_type)
-	return _fill(pool[randi() % pool.size()], params)
+	return _fill(pool[GM.rng.randi() % pool.size()], params)
 
 
 # Returns a filled interference string.
 # params keys: a (victim), b (interferer), helped (bool)
 static func get_interference(params: Dictionary) -> String:
 	var pool: Array = INTERFERENCE_FOR if params.get("helped", false) else INTERFERENCE_AGAINST
-	return _fill(pool[randi() % pool.size()], params)
+	return _fill(pool[GM.rng.randi() % pool.size()], params)
 
 
 # Returns a filled show opener or closer string.
@@ -316,7 +316,7 @@ static func get_show_frame(params: Dictionary) -> String:
 		pool = SHOW_OPENER
 	else:
 		pool = SHOW_CLOSER
-	return _fill(pool[randi() % pool.size()], params)
+	return _fill(pool[GM.rng.randi() % pool.size()], params)
 
 
 # Returns a filled headline string.
@@ -327,7 +327,7 @@ static func get_headline(headline_type: String, params: Dictionary) -> String:
 	var pool: Array = _headline_pool(headline_type)
 	if pool.is_empty():
 		return ""
-	return _fill(pool[randi() % pool.size()], params)
+	return _fill(pool[GM.rng.randi() % pool.size()], params)
 
 
 # ---------------------------------------------------------------------------

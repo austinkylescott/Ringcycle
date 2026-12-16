@@ -92,6 +92,10 @@ class_name WrestlerResource
 @export var career_stress_accumulated: float      = 0.0
 @export var injuries_sustained: int               = 0
 
+# Stats trained since the week began, for TrainingSystem's varied-week check.
+# Lives here, not on TrainingSystem, so a save carries it.
+@export var stats_trained_this_week: Array[String] = []
+
 
 # ---------------------------------------------------------------------------
 # Learned moves

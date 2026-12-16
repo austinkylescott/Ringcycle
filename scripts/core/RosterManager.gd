@@ -101,11 +101,33 @@ signal promotion_created(promo: PromotionResource)
 # Startup
 # ---------------------------------------------------------------------------
 
-func _ready() -> void:
+# Called by GM.new_game(), which runs from GM._ready before this node is in
+# the tree, so the world exists before any scene reads it.
+func reset_world() -> void:
+	_npc_counter = 0
+	_npcs.clear()
+	_promotions.clear()
+	_anchors.clear()
 	_generate_world()
 	print("[RosterManager] World generated: %d NPCs, %d promotions" % [
 		_npcs.size(), _promotions.size()
 	])
+
+
+func save_state() -> Dictionary:
+	return {
+		"npc_counter": _npc_counter,
+		"npcs":        SaveCodec.encode(_npcs),
+		"promotions":  SaveCodec.encode(_promotions),
+		"anchors":     SaveCodec.encode(_anchors),
+	}
+
+
+func load_state(d: Dictionary) -> void:
+	_npc_counter = d["npc_counter"]
+	_npcs        = SaveCodec.decode(d["npcs"])
+	_promotions  = SaveCodec.decode(d["promotions"])
+	_anchors     = SaveCodec.decode(d["anchors"])
 
 
 func _generate_world() -> void:
@@ -162,7 +184,7 @@ func tick_week() -> void:
 	# are decayed by ShowManager after each show)
 	for npc in _npcs.values():
 		for rel in npc.relationships.values():
-			rel.tick_decay(_absolute_week())
+			rel.tick_decay(GM.absolute_week())
 
 	# Check career NPCs for rank promotion
 	for npc in _npcs.values():
@@ -259,7 +281,7 @@ func _apply_promotion_stat_boost(npc: NPCResource, new_rank: String) -> void:
 	for stat in StatDefs.CORE:
 		var current := int(npc.get_stat(stat))
 		if current < floor:
-			npc.set_stat(stat, float(floor + randi_range(0, 10)))
+			npc.set_stat(stat, float(floor + GM.rng.randi_range(0, 10)))
 
 
 # ---------------------------------------------------------------------------
@@ -279,7 +301,7 @@ func _generate_npc(rank: String, category: String) -> NPCResource:
 		func(s: WrestlerSpeciesResource): return s.stage == "Rookie"
 	)
 	if not rookie_species.is_empty():
-		var species: WrestlerSpeciesResource = rookie_species[randi() % rookie_species.size()]
+		var species: WrestlerSpeciesResource = rookie_species[GM.rng.randi() % rookie_species.size()]
 		npc.species_id    = species.id
 		npc.display_name  = _generate_npc_name(species.display_name, rank)
 	else:
@@ -292,29 +314,29 @@ func _generate_npc(rank: String, category: String) -> NPCResource:
 	var stat_max: int = range_data["max"]
 
 	for stat in StatDefs.CORE:
-		npc.set_stat(stat, float(randi_range(stat_min, stat_max)))
+		npc.set_stat(stat, float(GM.rng.randi_range(stat_min, stat_max)))
 
 	# Support stats
 	npc.set_stat("fatigue", 0.0)
-	npc.set_stat("morale",  float(randi_range(40, 80)))
-	npc.set_stat("fame",    float(RANK_FAME_FLOOR[rank] + randi_range(0, 20)))
+	npc.set_stat("morale",  float(GM.rng.randi_range(40, 80)))
+	npc.set_stat("fame",    float(RANK_FAME_FLOOR[rank] + GM.rng.randi_range(0, 20)))
 
 	# Personality
 	var personalities := PersonalityDefs.all_ids().filter(func(p): return p != "legendary")
-	npc.personality = personalities[randi() % personalities.size()]
+	npc.personality = personalities[GM.rng.randi() % personalities.size()]
 
 	# Lifespan
 	var lifespan_range: Dictionary = RANK_LIFESPAN_RANGES[rank]
-	npc.lifespan_days = randi_range(lifespan_range["min"], lifespan_range["max"])
+	npc.lifespan_days = GM.rng.randi_range(lifespan_range["min"], lifespan_range["max"])
 	npc.days_lived    = 0
 
 	# Anchors start mid-career — they've been around a while
 	if category == "anchor":
-		var age := randi_range(180, 730)
+		var age := GM.rng.randi_range(180, 730)
 		npc.days_lived    = age
 		npc.lifespan_days = max(180, npc.lifespan_days - age)
-		npc.wins          = randi_range(10, 60)
-		npc.losses        = randi_range(5, 40)
+		npc.wins          = GM.rng.randi_range(10, 60)
+		npc.losses        = GM.rng.randi_range(5, 40)
 
 	return npc
 
@@ -415,9 +437,9 @@ const NPC_SURNAMES := [
 
 
 func _promotion_names_for_rank(rank: String) -> Dictionary:
-	var prefix: String = PROMOTION_PREFIXES[randi() % PROMOTION_PREFIXES.size()]
-	var suffix: String = PROMOTION_SUFFIXES[randi() % PROMOTION_SUFFIXES.size()]
-	var ple: String    = PROMOTION_PLE_NAMES[randi() % PROMOTION_PLE_NAMES.size()]
+	var prefix: String = PROMOTION_PREFIXES[GM.rng.randi() % PROMOTION_PREFIXES.size()]
+	var suffix: String = PROMOTION_SUFFIXES[GM.rng.randi() % PROMOTION_SUFFIXES.size()]
+	var ple: String    = PROMOTION_PLE_NAMES[GM.rng.randi() % PROMOTION_PLE_NAMES.size()]
 
 	var full  := "%s %s" % [prefix, suffix]
 	var short := "%s%s" % [prefix.substr(0, 2).to_upper(), rank]
@@ -440,11 +462,11 @@ func _promotion_names_for_rank(rank: String) -> Dictionary:
 
 
 func _generate_npc_name(species_name: String, _rank: String) -> String:
-	var given:   String = NPC_GIVEN_NAMES[randi() % NPC_GIVEN_NAMES.size()]
-	var surname: String = NPC_SURNAMES[randi() % NPC_SURNAMES.size()]
+	var given:   String = NPC_GIVEN_NAMES[GM.rng.randi() % NPC_GIVEN_NAMES.size()]
+	var surname: String = NPC_SURNAMES[GM.rng.randi() % NPC_SURNAMES.size()]
 
 	# Occasionally use the species name as a nickname
-	if species_name != "" and randf() < 0.3:
+	if species_name != "" and GM.rng.randf() < 0.3:
 		return '"%s" %s %s' % [species_name, given, surname]
 
 	return "%s %s" % [given, surname]
@@ -518,14 +540,4 @@ func get_random_opponent(rank: String, exclude_id: String = "") -> NPCResource:
 	if pool.is_empty():
 		# Fall back to generating a transient if nobody is available
 		return generate_transient_opponent(rank)
-	return pool[randi() % pool.size()]
-
-
-# ---------------------------------------------------------------------------
-# Absolute week counter helper
-# Converts GM calendar into a monotonically increasing week number.
-# ---------------------------------------------------------------------------
-
-func _absolute_week() -> int:
-	# GM.year and GM.month are 1-based, GM.week is 1-4
-	return ((GM.year - 1) * 48) + ((GM.month - 1) * 4) + GM.week
+	return pool[GM.rng.randi() % pool.size()]

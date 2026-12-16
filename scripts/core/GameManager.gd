@@ -10,22 +10,30 @@ class_name GameManager
 #   by either CalendarSystem (player) or CareerSimulator (sim). Nothing else
 #   should ever call advance_day() or wrestler.age_one_day() directly.
 #
-# Calendar: tracks world timeline continuously, never resets.
-# Lifespan: tracked on WrestlerResource (days_lived / lifespan_days).
-#
-# RosterManager integration:
-#   RM.tick_day() is called once per advance_day() after the calendar tick.
-#   RM.tick_week() is called once per week boundary after week_started fires.
+# Every timed mechanic is an entry on schedule (see Scheduler). advance_day()
+# resolves the day's entries through _entry_handlers; death, the retire
+# unlock and hints all arrive that way.
 # ---------------------------------------------------------------------------
 
-var current_wrestler_res:  WrestlerResource
+const SAVE_VERSION := 1
+const SAVE_PATH    := "user://save.json"
+
 var current_wrestler_node: Wrestler
 
-# World calendar — continuous, never resets
-var day:   int = 1
-var week:  int = 1
-var month: int = 1
-var year:  int = 1
+# One seeded generator per save. Every roll on the game path draws from it.
+var rng := RandomNumberGenerator.new()
+
+# The only stored time value. 0 = Yr1 Mo1 Wk1 Day1. See GameClock.
+var absolute_day: int = 0
+
+var day: int:
+	get: return GameClock.day_of_week(absolute_day)
+var week: int:
+	get: return GameClock.week_of_month(absolute_day)
+var month: int:
+	get: return GameClock.month(absolute_day)
+var year: int:
+	get: return GameClock.year(absolute_day)
 
 # Coach queue — index 0 = primary, index 1 = secondary
 var coaches: Array[CoachResource] = []
@@ -33,9 +41,35 @@ var coaches: Array[CoachResource] = []
 # Hall of Fame — all voluntarily retired wrestlers
 var hall_of_fame: Array[CoachResource] = []
 
-# Retire threshold — rolled per wrestler, fuzzy around 50%
-var retire_option_unlocked: bool  = false
-var _retire_threshold_pct:  float = 0.0
+var schedule := Scheduler.new()
+
+# Set when the wrestler's prime_turn entry fires.
+var retire_option_unlocked: bool = false
+
+# Resolution order for one day. Each name is a method on this node. Kept by
+# experiment 3 (docs/experiments/calendar-experiments.md): moving the clock
+# tick or the aging step breaks the lifespan countdown, and moving the week
+# boundary ahead of entries hands it to a monster that dies that day.
+# Nothing else assumes the order.
+var day_steps: Array[StringName] = [
+	&"_age_monster",
+	&"_tick_clock",
+	&"_resolve_todays_entries",
+	&"_tick_coaches",
+	&"_tick_roster",
+	&"_check_evolution",
+	&"_week_boundary",
+]
+
+# kind -> handler(entry). A kind with no handler (tv, ple, growth_gate,
+# season_start) only emits entry_fired.
+var _entry_handlers: Dictionary = {
+	"lifespan_end": _on_lifespan_end,
+	"prime_turn":   _on_prime_turn,
+	"hint":         _on_hint,
+}
+
+var _died_today: bool = false
 
 # ---------------------------------------------------------------------------
 # Player contract state
@@ -65,90 +99,203 @@ signal week_started(wrestler: Wrestler)
 signal contract_offered(promotion: PromotionResource)
 signal contract_signed(promotion: PromotionResource)
 signal contract_released(promotion_id: String)
+signal entry_fired(entry: ScheduledEntry)
+signal hint_shown(text: String)
 
 
 # ---------------------------------------------------------------------------
 # Startup
 # ---------------------------------------------------------------------------
 
+func _init() -> void:
+	for kind in ScheduleWriters.SURPRISE_HEADLINES:
+		_entry_handlers[kind] = _on_surprise
+
+
 func _ready() -> void:
+	new_game(int(Time.get_unix_time_from_system() * 1000.0))
+
+
+# Resets every piece of game state, then starts a fresh wrestler.
+# The same seed always produces the same world and the same run.
+func new_game(game_seed: int) -> void:
+	rng = RandomNumberGenerator.new()
+	rng.seed = game_seed
+	absolute_day = 0
+	coaches.clear()
+	hall_of_fame.clear()
+	contracted_promotion_id = ""
+	contract_shows_attended = 0
+	player_relationships = {}
+	retire_option_unlocked = false
+	schedule = Scheduler.new()
+	RM.reset_world()
+	HL.clear()
+	# The calendar always holds the current season and the next one. Each
+	# season boundary prunes what ended before it (see _on_week_boundary).
+	ScheduleWriters.write_season(schedule, RM.get_all_promotions(), 1, rng)
+	ScheduleWriters.write_season(schedule, RM.get_all_promotions(), 2, rng)
 	_start_new_wrestler()
 
 
 # ---------------------------------------------------------------------------
+# Save / load
+# ---------------------------------------------------------------------------
+
+func save_state() -> Dictionary:
+	return {
+		"version":      SAVE_VERSION,
+		"absolute_day": absolute_day,
+		# Strings: JSON numbers are doubles and would round a 64-bit state.
+		"rng_seed":     str(rng.seed),
+		"rng_state":    str(rng.state),
+		"schedule":     schedule.to_dict(),
+		"wrestler":     SaveCodec.encode(current_wrestler_node.res),
+		"hall_of_fame": SaveCodec.encode(hall_of_fame),
+		# Every coach is also in the hall of fame. Indices keep them the same objects.
+		"coach_indices": coaches.map(func(c: CoachResource): return hall_of_fame.find(c)),
+		"retire_option_unlocked":  retire_option_unlocked,
+		"contracted_promotion_id": contracted_promotion_id,
+		"contract_shows_attended": contract_shows_attended,
+		"player_relationships":    SaveCodec.encode(player_relationships),
+		"world":     RM.save_state(),
+		"headlines": HL.save_state(),
+	}
+
+
+func load_state(d: Dictionary) -> bool:
+	if d.get("version") != SAVE_VERSION:
+		push_error("GM.load_state: unsupported save version %s" % str(d.get("version")))
+		return false
+	rng = RandomNumberGenerator.new()
+	rng.seed  = String(d["rng_seed"]).to_int()
+	rng.state = String(d["rng_state"]).to_int()
+	absolute_day = d["absolute_day"]
+	schedule = Scheduler.from_dict(d["schedule"])
+	hall_of_fame.assign(SaveCodec.decode(d["hall_of_fame"]))
+	coaches.assign(d["coach_indices"].map(func(i: int): return hall_of_fame[i]))
+	retire_option_unlocked  = d["retire_option_unlocked"]
+	contracted_promotion_id = d["contracted_promotion_id"]
+	contract_shows_attended = d["contract_shows_attended"]
+	player_relationships    = SaveCodec.decode(d["player_relationships"])
+	RM.load_state(d["world"])
+	HL.load_state(d["headlines"])
+	_load_wrestler_from_resource(SaveCodec.decode(d["wrestler"]))
+	return true
+
+
+func save_to_file(path: String = SAVE_PATH) -> Error:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return FileAccess.get_open_error()
+	f.store_string(SaveCodec.to_json(save_state()))
+	return OK
+
+
+func load_from_file(path: String = SAVE_PATH) -> bool:
+	if not FileAccess.file_exists(path):
+		return false
+	var data = SaveCodec.from_json(FileAccess.get_file_as_string(path))
+	return data is Dictionary and load_state(data)
+
+
+# Validates and books an entry (a tour) against the player's contract.
+# Returns Scheduler.book's {"blocked", "warnings"}; an empty "blocked" means it is on the calendar.
+func book(e: ScheduledEntry) -> Dictionary:
+	return schedule.book(e, {"contracted_promotion_id": contracted_promotion_id})
+
+
+# Seeded Fisher-Yates; Array.shuffle() would use the global generator.
+func rng_shuffle(arr: Array) -> void:
+	for i in range(arr.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp = arr[i]
+		arr[i] = arr[j]
+		arr[j] = tmp
+
+
+# ---------------------------------------------------------------------------
 # THE single day-advance function.
-# Advances both the wrestler's lifespan AND the world calendar exactly once.
-# Returns true if the wrestler died this day (caller should stop and handle).
+# Runs day_steps in order. Returns true if the wrestler died this day; a
+# replacement wrestler is already in place when it returns.
 # ---------------------------------------------------------------------------
 
 func advance_day() -> bool:
-	var wrestler: Wrestler = current_wrestler_node
-	if wrestler == null:
+	if current_wrestler_node == null:
 		return false
-
-	# 1. Age the wrestler exactly once
-	wrestler.age_one_day()
-
-	# 2. Death check — if dead, retire and return true so caller can react
-	if wrestler.is_dead():
-		die_current_wrestler()
-		return true
-
-	# 3. Advance world calendar
-	var prev_week: int = week
-	_tick_calendar()
-
-	# 4. Tick coaches
-	_tick_coaches()
-
-	# 5. Tick the world roster — NPC aging, death, anchor replacement
-	if has_node("/root/RM"):
-		var rm: RosterManager = get_node("/root/RM") as RosterManager
-		if rm != null:
-			rm.tick_day()
-
-	# 6. Check evolution
-	_check_evolution()
-
-	# 7. Check retire threshold
-	_check_retire_threshold()
-
-	# 8. Week boundary — fire signal and tick week-level systems
-	if week != prev_week:
-		emit_signal("week_started", current_wrestler_node)
-		_on_week_boundary()
-
+	_died_today = false
+	for step in day_steps:
+		call(step)
 	emit_signal("day_advanced", day, week, month, year)
-	return false
+	return _died_today
 
 
-# Internal calendar tick — only called from advance_day()
-func _tick_calendar() -> void:
-	day += 1
-	if day > 7:
-		day = 1
-		week += 1
-		if week > 4:
-			week = 1
-			month += 1
-			if month > 12:
-				month = 1
-				year += 1
+func _age_monster() -> void:
+	current_wrestler_node.age_one_day()
 
 
-# Called once per week boundary from advance_day()
+func _tick_clock() -> void:
+	absolute_day += 1
+
+
+func _resolve_todays_entries() -> void:
+	if ScheduleWriters.SURPRISE_MODE == ScheduleWriters.SurpriseMode.ROLL_ON_DAY:
+		ScheduleWriters.roll_surprise(schedule, absolute_day, rng)
+	for e in schedule.entries_on(absolute_day):
+		# An earlier entry today (a death) may have cancelled this one.
+		if not schedule.has(e.id):
+			continue
+		var handler: Callable = _entry_handlers.get(e.kind, Callable())
+		if handler.is_valid():
+			handler.call(e)
+		emit_signal("entry_fired", e)
+
+
+func _tick_roster() -> void:
+	RM.tick_day()
+
+
+func _week_boundary() -> void:
+	if day != 1:
+		return
+	emit_signal("week_started", current_wrestler_node)
+	_on_week_boundary()
+
+
 func _on_week_boundary() -> void:
-	# Tick week-level roster logic (relationship decay, NPC promotion checks)
-	if has_node("/root/RM"):
-		var rm: RosterManager = get_node("/root/RM") as RosterManager
-		if rm != null:
-			rm.tick_week()
+	RM.tick_week()
 
 	# Decay player relationships
 	_tick_player_relationships()
 
 	# Check for contract offer eligibility
 	_check_contract_offer()
+
+	if absolute_day % GameClock.DAYS_PER_YEAR == 0:
+		schedule.prune_before(absolute_day)
+		ScheduleWriters.write_season(schedule, RM.get_all_promotions(), year + 1, rng)
+
+
+# ---------------------------------------------------------------------------
+# Scheduled entry handlers
+# ---------------------------------------------------------------------------
+
+func _on_lifespan_end(_e: ScheduledEntry) -> void:
+	_died_today = true
+	die_current_wrestler()
+
+
+func _on_prime_turn(_e: ScheduledEntry) -> void:
+	retire_option_unlocked = true
+	emit_signal("retire_available")
+
+
+func _on_hint(e: ScheduledEntry) -> void:
+	emit_signal("hint_shown", e.payload.get("text", ""))
+
+
+func _on_surprise(e: ScheduledEntry) -> void:
+	HL._add_entry(e.payload.get("headline", ""), "surprise")
 
 
 # ---------------------------------------------------------------------------
@@ -165,7 +312,7 @@ func get_player_relationship(npc_id: String) -> RelationshipRecord:
 			if rm != null:
 				npc = rm.get_npc(npc_id)
 		var npc_name: String = npc.display_name if npc != null else npc_id
-		var rel: RelationshipRecord = RelationshipRecord.create(npc_id, npc_name, _absolute_week())
+		var rel: RelationshipRecord = RelationshipRecord.create(npc_id, npc_name, absolute_week())
 		player_relationships[npc_id] = rel
 	return player_relationships[npc_id]
 
@@ -174,11 +321,11 @@ func get_player_relationship(npc_id: String) -> RelationshipRecord:
 # Called by ShowManager after resolving each show event.
 func record_player_interaction(npc_id: String, event_type: String) -> void:
 	var rel: RelationshipRecord = get_player_relationship(npc_id)
-	rel.record_interaction(event_type, _absolute_week())
+	rel.record_interaction(event_type, absolute_week())
 
 
 func _tick_player_relationships() -> void:
-	var current_week := _absolute_week()
+	var current_week := absolute_week()
 	for rel in player_relationships.values():
 		rel.tick_decay(current_week)
 
@@ -304,7 +451,8 @@ func get_player_rank() -> String:
 # ---------------------------------------------------------------------------
 
 func _start_new_wrestler() -> void:
-	_retire_threshold_pct  = randf_range(0.45, 0.55)
+	# The retire option opens at this fraction of the lifespan (prime_turn).
+	var prime_fraction := rng.randf_range(0.45, 0.55)
 	retire_option_unlocked = false
 
 	var rookies: Array = SR.get_all_species().filter(
@@ -315,9 +463,10 @@ func _start_new_wrestler() -> void:
 	)
 
 	if not valid_rookies.is_empty():
-		var species: WrestlerSpeciesResource = valid_rookies[randi() % valid_rookies.size()]
+		var species: WrestlerSpeciesResource = valid_rookies[rng.randi() % valid_rookies.size()]
 		var wr := create_wrestler_from_species(species)
 		_load_wrestler_from_resource(wr)
+		_write_monster_clock(prime_fraction)
 		return
 
 	push_warning("GameManager: no valid rookie species found with a complete evolution line")
@@ -326,6 +475,27 @@ func _start_new_wrestler() -> void:
 	default_wr.stage        = "Rookie"
 	default_wr.lifespan_days = 1825
 	_load_wrestler_from_resource(default_wr)
+	_write_monster_clock(prime_fraction)
+
+
+func _write_monster_clock(prime_fraction: float) -> void:
+	var res := current_wrestler_node.res
+	ScheduleWriters.write_monster_clock(
+		schedule, absolute_day, res.lifespan_days, _growth_gate_age(res.species), prime_fraction
+	)
+
+
+# The AGE_MIN of the line's rookie_to_pro conditions, or 0 if it has none.
+func _growth_gate_age(species: WrestlerSpeciesResource) -> int:
+	if species == null:
+		return 0
+	var line := ES.get_line_for_species(species.id)
+	if line == null:
+		return 0
+	for c in line.conditions_rookie_to_pro:
+		if c.type == EvolutionCondition.Type.AGE_MIN:
+			return c.days
+	return 0
 
 
 func create_wrestler_from_species(species: WrestlerSpeciesResource) -> WrestlerResource:
@@ -336,13 +506,13 @@ func create_wrestler_from_species(species: WrestlerSpeciesResource) -> WrestlerR
 
 	for key in StatDefs.CORE:
 		var base: int = species.base_stats.get(key, 40)
-		wr.set(key, base + randi_range(-5, 5))
+		wr.set(key, base + rng.randi_range(-5, 5))
 
 	wr.lifespan_days = _roll_lifespan(species)
 
 	var all_personalities := PersonalityDefs.all_ids()
 	var eligible := all_personalities.filter(func(p): return p != "legendary")
-	wr.personality = eligible[randi() % eligible.size()]
+	wr.personality = eligible[rng.randi() % eligible.size()]
 
 	wr.training_session_counts = {}
 	wr.personality_pressure    = {}
@@ -354,12 +524,11 @@ func create_wrestler_from_species(species: WrestlerSpeciesResource) -> WrestlerR
 
 
 func _roll_lifespan(species: WrestlerSpeciesResource) -> int:
-	var roll := randi_range(-species.lifespan_variance, species.lifespan_variance)
+	var roll := rng.randi_range(-species.lifespan_variance, species.lifespan_variance)
 	return max(species.lifespan_min, species.lifespan_base + roll)
 
 
 func _load_wrestler_from_resource(res: WrestlerResource) -> void:
-	current_wrestler_res = res
 	if is_instance_valid(current_wrestler_node):
 		current_wrestler_node.queue_free()
 	current_wrestler_node = Wrestler.new()
@@ -388,6 +557,7 @@ func voluntary_retire() -> void:
 
 	emit_signal("wrestler_retired", current_wrestler_node, coach)
 	release_contract()
+	_cancel_player_bookings()
 	_start_new_wrestler()
 
 
@@ -402,30 +572,14 @@ func die_current_wrestler() -> void:
 
 	emit_signal("wrestler_died", current_wrestler_node)
 	release_contract()
+	_cancel_player_bookings()
 	_start_new_wrestler()
 
 
-# ---------------------------------------------------------------------------
-# Retire threshold
-# ---------------------------------------------------------------------------
-
-func _check_retire_threshold() -> void:
-	if retire_option_unlocked:
-		return
-	if current_wrestler_node == null:
-		return
-
-	var res := current_wrestler_node.res
-	if res == null:
-		return
-
-	var original_lifespan := res.days_lived + res.lifespan_days
-	if original_lifespan <= 0:
-		return
-
-	if res.days_lived >= original_lifespan * _retire_threshold_pct:
-		retire_option_unlocked = true
-		emit_signal("retire_available")
+# Today's entries have already resolved, so only later days are cancelled.
+func _cancel_player_bookings() -> void:
+	for e in schedule.cancel_owner_from(ScheduledEntry.OWNER_PLAYER, absolute_day + 1):
+		SL.log_event("CANCELLED — %s on %s" % [e.kind, GameClock.label(e.absolute_day)])
 
 
 # ---------------------------------------------------------------------------
@@ -507,8 +661,8 @@ func _get_rm_promotion(promo_id: String) -> PromotionResource:
 	return rm.get_promotion(promo_id)
 
 
-func _absolute_week() -> int:
-	return ((year - 1) * 48) + ((month - 1) * 4) + week
+func absolute_week() -> int:
+	return GameClock.absolute_week(absolute_day)
 
 
 # ---------------------------------------------------------------------------

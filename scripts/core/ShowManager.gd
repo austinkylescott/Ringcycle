@@ -39,11 +39,15 @@ func run_show() -> ShowResult:
 
 	var rank: String             = GM.get_player_rank()
 	var promo: PromotionResource = _get_show_promotion(rank)
-	var is_ple: bool             = promo != null and promo.is_ple_week(GM.week)
+	var show: ScheduledEntry     = todays_show()
+	var is_ple: bool             = show != null and show.layer == ScheduledEntry.Layer.PLE
 	var result: ShowResult       = ShowResult.new()
 
 	result.promotion_name = promo.display_name if promo != null else "Indie Circuit"
-	result.show_name      = promo.get_show_name(GM.week) if promo != null else "Indie Show"
+	if show != null:
+		result.show_name = show.payload["show_name"]
+	else:
+		result.show_name = promo.display_name if promo != null else "Indie Show"
 	result.is_ple         = is_ple
 	result.week           = GM.week
 	result.month          = GM.month
@@ -76,6 +80,14 @@ func run_show() -> ShowResult:
 
 	emit_signal("show_completed", result)
 	return result
+
+
+# The calendar entry for the show the player's promotion runs today, or null.
+func todays_show() -> ScheduledEntry:
+	var promo: PromotionResource = _get_show_promotion(GM.get_player_rank())
+	if promo == null:
+		return null
+	return GM.schedule.show_on(GM.absolute_day, promo.id)
 
 
 # ---------------------------------------------------------------------------
@@ -144,7 +156,7 @@ func _resolve_player_promo(
 				seg_type = "backstage_duo"
 
 	var base_score: float  = _player_promo_score(wrestler)
-	var roll: float        = (randf() * PROMO_ROLL_RANGE) - (PROMO_ROLL_RANGE * 0.5)
+	var roll: float        = (GM.rng.randf() * PROMO_ROLL_RANGE) - (PROMO_ROLL_RANGE * 0.5)
 	var final_score: float = clamp(base_score + roll, 0.0, 1.0)
 
 	var outcome_tier: String = _promo_tier_from_score(final_score)
@@ -217,8 +229,8 @@ func _resolve_player_match(
 	var rank_diff: int = _rank_diff(rank, opponent.rank)
 	player_score += float(rank_diff) * RANK_ADVANTAGE_PER_TIER
 
-	var player_roll: float   = (randf() + randf()) * 0.5 * MATCH_ROLL_RANGE
-	var opponent_roll: float = (randf() + randf()) * 0.5 * MATCH_ROLL_RANGE
+	var player_roll: float   = (GM.rng.randf() + GM.rng.randf()) * 0.5 * MATCH_ROLL_RANGE
+	var opponent_roll: float = (GM.rng.randf() + GM.rng.randf()) * 0.5 * MATCH_ROLL_RANGE
 
 	var player_final: float   = player_score   + player_roll
 	var opponent_final: float = opponent_score + opponent_roll
@@ -334,7 +346,7 @@ func _resolve_background_segment(rank: String, _promo: PromotionResource) -> Sho
 	if npcs_at_rank.size() < 2:
 		return null
 
-	npcs_at_rank.shuffle()
+	GM.rng_shuffle(npcs_at_rank)
 	var npc_a: NPCResource = npcs_at_rank[0]
 	var npc_b: NPCResource = npcs_at_rank[1]
 
@@ -344,8 +356,8 @@ func _resolve_background_segment(rank: String, _promo: PromotionResource) -> Sho
 	seg.participant_a     = npc_a.display_name
 	seg.participant_b     = npc_b.display_name
 
-	var a_score: float = npc_a.get_combat_score() + randf() * MATCH_ROLL_RANGE
-	var b_score: float = npc_b.get_combat_score() + randf() * MATCH_ROLL_RANGE
+	var a_score: float = npc_a.get_combat_score() + GM.rng.randf() * MATCH_ROLL_RANGE
+	var b_score: float = npc_b.get_combat_score() + GM.rng.randf() * MATCH_ROLL_RANGE
 	var a_won: bool    = a_score >= b_score
 	var margin: float  = abs(a_score - b_score) / max(a_score, b_score)
 	var tier: String   = _match_outcome_tier(true, margin, false)
@@ -530,10 +542,10 @@ func _record_npc_interaction(
 			var other_npc: NPCResource = rm.get_npc(other_id)
 			other_name = other_npc.display_name if other_npc != null else other_id
 		npc.relationships[other_id] = RelationshipRecord.create(
-			other_id, other_name, _absolute_week()
+			other_id, other_name, GM.absolute_week()
 		)
 	var rel: RelationshipRecord = npc.relationships[other_id]
-	rel.record_interaction(event_type, _absolute_week())
+	rel.record_interaction(event_type, GM.absolute_week())
 
 
 # ---------------------------------------------------------------------------
@@ -566,9 +578,5 @@ func _add_headline(headline_type: String, params: Dictionary) -> void:
 
 func _get_finish_move(wrestler: Wrestler) -> String:
 	if wrestler.res != null and not wrestler.res.learned_moves.is_empty():
-		return wrestler.res.learned_moves[randi() % wrestler.res.learned_moves.size()]
+		return wrestler.res.learned_moves[GM.rng.randi() % wrestler.res.learned_moves.size()]
 	return "signature move"
-
-
-func _absolute_week() -> int:
-	return ((GM.year - 1) * 48) + ((GM.month - 1) * 4) + GM.week
