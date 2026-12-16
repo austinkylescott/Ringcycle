@@ -62,9 +62,11 @@ func _ready() -> void:
 	_test_cancel_on_death_and_retire()
 	_test_prune()
 
-	print("\n[Test] --- Death hints ---")
+	print("\n[Test] --- Death hints, decline, life band ---")
 	_test_hint_channels()
 	_test_decline()
+	_test_life_band()
+	_test_reveal()
 
 	print("\n[Test] --- %d lives: visibility, hints, show placement ---" % LIVES)
 	_test_lives()
@@ -397,6 +399,68 @@ func _test_decline() -> void:
 	_assert(bad.is_empty(), "no hint day makes training pay more, rest clear more, or a core stat drop %s" % str(bad))
 	_assert(worse_rest == hint_days.size(), "every hint day leaves rest clearing less fatigue (%d of %d)" % [worse_rest, hint_days.size()])
 	_assert(worse_gain >= 2, "training gains visibly shrink across the hint days (%d of %d)" % [worse_gain, hint_days.size()])
+
+
+# One whole life, no reveal: the band walks its stages in order, and no
+# readout ever holds a digit (no day count, no date). Then the band and the
+# decline survive save/load mid-decline, in memory and through a file.
+func _test_life_band() -> void:
+	GM.new_game(TRACE_SEED)
+	var bands: Array[String] = [GM.life_band()]
+	var digit := RegEx.create_from_string("\\d")
+	var leaky: Array[String] = []
+	var twilight_snapshot := {}
+	var twilight_state := []
+	while not GM.advance_day():
+		var readout := GM.life_readout()
+		if digit.search(readout) != null:
+			leaky.append(readout)
+		if readout != bands[-1]:
+			bands.append(readout)
+		if twilight_snapshot.is_empty() and readout == "Twilight":
+			twilight_snapshot = GM.save_state()
+			twilight_state = _decline_state()
+			_assert(GM.save_to_file(SAVE_FILE) == OK, "save file written in the twilight")
+	_assert(bands == ["Fresh", "Rising", "In their prime", "Veteran", "Twilight"],
+		"the life band walks Fresh, Rising, In their prime, Veteran, Twilight %s" % str(bands))
+	_assert(leaky.is_empty(), "no readout in a life without a reveal holds a digit %s" % str(leaky.slice(0, 3)))
+
+	GM.new_game(OTHER_SEED)
+	_assert(GM.load_state(twilight_snapshot) and _decline_state() == twilight_state,
+		"in-memory save/load mid-decline keeps the band, the decline and the hints %s" % str(twilight_state.slice(0, 2)))
+	GM.new_game(OTHER_SEED)
+	_assert(GM.load_from_file(SAVE_FILE) and _decline_state() == twilight_state,
+		"file save/load mid-decline keeps the band, the decline and the hints")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
+
+
+func _decline_state() -> Array:
+	var ts := TrainingSystem.new()
+	var rest := _try(ts, GM.current_wrestler_node.res, "Rest", 60, 50, "fatigue")
+	ts.free()
+	return [GM.life_readout(), rest, GM.current_wrestler_node.res.hints_seen.duplicate(true)]
+
+
+# Only reveal_exact_lifespan puts the death date in the readout, and it stays
+# there through save/load.
+func _test_reveal() -> void:
+	GM.new_game(TRACE_SEED)
+	_advance_to(400)
+	var date := GameClock.label(_lifespan_end_day())
+	var reveals: Array = []
+	var on_reveal := func(_w: Wrestler, source: String): reveals.append(source)
+	GM.lifespan_revealed.connect(on_reveal)
+	_assert(not GM.life_readout().contains(date), "before a reveal the readout has no death date (%s)" % GM.life_readout())
+	GM.reveal_exact_lifespan("test_item")
+	GM.reveal_exact_lifespan("test_item")
+	GM.lifespan_revealed.disconnect(on_reveal)
+	_assert(GM.life_readout().contains(date) and reveals == ["test_item"],
+		"a reveal puts the exact death date %s in the readout, once (%s)" % [date, GM.life_readout()])
+	_advance_to(410)
+	_assert(GM.load_state(GM.save_state()) and GM.life_readout().contains(date),
+		"the revealed date holds as days pass and through save/load")
+	GM.die_current_wrestler()
+	_assert(not GM.life_readout().contains("("), "the next wrestler starts unrevealed (%s)" % GM.life_readout())
 
 
 # Change in stat from one action by a copy of res set to fatigue and morale.

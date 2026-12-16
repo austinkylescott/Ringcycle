@@ -62,6 +62,14 @@ class_name WrestlerResource
 # The intensity of the last stat_dip hint, 0 before any. Indexes Wrestler.DECLINE.
 @export var decline_stage: int = 0
 
+# Monster-clock kinds that have fired for this wrestler ("growth_gate",
+# "prime_turn"). With decline_stage, the only inputs to GM.life_band().
+@export var clock_fired: Array[String] = []
+
+# Set by a rare reveal (GM.reveal_exact_lifespan). Only then does the
+# player see the exact death date.
+@export var lifespan_revealed: bool = false
+
 
 # ---------------------------------------------------------------------------
 # Personality

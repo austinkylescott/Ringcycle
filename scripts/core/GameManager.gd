@@ -61,10 +61,11 @@ var day_steps: Array[StringName] = [
 	&"_week_boundary",
 ]
 
-# kind -> handler(entry). A kind with no handler (tv, ple, growth_gate,
+# kind -> handler(entry). A kind with no handler (tv, ple,
 # season_start) only emits entry_fired.
 var _entry_handlers: Dictionary = {
 	"lifespan_end": _on_lifespan_end,
+	"growth_gate":  _on_growth_gate,
 	"prime_turn":   _on_prime_turn,
 	"hint":         _on_hint,
 }
@@ -101,6 +102,7 @@ signal contract_signed(promotion: PromotionResource)
 signal contract_released(promotion_id: String)
 signal entry_fired(entry: ScheduledEntry)
 signal hint_shown(channel: String, text: String)
+signal lifespan_revealed(wrestler: Wrestler, source: String)
 
 
 # ---------------------------------------------------------------------------
@@ -285,7 +287,12 @@ func _on_lifespan_end(_e: ScheduledEntry) -> void:
 	die_current_wrestler()
 
 
-func _on_prime_turn(_e: ScheduledEntry) -> void:
+func _on_growth_gate(e: ScheduledEntry) -> void:
+	current_wrestler_node.record_clock(e.kind)
+
+
+func _on_prime_turn(e: ScheduledEntry) -> void:
+	current_wrestler_node.record_clock(e.kind)
 	retire_option_unlocked = true
 	emit_signal("retire_available")
 
@@ -316,6 +323,48 @@ func _hint_params() -> Dictionary:
 
 func _on_surprise(e: ScheduledEntry) -> void:
 	HL._add_entry(e.payload.get("headline", ""), "surprise")
+
+
+# ---------------------------------------------------------------------------
+# Lifespan readout — what the player may know of the hidden clock
+# ---------------------------------------------------------------------------
+
+# A fuzzy stage of life, built only from clock events that have already
+# fired, so it never tells the player more than the hints have.
+func life_band() -> String:
+	var res := current_wrestler_node.res
+	if res.decline_stage >= 3:
+		return "Twilight"
+	if res.decline_stage >= 1:
+		return "Veteran"
+	if "prime_turn" in res.clock_fired:
+		return "In their prime"
+	if "growth_gate" in res.clock_fired:
+		return "Rising"
+	return "Fresh"
+
+
+# The band, plus the exact death date once a rare reveal has granted it.
+func life_readout() -> String:
+	if not current_wrestler_node.res.lifespan_revealed:
+		return life_band()
+	return "%s (fated to fall on %s)" % [life_band(), GameClock.label(death_day())]
+
+
+func death_day() -> int:
+	return absolute_day + current_wrestler_node.res.lifespan_days
+
+
+# The rare reveal: an item, a coach or a story beat calls this. Nothing in
+# the game calls it yet.
+func reveal_exact_lifespan(source: String) -> void:
+	if current_wrestler_node.res.lifespan_revealed:
+		return
+	current_wrestler_node.reveal_lifespan()
+	SL.log_event("LIFESPAN REVEALED — %s, by %s: %s" % [
+		current_wrestler_node.get_display_name(), source, GameClock.label(death_day())
+	])
+	emit_signal("lifespan_revealed", current_wrestler_node, source)
 
 
 # ---------------------------------------------------------------------------

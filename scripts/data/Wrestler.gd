@@ -208,6 +208,16 @@ func record_championship(championship_id: String) -> void:
 	trigger_event("championship_won")
 
 
+func record_clock(kind: String) -> void:
+	if res != null and not kind in res.clock_fired:
+		res.clock_fired.append(kind)
+
+
+func reveal_lifespan() -> void:
+	if res != null:
+		res.lifespan_revealed = true
+
+
 func record_hint(day: int, channel: String, text: String) -> void:
 	if res == null:
 		return
