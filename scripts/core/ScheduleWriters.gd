@@ -5,8 +5,15 @@ class_name ScheduleWriters
 # Each writer is idempotent: running it twice for the same input writes nothing new.
 # ---------------------------------------------------------------------------
 
-# How far ahead of a hidden death the first hint lands.
-const HINT_LEAD_DAYS := 112
+# The hint stages before a hidden death, earliest first. lead: days before
+# death. intensity rises toward it. channels: how the stage reaches the player.
+const HINT_STAGES := [
+	{"lead": 112, "intensity": 1, "channels": ["body_tell", "stat_dip"]},
+	{"lead": 84,  "intensity": 2, "channels": ["body_tell", "coach_remark", "stat_dip"]},
+	{"lead": 56,  "intensity": 3, "channels": ["body_tell", "coach_remark", "press", "stat_dip"]},
+	{"lead": 28,  "intensity": 4, "channels": ["body_tell", "coach_remark", "press", "stat_dip"]},
+	{"lead": 7,   "intensity": 5, "channels": ["body_tell", "coach_remark", "press", "stat_dip"]},
+]
 
 # PENDING OPERATOR DECISION: the hint fiction. Placeholder text only.
 const HINT_PLACEHOLDER_TEXT := "[hint placeholder] Your wrestler seems slower to recover lately."
@@ -69,7 +76,7 @@ static func write_season(schedule: Scheduler, promotions: Array, season_year: in
 			roll_surprise(schedule, day, rng)
 
 
-# Pushes the hidden monster clock for a newborn, plus its hints.
+# Pushes the hidden monster clock for a newborn, plus one HINTED entry per hint stage.
 static func write_monster_clock(
 	schedule: Scheduler,
 	birth_day: int,
@@ -82,8 +89,14 @@ static func write_monster_clock(
 	_clock(schedule, birth_day + ceili(lifespan_days * prime_fraction), "prime_turn", ScheduledEntry.Visibility.HIDDEN)
 	if growth_gate_age > 0:
 		_clock(schedule, birth_day + growth_gate_age, "growth_gate", ScheduledEntry.Visibility.HIDDEN)
-	_clock(schedule, maxi(birth_day + 1, end_day - HINT_LEAD_DAYS), "hint", ScheduledEntry.Visibility.HINTED,
-		{"text": HINT_PLACEHOLDER_TEXT})
+	for i in HINT_STAGES.size():
+		var stage: Dictionary = HINT_STAGES[i]
+		var day: int = end_day - stage["lead"]
+		if day > birth_day:
+			_clock(schedule, day, "hint", ScheduledEntry.Visibility.HINTED, {
+				"stage": i + 1, "intensity": stage["intensity"], "channels": stage["channels"].duplicate(),
+				"text": HINT_PLACEHOLDER_TEXT,
+			})
 
 
 # The single surprise roll. Adds at most one HIDDEN surprise on day.

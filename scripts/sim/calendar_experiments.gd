@@ -432,7 +432,7 @@ func _hint_columns(c: Dictionary) -> void:
 			c[p + "tent%d" % n] = _tentpole_days(n, hint, death - 1).size()
 			var wk_start := hint - GameClock.day_of_week(hint) + 1
 			c[p + "tent%d_week" % n] = 1 if not _tentpole_days(n, wk_start, wk_start + 6).is_empty() else 0
-	# The game's own hint (ScheduleWriters.HINT_LEAD_DAYS).
+	# The game's own first hint (ScheduleWriters.HINT_STAGES[0]).
 	c["game_hint_lead"] = death - c["hint_day"] if c["hint_day"] >= 0 else -1
 
 
@@ -808,12 +808,12 @@ func _section_done_means(daily: Array, years: Array) -> void:
 	for y in years:
 		placement += int(y["placement_violations"])
 		checked += int(y["promo_weeks_checked"])
-	var late_hints := daily.filter(func(r): return int(r["game_hint_lead"]) < ScheduleWriters.HINT_LEAD_DAYS).size()
+	var late_hints := daily.filter(func(r): return int(r["game_hint_lead"]) < int(ScheduleWriters.HINT_STAGES[0]["lead"])).size()
 	_table(["Check over the daily run", "violations", "checked"], [
 		["Show placement: PLE only on week 4 day 7, TV on every scheduled day (promotion-weeks)", placement, checked],
 		["Game years simulated (full years)", 0, full_years.size()],
 		["HIDDEN or unreached HINTED entries in player_view at each death", _sum(_vals(daily, "leaks")), daily.size()],
-		["Deaths without a hint >= %d days before" % ScheduleWriters.HINT_LEAD_DAYS, late_hints, daily.size()],
+		["Deaths without a hint >= %d days before" % int(ScheduleWriters.HINT_STAGES[0]["lead"]), late_hints, daily.size()],
 		["Days where lifespan_days != lifespan_end - today", _sum(_vals(daily, "countdown_mismatch_days")), daily.size()],
 	])
 

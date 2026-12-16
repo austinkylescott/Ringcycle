@@ -33,7 +33,7 @@ var _countdown_mismatches: int = 0
 
 # Lives run bookkeeping, written by _on_entry_fired.
 var _shows_by_week: Dictionary = {}   # "promo_id|absolute_week" -> Array["kind@dow"]
-var _hint_days: Array[int] = []       # hints fired for the current wrestler
+var _hint_fires: Array = []          # [day, intensity] of each hint fired for the current wrestler
 var _ples: Dictionary = {}            # "promo_id|year|month" -> PLE payload
 var _rounds: Dictionary = {}          # "promo_id|year" -> Array[[day, round, final]]
 
@@ -246,13 +246,13 @@ func _test_cancel_on_death_and_retire() -> void:
 func _test_lives() -> void:
 	GM.new_game(TRACE_SEED)
 	_shows_by_week.clear()
-	_hint_days.clear()
+	_hint_fires.clear()
 	_ples.clear()
 	_rounds.clear()
 	var started_ms := Time.get_ticks_msec()
 
 	var deaths := 0
-	var unhinted_deaths := 0
+	var bad_hint_lives: Array[String] = []
 	var off_clock_deaths := 0
 	var countdown_mismatches := 0
 	var leaks: Array[String] = []
@@ -268,9 +268,10 @@ func _test_lives() -> void:
 			deaths += 1
 			if today != end_day:
 				off_clock_deaths += 1
-			if not _hint_days.any(func(d: int): return d <= today - ScheduleWriters.HINT_LEAD_DAYS):
-				unhinted_deaths += 1
-			_hint_days.clear()
+			var problem := _hint_problem(today)
+			if problem != "":
+				bad_hint_lives.append(problem)
+			_hint_fires.clear()
 			end_day = _lifespan_end_day()
 		if GM.current_wrestler_node.res.lifespan_days != end_day - today:
 			countdown_mismatches += 1
@@ -284,8 +285,9 @@ func _test_lives() -> void:
 	_assert(countdown_mismatches == 0,
 		"lifespan_days always equals lifespan_end day minus today (%d mismatches)" % countdown_mismatches)
 	_assert(leaks.is_empty(), "player_view never shows a HIDDEN entry or an unreached HINTED one %s" % str(leaks.slice(0, 5)))
-	_assert(unhinted_deaths == 0,
-		"every death had a hint fired >= %d days before it (%d without)" % [ScheduleWriters.HINT_LEAD_DAYS, unhinted_deaths])
+	_assert(bad_hint_lives.is_empty(),
+		"every death had a hint at each stage lead %s, the first >= 112 days out, escalating (%d bad) %s" % [
+			str(_stage_leads()), bad_hint_lives.size(), str(bad_hint_lives.slice(0, 3))])
 	_check_show_placement(GameClock.absolute_week(GM.absolute_day) - 1)
 	_check_big_events(GM.year - 1)
 	_check_pruned(entries_at_year_20)
@@ -320,6 +322,22 @@ func _test_prune() -> void:
 	_assert(not s.has(tv.id) and s.entries_on(10).is_empty(), "pruning drops an entry that ended before the cutoff")
 	_assert(s.book(_tour(26, 3))["warnings"] == ["rest_gap"],
 		"a tour that ended the day before pruning still raises the rest warning")
+
+
+func _stage_leads() -> Array:
+	return ScheduleWriters.HINT_STAGES.map(func(s: Dictionary): return s["lead"])
+
+
+# "" when the hints fired this life landed on every stage lead, the first at
+# least 112 days before death_day, with intensity never falling and rising overall.
+func _hint_problem(death_day: int) -> String:
+	var leads: Array = _hint_fires.map(func(h: Array): return death_day - h[0])
+	var intensities: Array = _hint_fires.map(func(h: Array): return h[1])
+	var ok: bool = leads == _stage_leads() and not leads.is_empty() and leads[0] >= 112 \
+		and intensities[-1] > intensities[0]
+	for i in range(1, intensities.size()):
+		ok = ok and intensities[i] >= intensities[i - 1]
+	return "" if ok else "death@%d leads %s intensities %s" % [death_day, str(leads), str(intensities)]
 
 
 func _lifespan_end_day() -> int:
@@ -397,7 +415,7 @@ func _on_entry_fired(e: ScheduledEntry) -> void:
 		_rounds.get_or_add("%s|%d" % [e.owner_id, GameClock.year(e.absolute_day)], []).append(
 			[e.absolute_day, e.payload["round"], e.payload["final"]])
 	elif e.kind == "hint":
-		_hint_days.append(e.absolute_day)
+		_hint_fires.append([e.absolute_day, int(e.payload["intensity"])])
 
 
 # ---------------------------------------------------------------------------
