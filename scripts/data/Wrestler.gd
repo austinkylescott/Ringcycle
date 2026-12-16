@@ -178,6 +178,12 @@ func record_championship(championship_id: String) -> void:
 	trigger_event("championship_won")
 
 
+func record_hint(day: int, channel: String, text: String) -> void:
+	if res == null:
+		return
+	res.hints_seen.append({"day": day, "channel": channel, "text": text})
+
+
 # Call when an injury event fires.
 func record_injury(severity: String = "minor") -> void:
 	if res == null:

@@ -100,7 +100,7 @@ signal contract_offered(promotion: PromotionResource)
 signal contract_signed(promotion: PromotionResource)
 signal contract_released(promotion_id: String)
 signal entry_fired(entry: ScheduledEntry)
-signal hint_shown(text: String)
+signal hint_shown(channel: String, text: String)
 
 
 # ---------------------------------------------------------------------------
@@ -290,8 +290,27 @@ func _on_prime_turn(_e: ScheduledEntry) -> void:
 	emit_signal("retire_available")
 
 
+# Each text channel draws its line now, so it can name today's coach and promotion.
 func _on_hint(e: ScheduledEntry) -> void:
-	emit_signal("hint_shown", e.payload.get("text", ""))
+	var intensity: int = e.payload["intensity"]
+	for channel: String in e.payload["channels"]:
+		if channel == "stat_dip":
+			continue
+		var text := NarrativeLibrary.get_hint(channel, intensity, _hint_params())
+		current_wrestler_node.record_hint(absolute_day, channel, text)
+		if channel == "press":
+			HL._add_entry(text, "hint")
+		emit_signal("hint_shown", channel, text)
+
+
+func _hint_params() -> Dictionary:
+	var coach := get_primary_coach()
+	var promo := get_contracted_promotion()
+	return {
+		"a":         current_wrestler_node.get_display_name(),
+		"coach":     coach.display_name if coach != null else NarrativeLibrary.HINT_FALLBACK_COACH,
+		"promotion": promo.display_name if promo != null else "Indie circuit",
+	}
 
 
 func _on_surprise(e: ScheduledEntry) -> void:

@@ -56,6 +56,9 @@ class_name WrestlerResource
 @export var lifespan_days: int = 1825   # overwritten at birth by GameManager
 @export var days_lived: int    = 0
 
+# Death hints the player has been shown, oldest first: {day, channel, text}.
+@export var hints_seen: Array[Dictionary] = []
+
 
 # ---------------------------------------------------------------------------
 # Personality

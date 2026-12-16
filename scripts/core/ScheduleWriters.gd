@@ -15,9 +15,6 @@ const HINT_STAGES := [
 	{"lead": 7,   "intensity": 5, "channels": ["body_tell", "coach_remark", "press", "stat_dip"]},
 ]
 
-# PENDING OPERATOR DECISION: the hint fiction. Placeholder text only.
-const HINT_PLACEHOLDER_TEXT := "[hint placeholder] Your wrestler seems slower to recover lately."
-
 # Every month's PLE is a big event. Months not listed are "regular".
 const PLE_TIER_BY_MONTH := {1: "big4", 4: "flagship", 7: "big4", 10: "big4"}
 
@@ -95,7 +92,6 @@ static func write_monster_clock(
 		if day > birth_day:
 			_clock(schedule, day, "hint", ScheduledEntry.Visibility.HINTED, {
 				"stage": i + 1, "intensity": stage["intensity"], "channels": stage["channels"].duplicate(),
-				"text": HINT_PLACEHOLDER_TEXT,
 			})
 
 

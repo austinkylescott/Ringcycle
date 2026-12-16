@@ -36,6 +36,7 @@ var _shows_by_week: Dictionary = {}   # "promo_id|absolute_week" -> Array["kind@
 var _hint_fires: Array = []          # [day, intensity] of each hint fired for the current wrestler
 var _ples: Dictionary = {}            # "promo_id|year|month" -> PLE payload
 var _rounds: Dictionary = {}          # "promo_id|year" -> Array[[day, round, final]]
+var _hints_shown: Array = []          # [channel, text] of every hint_shown since the last clear
 
 
 func _ready() -> void:
@@ -44,6 +45,7 @@ func _ready() -> void:
 	_sim = CareerSimulator.new()
 	add_child(_sim)
 	GM.entry_fired.connect(_on_entry_fired)
+	GM.hint_shown.connect(func(channel: String, text: String): _hints_shown.append([channel, text]))
 
 	print("\n[Test] --- GameClock ---")
 	_test_game_clock()
@@ -59,6 +61,9 @@ func _ready() -> void:
 	_test_tour_validation()
 	_test_cancel_on_death_and_retire()
 	_test_prune()
+
+	print("\n[Test] --- Death hints ---")
+	_test_hint_channels()
 
 	print("\n[Test] --- %d lives: visibility, hints, show placement ---" % LIVES)
 	_test_lives()
@@ -247,6 +252,7 @@ func _test_lives() -> void:
 	GM.new_game(TRACE_SEED)
 	_shows_by_week.clear()
 	_hint_fires.clear()
+	_hints_shown.clear()
 	_ples.clear()
 	_rounds.clear()
 	var started_ms := Time.get_ticks_msec()
@@ -288,6 +294,7 @@ func _test_lives() -> void:
 	_assert(bad_hint_lives.is_empty(),
 		"every death had a hint at each stage lead %s, the first >= 112 days out, escalating (%d bad) %s" % [
 			str(_stage_leads()), bad_hint_lives.size(), str(bad_hint_lives.slice(0, 3))])
+	_check_hint_texts(_hints_shown.map(func(h: Array): return h[1]))
 	_check_show_placement(GameClock.absolute_week(GM.absolute_day) - 1)
 	_check_big_events(GM.year - 1)
 	_check_pruned(entries_at_year_20)
@@ -322,6 +329,66 @@ func _test_prune() -> void:
 	_assert(not s.has(tv.id) and s.entries_on(10).is_empty(), "pruning drops an entry that ended before the cutoff")
 	_assert(s.book(_tour(26, 3))["warnings"] == ["rest_gap"],
 		"a tour that ended the day before pruning still raises the rest warning")
+
+
+# ---------------------------------------------------------------------------
+# Death hints
+# ---------------------------------------------------------------------------
+
+# A newborn, unsigned and with no coach, played to its third hint.
+func _test_hint_channels() -> void:
+	GM.new_game(TRACE_SEED)
+	var hint_days := _player_hint_days()
+	_hints_shown.clear()
+	_advance_to(hint_days[0] - 1)
+	_assert(_hints_shown.is_empty(), "no hint shows before the first hint day")
+	GM.advance_day()
+	var first := _hints_shown.duplicate()
+	_assert(first.size() == 1 and first[0][0] == "body_tell",
+		"the first hint is a lone body tell %s" % str(first))
+
+	_advance_to(hint_days[2] - 1)
+	var press_before := HL.get_by_type("hint").size()
+	var shown_before := _hints_shown.size()
+	GM.advance_day()
+	var third := _hints_shown.slice(shown_before)
+	var by_channel := {}
+	for h in third:
+		by_channel[h[0]] = h[1]
+	_assert(by_channel.has("body_tell") and by_channel.has("coach_remark") and by_channel.has("press"),
+		"by the third hint the body, the coach and the press all show it %s" % str(third))
+	_assert(String(by_channel.get("coach_remark", "")).begins_with(NarrativeLibrary.HINT_FALLBACK_COACH),
+		"with no coach assigned, the house trainer speaks the coach remark")
+	var press: Array = HL.get_by_type("hint")
+	_assert(press.size() == press_before + 1 and press[-1]["text"] == by_channel.get("press"),
+		"the press hint lands in the headlines")
+	var seen: Array = GM.current_wrestler_node.res.hints_seen.map(func(h: Dictionary): return [h["channel"], h["text"]])
+	_assert(seen == _hints_shown, "the wrestler keeps every hint it was shown, in order (%d)" % seen.size())
+
+
+# No hint line could state a count of days: none holds a digit or an unfilled slot.
+func _check_hint_texts(texts: Array) -> void:
+	var digit := RegEx.create_from_string("\\d")
+	var pool_lines: Array = []
+	for channel in NarrativeLibrary.HINT_LINES:
+		for pool in NarrativeLibrary.HINT_LINES[channel]:
+			pool_lines.append_array(pool)
+	var bad := pool_lines.filter(func(t: String): return digit.search(t) != null) \
+		+ texts.filter(func(t: String): return digit.search(t) != null or t.contains("{"))
+	_assert(not texts.is_empty() and bad.is_empty(),
+		"%d hints shown and %d pool lines: no digits, no unfilled slots %s" % [texts.size(), pool_lines.size(), str(bad.slice(0, 3))])
+
+
+func _player_hint_days() -> Array:
+	var days: Array = GM.schedule.entries_for(ScheduledEntry.OWNER_PLAYER, "hint").map(
+		func(e: ScheduledEntry): return e.absolute_day)
+	days.sort()
+	return days
+
+
+func _advance_to(day: int) -> void:
+	while GM.absolute_day < day:
+		GM.advance_day()
 
 
 func _stage_leads() -> Array:
