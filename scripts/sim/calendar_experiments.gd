@@ -379,7 +379,7 @@ func _on_entry_fired(e: ScheduledEntry) -> void:
 			_cur["surprises"] += 1
 			_year["surprises"] += 1
 		ScheduledEntry.Layer.TENTPOLE:
-			if e.absolute_day == today:
+			if e.absolute_day == today and e.kind in ["exp_tentpole", "exp_tournament"]:
 				var key := "tent" if e.kind == "exp_tentpole" else "tourn"
 				for n in e.payload["counts"]:
 					_cur[key][n] += 1
