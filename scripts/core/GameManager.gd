@@ -68,6 +68,7 @@ var _entry_handlers: Dictionary = {
 	"growth_gate":  _on_growth_gate,
 	"prime_turn":   _on_prime_turn,
 	"hint":         _on_hint,
+	"tour":         _on_tour_day,
 }
 
 var _died_today: bool = false
@@ -103,6 +104,7 @@ signal contract_released(promotion_id: String)
 signal entry_fired(entry: ScheduledEntry)
 signal hint_shown(channel: String, text: String)
 signal lifespan_revealed(wrestler: Wrestler, source: String)
+signal tour_completed(tour_id: String, move: String)
 
 
 # ---------------------------------------------------------------------------
@@ -205,6 +207,19 @@ func load_from_file(path: String = SAVE_PATH) -> bool:
 # Returns Scheduler.book's {"blocked", "warnings"}; an empty "blocked" means it is on the calendar.
 func book(e: ScheduledEntry) -> Dictionary:
 	return schedule.book(e, {"contracted_promotion_id": contracted_promotion_id})
+
+
+# Books a Tours.TABLE tour starting tomorrow: today's entries have already resolved.
+func book_tour(tour_id: String) -> Dictionary:
+	return book(Tours.entry(tour_id, absolute_day + 1))
+
+
+# The tour holding the player today, or null. A held day has no player action.
+func tour_today() -> ScheduledEntry:
+	for e in schedule.entries_on(absolute_day):
+		if e.owner_id == ScheduledEntry.OWNER_PLAYER and e.locks():
+			return e
+	return null
 
 
 # Seeded Fisher-Yates; Array.shuffle() would use the global generator.
@@ -319,6 +334,24 @@ func _hint_params() -> Dictionary:
 		"coach":     coach.display_name if coach != null else NarrativeLibrary.HINT_FALLBACK_COACH,
 		"promotion": promo.display_name if promo != null else "Indie circuit",
 	}
+
+
+func _on_tour_day(e: ScheduledEntry) -> void:
+	var w := current_wrestler_node
+	var tour_id: String = e.payload["tour_id"]
+	w.add_stats(Tours.daily_delta(w, tour_id))
+	if e.last_day() != absolute_day:
+		return
+	var t: Dictionary = Tours.TABLE[tour_id]
+	w.add_to_stat("fame", t["fame"])
+	var move := ""
+	if t["teaches_move"] and rng.randf() < Tours.tuning["move_chance"]:
+		move = Tours.next_move(w)
+		if move != "":
+			w.res.learned_moves.append(move)
+	w.apply_personality_pressure("tour_completed")
+	SL.log_event("TOUR COMPLETED — %s%s" % [t["name"], ", learned %s" % move if move != "" else ""])
+	emit_signal("tour_completed", tour_id, move)
 
 
 func _on_surprise(e: ScheduledEntry) -> void:

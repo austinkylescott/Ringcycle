@@ -26,6 +26,7 @@ extends Control
 
 var _stats_snapshot: Dictionary = {}
 var _retire_first_confirmation_shown: bool = false
+var _tour_menu := PopupMenu.new()
 
 
 # ---------------------------------------------------------------------------
@@ -47,8 +48,11 @@ func _ready() -> void:
 	headlines_button.pressed.connect(_on_headlines_pressed)
 	status_button.pressed.connect(_on_status_pressed)
 
-	tour_button.disabled = true
-	tour_button.text     = "Tour (Soon)"
+	tour_button.pressed.connect(_on_tour_pressed)
+	for id in Tours.TABLE:
+		_tour_menu.add_item(Tours.label(id))
+	_tour_menu.id_pressed.connect(func(i: int): _book_tour(Tours.TABLE.keys()[i]))
+	add_child(_tour_menu)
 
 	retire_button.visible = false
 	retire_button.pressed.connect(_on_retire_pressed)
@@ -72,6 +76,7 @@ func _ready() -> void:
 	GM.contract_offered.connect(_on_contract_offered)
 	GM.contract_signed.connect(_on_contract_signed)
 	GM.contract_released.connect(_on_contract_released)
+	GM.tour_completed.connect(_on_tour_completed)
 
 	var sm: ShowManager = _sm()
 	if sm != null:
@@ -111,6 +116,7 @@ func _refresh_ui() -> void:
 	retire_button.visible = GM.retire_option_unlocked
 	_refresh_contract_label()
 	_refresh_show_button()
+	_refresh_tour_lock()
 
 
 func _refresh_contract_label() -> void:
@@ -246,6 +252,61 @@ func _on_headlines_pressed() -> void:
 	modal_layer.add_child(screen)
 	screen.dismissed.connect(_close_menus)
 	screen.present()
+
+
+# ---------------------------------------------------------------------------
+# Tour
+# ---------------------------------------------------------------------------
+
+# A tour holds the day: training, rest and shows wait, and the Tour button
+# continues it.
+func _refresh_tour_lock() -> void:
+	var tour := GM.tour_today()
+	for b: Button in [train_button, rest_button, show_button]:
+		b.disabled = tour != null
+	if tour == null:
+		tour_button.text = "Tour"
+	else:
+		tour_button.text = "Continue %s (day %d/%d)" % [
+			tour.payload["name"], GM.absolute_day - tour.absolute_day + 1, tour.length_days
+		]
+
+
+func _on_tour_pressed() -> void:
+	if GM.tour_today() == null:
+		_tour_menu.popup_centered()
+		return
+	calendar_sys.after_action_advance()
+	_refresh_ui()
+
+
+func _book_tour(tour_id: String) -> void:
+	var t: Dictionary = Tours.TABLE[tour_id]
+	var result := GM.book_tour(tour_id)
+	var lines: Array[String] = []
+	if result["blocked"].is_empty():
+		lines.append("Booked %s: %d days, leaving tomorrow." % [t["name"], t["days"]])
+	else:
+		lines.append("Couldn't book %s." % t["name"])
+	for rule in result["blocked"] + result["warnings"]:
+		lines.append(Tours.RULE_TEXT[rule])
+	var text := "\n".join(lines)
+	_log_to_panel(text)
+	var dialog := AcceptDialog.new()
+	dialog.title = "Tour"
+	dialog.dialog_text = text
+	add_child(dialog)
+	dialog.popup_centered()
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	_refresh_ui()
+
+
+func _on_tour_completed(tour_id: String, move: String) -> void:
+	var text := "✓ Finished %s" % Tours.TABLE[tour_id]["name"]
+	if move != "":
+		text += ", learned %s" % move.capitalize()
+	_log_to_panel(text)
 
 
 # ---------------------------------------------------------------------------
@@ -432,6 +493,7 @@ func _set_action_buttons_disabled(disabled: bool) -> void:
 	sim_3w_button.disabled    = disabled
 	sim_4w_button.disabled    = disabled
 	sim_1y_button.disabled    = disabled
+	tour_button.disabled      = disabled
 
 
 # ---------------------------------------------------------------------------

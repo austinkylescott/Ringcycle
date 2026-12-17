@@ -107,7 +107,7 @@ func is_intensive(action_name: String) -> bool:
 # Support stats applied raw, except fatigue recovery, which decline scales.
 # ---------------------------------------------------------------------------
 
-func compute_effective_delta(w: Wrestler, base: Dictionary) -> Dictionary:
+static func compute_effective_delta(w: Wrestler, base: Dictionary) -> Dictionary:
 	var eff := {}
 	var efficiency := w.get_training_efficiency()
 

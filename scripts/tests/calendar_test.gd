@@ -61,6 +61,9 @@ func _ready() -> void:
 	_test_tour_validation()
 	_test_cancel_on_death_and_retire()
 	_test_prune()
+	_test_tour_days()
+	_test_tour_interrupted()
+	_test_gymhub_tour()
 
 	print("\n[Test] --- Death hints, decline, life band ---")
 	_test_hint_channels()
@@ -246,6 +249,114 @@ func _test_cancel_on_death_and_retire() -> void:
 		var ends := GM.schedule.entries_for(ScheduledEntry.OWNER_PLAYER, "lifespan_end")
 		_assert(ends.size() == 1 and ends[0].absolute_day == GM.absolute_day + GM.current_wrestler_node.res.lifespan_days,
 			"%s: exactly one lifespan_end remains, the new wrestler's" % exit)
+
+
+# A booked tour holds exactly its days, raises only its focus stats, and pays
+# its fame and move on the last day.
+func _test_tour_days() -> void:
+	GM.new_game(TRACE_SEED)
+	var t: Dictionary = Tours.TABLE["strong_style"]
+	var res := GM.current_wrestler_node.res
+	var before := _core_stats(res)
+	var fame_before := res.fame
+	var completed: Array = []
+	var on_done := func(id: String, move: String): completed.append([id, move])
+	GM.tour_completed.connect(on_done)
+	_assert(GM.book_tour("strong_style")["blocked"].is_empty() and GM.tour_today() == null,
+		"a tour books from tomorrow and leaves today free")
+	var held := 0
+	for _i in t["days"] + 1:
+		GM.advance_day()
+		if GM.tour_today() != null:
+			held += 1
+	GM.tour_completed.disconnect(on_done)
+	var after := _core_stats(res)
+	var moved: Array = StatDefs.CORE.filter(func(s: String): return after[s] != before[s])
+	moved.sort()
+	_assert(held == t["days"] and GM.tour_today() == null,
+		"the tour holds %d days and frees the next (held %d)" % [t["days"], held])
+	_assert(moved == ["power", "toughness"] and after["power"] - before["power"] > 0,
+		"only the focus stats rise on tour %s" % str(moved))
+	_assert(completed.size() == 1 and completed[0][1] != "" and completed[0][1] in res.learned_moves
+		and res.fame == fame_before + t["fame"],
+		"completion pays the fame and teaches a move %s" % str(completed))
+
+
+# Retiring on tour keeps the daily gains and loses the completion reward.
+func _test_tour_interrupted() -> void:
+	GM.new_game(TRACE_SEED)
+	var res := GM.current_wrestler_node.res
+	var power_before := res.power
+	var tour_id: int = -1
+	GM.book_tour("strong_style")
+	for _i in 5:
+		GM.advance_day()
+	tour_id = GM.tour_today().id
+	var completed := []
+	var on_done := func(id: String, _m: String): completed.append(id)
+	GM.tour_completed.connect(on_done)
+	GM.voluntary_retire()
+	for _i in Tours.TABLE["strong_style"]["days"]:
+		GM.advance_day()
+	GM.tour_completed.disconnect(on_done)
+	_assert(not GM.schedule.has(tour_id) and completed.is_empty(),
+		"retiring on tour cancels the rest of it and its completion")
+	_assert(res.power > power_before and res.learned_moves.is_empty(),
+		"the retired monster keeps 5 days of gains (%d -> %d) and learns no move" % [power_before, res.power])
+
+
+func _test_gymhub_tour() -> void:
+	GM.new_game(TRACE_SEED)
+	var hub: Control = load("res://scenes/GymHub.tscn").instantiate()
+	add_child(hub)
+	var train: Button = hub.get_node("Actions/TrainButton")
+	var tour: Button = hub.get_node("Actions/TourButton")
+	var days: int = Tours.TABLE["lucha_circuit"]["days"]
+
+	_assert(_book_text(hub, "lucha_circuit").begins_with("Booked Lucha Circuit") and not train.disabled,
+		"GymHub books a tour and today stays free")
+	(hub.get_node("Actions/RestButton") as Button).pressed.emit()
+	_assert(train.disabled and tour.text.contains("day 1/%d" % days),
+		"on tour, training waits and the Tour button continues (%s)" % tour.text)
+	var presses := 0
+	while GM.tour_today() != null:
+		tour.pressed.emit()
+		presses += 1
+	var log_text: String = (hub.get_node("LogPanel") as RichTextLabel).get_parsed_text()
+	_assert(presses == days and not train.disabled and tour.text == "Tour" and log_text.contains("Finished Lucha Circuit"),
+		"the tour takes %d days off the board (took %d) and reports its end" % [days, presses])
+
+	var again := _book_text(hub, "lucha_circuit")
+	_assert(again.begins_with("Booked") and again.contains(Tours.RULE_TEXT["rest_gap"]),
+		"a tour right after a tour books and warns about rest: %s" % again)
+	var overlap := _book_text(hub, "dojo_camp")
+	_assert(overlap.begins_with("Couldn't book") and overlap.contains(Tours.RULE_TEXT["no_overlap"]),
+		"an overlapping tour is refused with a reason: %s" % overlap)
+
+	GM.new_game(TRACE_SEED)
+	_advance_to(_lifespan_end_day() - 10)
+	var late := _book_text(hub, "strong_style")
+	_assert(late.begins_with("Couldn't book") and late.contains(Tours.RULE_TEXT["within_lifespan"]) \
+		and RegEx.create_from_string("\\d").search(late) == null,
+		"a tour past death is refused without naming a day: %s" % late)
+	remove_child(hub)
+	hub.free()
+
+
+# The booking dialog's text after GymHub books tour_id. Frees the dialog.
+func _book_text(hub: Control, tour_id: String) -> String:
+	hub._book_tour(tour_id)
+	var dialog: AcceptDialog = hub.get_child(hub.get_child_count() - 1)
+	var text := dialog.dialog_text
+	dialog.free()
+	return text
+
+
+func _core_stats(res: WrestlerResource) -> Dictionary:
+	var out := {}
+	for s in StatDefs.CORE:
+		out[s] = res.get(s)
+	return out
 
 
 # ---------------------------------------------------------------------------

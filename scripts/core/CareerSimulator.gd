@@ -140,13 +140,15 @@ func _simulate_one_day(_week: int, day_of_week: int) -> bool:
 	if wrestler == null:
 		return false
 
-	var action             := _choose_action(wrestler, day_of_week)
+	var on_tour            := GM.tour_today() != null
+	var action             := "On Tour" if on_tour else _choose_action(wrestler, day_of_week)
 	var stats_before       := _snapshot_stats(wrestler)
 	var personality_before := wrestler.res.personality
 	var stage_before       := wrestler.res.stage
 
-	# Apply training
-	_ts.apply_training(wrestler, action)
+	# A tour day has no player action: GM applies the tour's day.
+	if not on_tour:
+		_ts.apply_training(wrestler, action)
 
 	# Advance the day — this is the ONLY call that touches calendar or lifespan
 	var died := GM.advance_day()
