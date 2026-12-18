@@ -21,7 +21,7 @@ const SCRAMBLE_DAYS := 10
 const SAVE_FILE := "user://calendar_test_save.json"
 # sha256 of the TRACE_SEED golden trace. A change here is a behavior change:
 # update it only when that change is intended.
-const GOLDEN_HASH := "6241dcbf49dd2ec9a5b9cdfe9d3b074e2f014f7e643712554ec5364d5adfd8a1"
+const GOLDEN_HASH := "1dbe612fbd877a45dff6285965176b34f588d358805c39cd0b8f6b5bad4e93f3"
 const PLE_WEEK_OF_MONTH := 4
 
 var _pass_count: int = 0
@@ -56,6 +56,10 @@ func _ready() -> void:
 
 	print("\n[Test] --- Golden seed and save/load ---")
 	_test_golden()
+
+	print("\n[Test] --- One promotion, contract from day one ---")
+	_test_one_promotion()
+	_test_contract_from_day_one()
 
 	print("\n[Test] --- Tours: validation and cancellation ---")
 	_test_tour_validation()
@@ -191,6 +195,50 @@ func _run_trace_with_reload(game_seed: int, through_disk: bool) -> Array[String]
 	for _i in GOLDEN_DAYS - SAVE_DAY:
 		trace.append(_play_one_day())
 	return trace
+
+
+# ---------------------------------------------------------------------------
+# One promotion
+# ---------------------------------------------------------------------------
+
+# Every NPC is on the one promotion's card, the same head count at each card
+# position, and a version-1 save (six promotions) is refused.
+func _test_one_promotion() -> void:
+	GM.new_game(TRACE_SEED)
+	var promo := RM.promotion()
+	var per_position := {}
+	var off_card: Array[String] = []
+	for npc in RM.get_all_npcs():
+		per_position[npc.rank] = per_position.get(npc.rank, 0) + 1
+		if npc.promotion_id != promo.id or not promo.has_npc(npc.id):
+			off_card.append(npc.id)
+	var expected := {}
+	for key in CardPosition.ORDER:
+		expected[key] = RosterManager.ANCHORS_PER_RANK + RosterManager.CAREER_PER_RANK
+	_assert(per_position == expected and off_card.is_empty(),
+		"one promotion holds every NPC, %d at each card position %s, none off its card %s" % [
+			expected["E"], str(per_position), str(off_card)])
+	var v1 := GM.save_state()
+	v1["version"] = 1
+	_assert(not GM.load_state(v1), "a version-1 save is refused")
+
+
+# On day one, before any fame, the player works the promotion's episodes and
+# a tour over one warns: they are under contract.
+func _test_contract_from_day_one() -> void:
+	GM.new_game(TRACE_SEED)
+	var promo := RM.promotion()
+	var episode_day := GM.absolute_day + 1
+	while GM.schedule.show_on(episode_day, promo.id) == null:
+		episode_day += 1
+	var booked := GM.book(_tour(episode_day - 1, 3))
+	_assert(booked["blocked"].is_empty() and booked["warnings"] == ["overlaps_booked_shows"],
+		"with 0 fame, a tour over the promotion's episode books and warns (overlaps_booked_shows) %s" % str(booked))
+	GM.new_game(TRACE_SEED)
+	_advance_to(episode_day)
+	var show := SM.todays_show()
+	_assert(GM.current_wrestler_node.res.fame == 0 and show != null and show.owner_id == promo.id,
+		"with 0 fame, the player's show on day %d is the promotion's episode" % episode_day)
 
 
 # ---------------------------------------------------------------------------
@@ -545,7 +593,7 @@ func _test_decline() -> void:
 # readout ever holds a digit (no day count, no date). Then the band and the
 # decline survive save/load mid-decline, in memory and through a file.
 func _test_life_band() -> void:
-	GM.new_game(TRACE_SEED)
+	GM.new_game(_seed_with_every_band())
 	var bands: Array[String] = [GM.life_band()]
 	var digit := RegEx.create_from_string("\\d")
 	var leaky: Array[String] = []
@@ -572,6 +620,20 @@ func _test_life_band() -> void:
 	_assert(GM.load_from_file(SAVE_FILE) and _decline_state() == twilight_state,
 		"file save/load mid-decline keeps the band, the decline and the hints")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
+
+
+# The first seed from TRACE_SEED whose wrestler reaches the growth gate before
+# the prime turn. A short life turns prime first and never shows Rising.
+func _seed_with_every_band() -> int:
+	var s := TRACE_SEED
+	while true:
+		GM.new_game(s)
+		var gate := GM.schedule.entries_for(ScheduledEntry.OWNER_PLAYER, "growth_gate")
+		var prime := GM.schedule.entries_for(ScheduledEntry.OWNER_PLAYER, "prime_turn")
+		if not gate.is_empty() and gate[0].absolute_day < prime[0].absolute_day:
+			return s
+		s += 1
+	return s
 
 
 func _decline_state() -> Array:
@@ -737,50 +799,50 @@ func _view_leaks(today: int) -> Array[String]:
 	return out
 
 
-# Every promotion, every elapsed week: TV on show_day; a two-show promotion
-# also on day 7; in week 4 of each month the day-7 slot is the PLE.
+# Every elapsed week: TV on the promotion's show_day, and on day 7 too if
+# it runs two shows; in week 4 of each month the day-7 slot is the PLE.
 func _check_show_placement(last_week: int) -> void:
 	var bad: Array[String] = []
-	for promo in RM.get_all_promotions():
-		for wk in range(1, last_week + 1):
-			var expected: Array = ["tv@%d" % promo.show_day]
-			if (wk - 1) % GameClock.WEEKS_PER_MONTH + 1 == PLE_WEEK_OF_MONTH:
-				expected.append("ple@7")
-			elif promo.weekly_show_count == 2:
-				expected.append("tv@7")
-			var got: Array = _shows_by_week.get("%s|%d" % [promo.id, wk], [])
-			expected.sort()
-			got.sort()
-			if got != expected:
-				bad.append("%s wk%d %s" % [promo.id, wk, str(got)])
+	var promo := RM.promotion()
+	for wk in range(1, last_week + 1):
+		var expected: Array = ["tv@%d" % promo.show_day]
+		if (wk - 1) % GameClock.WEEKS_PER_MONTH + 1 == PLE_WEEK_OF_MONTH:
+			expected.append("ple@7")
+		elif promo.weekly_show_count == 2:
+			expected.append("tv@7")
+		var got: Array = _shows_by_week.get("%s|%d" % [promo.id, wk], [])
+		expected.sort()
+		got.sort()
+		if got != expected:
+			bad.append("%s wk%d %s" % [promo.id, wk, str(got)])
 	_assert(bad.is_empty(),
-		"%d weeks x %d promotions: PLE only on week 4 day 7, TV on every scheduled day %s" % [
-			last_week, RM.get_all_promotions().size(), str(bad.slice(0, 5))
+		"%d weeks: PLE only on week 4 day 7, TV on every scheduled day %s" % [
+			last_week, str(bad.slice(0, 5))
 		])
 
 
-# Every promotion, every elapsed year: PLE tiers are Big 4 in months 1, 4, 7
+# Every elapsed year: PLE tiers are Big 4 in months 1, 4, 7
 # and 10 with month 4 the only flagship; month 6's PLE is a single-night
 # tournament; month 12's PLE is the final of rounds on the days just before it.
 func _check_big_events(last_year: int) -> void:
 	var tiers := {1: "big4", 4: "flagship", 7: "big4", 10: "big4"}
 	var tournaments := {6: "single_night", 12: "multi_day"}
 	var bad: Array[String] = []
-	for promo in RM.get_all_promotions():
-		for y in range(1, last_year + 1):
-			for m in range(1, GameClock.MONTHS_PER_YEAR + 1):
-				var ple: Dictionary = _ples.get("%s|%d|%d" % [promo.id, y, m], {})
-				if ple.get("tier") != tiers.get(m, "regular") or ple.get("tournament", "") != tournaments.get(m, ""):
-					bad.append("%s Yr%d Mo%d %s" % [promo.id, y, m, str(ple)])
-			var rounds: Array = _rounds.get("%s|%d" % [promo.id, y], [])
-			var final_day := GameClock.day_for(y, 12, PLE_WEEK_OF_MONTH, GameClock.DAYS_PER_WEEK)
-			var ok := rounds.size() >= 2
-			for i in rounds.size():
-				ok = ok and rounds[i] == [final_day - rounds.size() + 1 + i, i + 1, i == rounds.size() - 1]
-			if not ok:
-				bad.append("%s Yr%d rounds %s" % [promo.id, y, str(rounds)])
-	_assert(bad.is_empty(), "%d years x %d promotions: PLE tiers, month 6 single-night and month 12 multi-day tournaments %s" % [
-		last_year, RM.get_all_promotions().size(), str(bad.slice(0, 5))
+	var promo := RM.promotion()
+	for y in range(1, last_year + 1):
+		for m in range(1, GameClock.MONTHS_PER_YEAR + 1):
+			var ple: Dictionary = _ples.get("%s|%d|%d" % [promo.id, y, m], {})
+			if ple.get("tier") != tiers.get(m, "regular") or ple.get("tournament", "") != tournaments.get(m, ""):
+				bad.append("%s Yr%d Mo%d %s" % [promo.id, y, m, str(ple)])
+		var rounds: Array = _rounds.get("%s|%d" % [promo.id, y], [])
+		var final_day := GameClock.day_for(y, 12, PLE_WEEK_OF_MONTH, GameClock.DAYS_PER_WEEK)
+		var ok := rounds.size() >= 2
+		for i in rounds.size():
+			ok = ok and rounds[i] == [final_day - rounds.size() + 1 + i, i + 1, i == rounds.size() - 1]
+		if not ok:
+			bad.append("%s Yr%d rounds %s" % [promo.id, y, str(rounds)])
+	_assert(bad.is_empty(), "%d years: PLE tiers, month 6 single-night and month 12 multi-day tournaments %s" % [
+		last_year, str(bad.slice(0, 5))
 	])
 
 
@@ -827,20 +889,15 @@ func _trace_line(died: bool) -> String:
 	var stats: Array[String] = []
 	for key in StatDefs.CORE:
 		stats.append(str(int(w.get_stat(key))))
-	var champs: Array[String] = []
-	for promo in RM.get_all_promotions():
-		champs.append(promo.championships[0].champion_id)
 	return "%d|%s|%s|%d|%d|%d|%s|%s|%s" % [
 		GM.absolute_day, ",".join(_fired_today), w.get_stage(), int(w.get_stat("days_lived")),
 		int(w.get_stat("lifespan_days")), int(w.get_stat("fame")),
-		",".join(stats), "died" if died else "", ",".join(champs),
+		",".join(stats), "died" if died else "", RM.promotion().championships[0].champion_id,
 	]
 
 
 func _world_line() -> String:
-	var names: Array[String] = []
-	for promo in RM.get_all_promotions():
-		names.append(promo.display_name)
+	var names: Array[String] = [RM.promotion().display_name]
 	for npc in RM.get_all_npcs():
 		names.append(npc.display_name)
 	return "|".join(names) + "|" + GM.current_wrestler_node.res.personality
