@@ -41,10 +41,13 @@ const SHOW_STRESS_COST   := 0.02
 # Public entry point
 # ---------------------------------------------------------------------------
 
+# Returns null when there is no wrestler, or the wrestler is injured and sits it out.
 func run_show() -> ShowResult:
 	var wrestler: Wrestler = GM.current_wrestler_node
 	if wrestler == null:
 		push_warning("ShowManager.run_show: no active wrestler")
+		return null
+	if wrestler.is_injured():
 		return null
 
 	var show: ScheduledEntry = todays_show()
@@ -330,6 +333,7 @@ func _resolve_player_match(
 		_record_npc_interaction(n, GM.PLAYER_ID, prefix + ("match_loss" if player_won else "match_win"))
 		n.add_to_stat("fatigue", 10.0)
 	seg.relationship_event = match_event
+	GM.roll_player_injury()
 
 	var winner_name: String = wrestler.get_display_name() if player_won else names[w - 1]
 	var loser_names: Array  = names.duplicate()

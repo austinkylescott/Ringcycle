@@ -98,6 +98,12 @@ func _ready() -> void:
 	_test_tour_move_roll()
 	_test_gymhub_tour()
 
+	print("\n[Test] --- Injury rolls ---")
+	_test_injury_tour_roll()
+	_test_injury_minor_rest()
+	_test_injury_severe_cancels_tour()
+	_test_injury_match_roll()
+
 	print("\n[Test] --- Death hints, decline, life band ---")
 	_test_hint_channels()
 	_test_decline()
@@ -1054,6 +1060,130 @@ func _core_stats(res: WrestlerResource) -> Dictionary:
 	for s in StatDefs.CORE:
 		out[s] = res.get(s)
 	return out
+
+
+# ---------------------------------------------------------------------------
+# Injury rolls (issue #8): at 80+ fatigue each tour day and each match rolls.
+# ---------------------------------------------------------------------------
+
+# Books Strong Style and plays into its second day, then sets fatigue and an
+# injury chance of 1 so the next roll injures whenever fatigue allows it.
+# severe picks GM.rng's next randf against SEVERE_SHARE.
+func _on_tour_at(fatigue: int, severe: bool) -> ScheduledEntry:
+	GM.new_game(TRACE_SEED)
+	GM.book_tour("strong_style")
+	GM.advance_day()
+	GM.current_wrestler_node.set_stat_absolute("fatigue", fatigue)
+	Wrestler.injury_chance = 1.0
+	var s := 0
+	while true:
+		var r := RandomNumberGenerator.new()
+		r.seed = s
+		if (r.randf() < Wrestler.SEVERE_SHARE) == severe:
+			break
+		s += 1
+	GM.rng.seed = s
+	return GM.tour_today()
+
+
+func _test_injury_tour_roll() -> void:
+	_on_tour_at(Wrestler.INJURY_FATIGUE - 1, false)
+	var res := GM.current_wrestler_node.res
+	var power := res.power
+	GM.advance_day()
+	_assert(not GM.current_wrestler_node.is_injured() and res.power > power,
+		"under %d fatigue a tour day never injures and pays its gains" % Wrestler.INJURY_FATIGUE)
+
+	_on_tour_at(Wrestler.INJURY_FATIGUE, false)
+	var w := GM.current_wrestler_node
+	var injured := []
+	var on_injury := func(severity: String, days: int): injured.append([severity, days])
+	GM.wrestler_injured.connect(on_injury)
+	GM.advance_day()
+	GM.wrestler_injured.disconnect(on_injury)
+	Wrestler.injury_chance = Wrestler.DEFAULT_INJURY_CHANCE
+	_assert(injured == [["minor", Wrestler.INJURY_REST_DAYS["minor"]]] and w.is_injured(),
+		"at %d fatigue a tour day rolls an injury %s" % [Wrestler.INJURY_FATIGUE, str(injured)])
+
+	var snap := GM.save_state()
+	GM.new_game(OTHER_SEED)
+	GM.load_state(snap)
+	_assert(GM.current_wrestler_node.res.injury == "minor"
+		and GM.current_wrestler_node.injury_days_left() == Wrestler.INJURY_REST_DAYS["minor"],
+		"an injury survives save and load")
+
+
+# A minor injury lays the wrestler up: the tour holds its days but pays
+# nothing, training and shows do nothing, and fatigue stays put. Then the tour
+# goes on.
+func _test_injury_minor_rest() -> void:
+	var tour := _on_tour_at(100, false)
+	GM.advance_day()
+	Wrestler.injury_chance = Wrestler.DEFAULT_INJURY_CHANCE
+	var w := GM.current_wrestler_node
+	var before := _core_stats(w.res)
+	var fatigue := w.res.fatigue
+	var ts := TrainingSystem.new()
+	var held := 1   # the day of the injury paid nothing
+	while w.injury_days_left() > 1:
+		ts.apply_training(w, "Power Drill")
+		if SM.todays_show() != null:
+			_assert(SM.run_show() == null, "an injured wrestler works no show")
+		GM.advance_day()
+		held += 1
+	ts.free()
+	_assert(held == Wrestler.INJURY_REST_DAYS["minor"] and _core_stats(w.res) == before and w.res.fatigue == fatigue,
+		"a minor injury forces %d rest days with no gains or recovery (held %d, fatigue %d -> %d)" % [
+			Wrestler.INJURY_REST_DAYS["minor"], held, fatigue, w.res.fatigue])
+	Wrestler.injury_chance = 0.0
+	var power := w.res.power
+	GM.advance_day()
+	_assert(GM.schedule.has(tour.id) and w.res.power > power, "after a minor injury the tour goes on and pays again")
+	Wrestler.injury_chance = Wrestler.DEFAULT_INJURY_CHANCE
+
+
+# A severe injury cancels the rest of the tour and its completion, and any
+# later tour with a day inside the injury. A tour that starts the day the
+# wrestler heals stays, and so does the hidden clock.
+func _test_injury_severe_cancels_tour() -> void:
+	var tour := _on_tour_at(100, true)
+	var last_rest := GM.absolute_day + Wrestler.INJURY_REST_DAYS["severe"]
+	var overlapping := Tours.entry("lucha_circuit", last_rest)
+	var after := Tours.entry("lucha_circuit", last_rest + 1)
+	GM.schedule.add(overlapping)
+	GM.schedule.add(after)
+	var clock := GM.schedule.entries_for(ScheduledEntry.OWNER_PLAYER, "lifespan_end")
+	var completed := []
+	var on_done := func(id: String, _m: String): completed.append(id)
+	GM.tour_completed.connect(on_done)
+	GM.advance_day()
+	Wrestler.injury_chance = Wrestler.DEFAULT_INJURY_CHANCE
+	var w := GM.current_wrestler_node
+	_assert(w.res.injury == "severe" and w.injury_days_left() == Wrestler.INJURY_REST_DAYS["severe"],
+		"a severe injury forces %d rest days" % Wrestler.INJURY_REST_DAYS["severe"])
+	_advance_to(tour.last_day() + 1)
+	GM.tour_completed.disconnect(on_done)
+	_assert(not GM.schedule.has(tour.id) and GM.tour_today() == null and completed.is_empty(),
+		"a severe injury cancels the rest of the tour and its completion")
+	_assert(not GM.schedule.has(overlapping.id),
+		"a severe injury cancels a later tour that starts on its last laid-up day")
+	_advance_to(last_rest + 1)
+	_assert(GM.schedule.has(after.id) and not w.is_injured() and GM.tour_today() == after,
+		"a tour that starts the day the wrestler heals stays booked")
+	_assert(clock.all(func(e: ScheduledEntry): return GM.schedule.has(e.id)),
+		"a severe injury cancels only tours, not the hidden clock")
+
+
+# A match at 80+ fatigue rolls too.
+func _test_injury_match_roll() -> void:
+	GM.new_game(TRACE_SEED)
+	while SM.todays_show() == null:
+		GM.advance_day()
+	GM.current_wrestler_node.set_stat_absolute("fatigue", 100)
+	Wrestler.injury_chance = 1.0
+	var result := SM.run_show()
+	Wrestler.injury_chance = Wrestler.DEFAULT_INJURY_CHANCE
+	_assert(result != null and GM.current_wrestler_node.is_injured(), "a match at 100 fatigue rolls an injury")
 
 
 # ---------------------------------------------------------------------------

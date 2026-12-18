@@ -70,6 +70,11 @@ class_name WrestlerResource
 # player see the exact death date.
 @export var lifespan_revealed: bool = false
 
+# The current injury, "" when healthy, else "minor" or "severe", and the forced
+# rest days it still holds (Wrestler.on_day_passed counts them down).
+@export var injury: String = ""
+@export var injury_days_left: int = 0
+
 
 # ---------------------------------------------------------------------------
 # Personality

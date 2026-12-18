@@ -75,6 +75,8 @@ func _ready() -> void:
 	GM.hint_shown.connect(_on_hint_shown)
 	GM.tour_completed.connect(_on_tour_completed)
 	GM.player_pushed.connect(_on_player_pushed)
+	GM.wrestler_injured.connect(func(severity: String, days: int):
+		_log_to_panel("Injured (%s). %d days of forced rest." % [severity, days]))
 
 	var sm: ShowManager = _sm()
 	if sm != null:
@@ -110,6 +112,8 @@ func _refresh_ui() -> void:
 			wrestler.get_personality_display(),
 		]
 	)
+	if wrestler.is_injured():
+		$TopBar/Label.text += " | Injured: %d days" % wrestler.injury_days_left()
 
 	retire_button.visible = GM.retire_option_unlocked
 	_refresh_contract_label()
@@ -267,6 +271,10 @@ func _refresh_tour_lock() -> void:
 	var tour := GM.tour_today()
 	for b: Button in [train_button, rest_button]:
 		b.disabled = tour != null
+	# An injured wrestler is laid up: Rest only passes the day.
+	if GM.current_wrestler_node.is_injured():
+		train_button.disabled = true
+		show_button.disabled = true
 	if tour == null:
 		tour_button.text = "Tour"
 	else:

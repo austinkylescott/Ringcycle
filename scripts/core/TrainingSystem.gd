@@ -128,8 +128,9 @@ static func compute_effective_delta(w: Wrestler, base: Dictionary) -> Dictionary
 # Apply training — main entry point called by GymHub
 # ---------------------------------------------------------------------------
 
+# An injured wrestler is laid up and does nothing (Wrestler.on_day_passed).
 func apply_training(w: Wrestler, action_name: String) -> void:
-	if w == null or w.res == null:
+	if w == null or w.res == null or w.is_injured():
 		return
 
 	var base := get_base_delta(action_name)
