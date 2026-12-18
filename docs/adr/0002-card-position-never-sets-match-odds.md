@@ -1,0 +1,3 @@
+# Card position never sets match odds
+
+A match is decided by the wrestlers' stats and the roll, never by their card positions. Two wrestlers with comparable stats are close to 50/50, even three positions apart. Card position only tends to follow stats. Beating someone above you is supposed to be a stretch that hard training earns, so it has to come from stats the player built. A bonus for the label would make the stretch a rule rather than a result. This removes the old `RANK_ADVANTAGE_PER_TIER` bonus in `ShowManager`. The player sees the stretch before a match through a **matchup read** (Favored, Even, Underdog, Outclassed), judged from the same stats.
