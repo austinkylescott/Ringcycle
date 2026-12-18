@@ -76,7 +76,7 @@ var _year := {}                    # counters for the running game year
 # Per-advance observations for experiment 3.
 var _advance_evolved: Wrestler = null
 var _advance_week_started: Wrestler = null
-var _advance_offer := false
+var _advance_push := false
 
 # --- surprise mode state ---
 var _fired_today: Array[String] = []
@@ -127,7 +127,7 @@ func _run_lives() -> void:
 	GM.wrestler_died.connect(_on_wrestler_died)
 	GM.evolution_triggered.connect(func(w: Wrestler, _s: String): _advance_evolved = w)
 	GM.week_started.connect(func(w: Wrestler): _advance_week_started = w)
-	GM.contract_offered.connect(func(_p): _advance_offer = true)
+	GM.player_pushed.connect(func(_from, _to): _advance_push = true)
 	GM.retire_available.connect(func(): _cur["prime_age"] = _age_now())
 
 	for g in games:
@@ -157,7 +157,7 @@ func _play_day() -> void:
 
 	_advance_evolved = null
 	_advance_week_started = null
-	_advance_offer = false
+	_advance_push = false
 	var died := GM.advance_day()
 
 	var now := GM.absolute_day
@@ -202,7 +202,7 @@ func _decide(w: Wrestler) -> String:
 func _make_plan(w: Wrestler) -> void:
 	_plan.clear()
 	_cur["plans"] += 1
-	var promo := SM._get_show_promotion(GM.get_player_rank())
+	var promo := RM.promotion()
 	var real_f := w.res.fatigue
 	var real_m := w.res.morale
 	var f := w.get_stat("fatigue")
@@ -244,8 +244,8 @@ func _act(w: Wrestler, choice: String) -> void:
 	var show := SM.todays_show()
 	var tired := w.get_stat("fatigue") >= REST_FATIGUE
 	if _policy == "weekly":
-		# The plan assumed a different show day: rank or contract moved the
-		# monster to another promotion mid-week.
+		# The plan assumed a different show day. The one promotion's show days
+		# never move, so this stays a check.
 		if _plan[today][1] != (show != null):
 			_cur["week_show_forced"] = true
 		if tired and choice != "Rest":
@@ -277,21 +277,21 @@ func _close_week(last_day: int) -> void:
 		_cur["weeks_fatigue_forced"] += 1
 	_cur["week_show_forced"] = false
 	_cur["week_fatigue_forced"] = false
-	# Placement check: each promotion's shows in the week that just ended.
+	# Placement check: the promotion's shows in the week that just ended.
 	var week_start := last_day - GameClock.DAYS_PER_WEEK + 1
 	if week_start >= 0:
-		for promo in RM.get_all_promotions():
-			var expected: Array = ["tv@%d" % promo.show_day]
-			if GameClock.week_of_month(last_day) == 4:
-				expected.append("ple@7")
-			elif promo.weekly_show_count >= 2:
-				expected.append("tv@7")
-			var got: Array = _week_shows.get(promo.id, [])
-			expected.sort()
-			got.sort()
-			if got != expected:
-				_year["placement_violations"] += 1
-			_year["promo_weeks_checked"] += 1
+		var promo := RM.promotion()
+		var expected: Array = ["tv@%d" % promo.show_day]
+		if GameClock.week_of_month(last_day) == 4:
+			expected.append("ple@7")
+		elif promo.weekly_show_count >= 2:
+			expected.append("tv@7")
+		var got: Array = _week_shows.get(promo.id, [])
+		expected.sort()
+		got.sort()
+		if got != expected:
+			_year["placement_violations"] += 1
+		_year["promo_weeks_checked"] += 1
 	_week_shows.clear()
 
 
@@ -348,7 +348,7 @@ func _on_wrestler_died(w: Wrestler) -> void:
 	c["final_stage"] = w.res.stage
 	c["evolved_on_death_advance"] = 1 if _advance_evolved == w else 0
 	c["week_started_to_dying"] = 1 if _advance_week_started == w else 0
-	c["offer_on_death_advance"] = 1 if _advance_offer else 0
+	c["push_on_death_advance"] = 1 if _advance_push else 0
 	c["death_dow"] = GameClock.day_of_week(death)
 	c["show_on_death_day"] = 1 if c["last_show_day"] == death else 0
 	c["leaks"] = _view_leaks(death)
@@ -889,7 +889,7 @@ func _section_orders(dir: String) -> void:
 	per.call("Evolutions in the advance that killed the monster", func(rs): return float(rs.filter(func(r): return r["evolved_on_death_advance"] == "1").size()))
 	per.call("Deaths on week day 1", func(rs): return float(rs.filter(func(r): return r["death_dow"] == "1").size()))
 	per.call("  of those, week_started sent to the dying monster", func(rs): return float(rs.filter(func(r): return r["week_started_to_dying"] == "1").size()))
-	per.call("Contract offers in the advance that killed the monster", func(rs): return float(rs.filter(func(r): return r["offer_on_death_advance"] == "1").size()))
+	per.call("Pushes in the advance that killed the monster", func(rs): return float(rs.filter(func(r): return r.get("push_on_death_advance", "0") == "1").size()))
 	per.call("Reached a Legend stage, %", func(rs): return _share(rs, func(r): return r["final_stage"].begins_with("Legend")))
 	per.call("TV worked per life, mean", func(rs): return _mean(_vals(rs, "tv")))
 	per.call("PLE worked per life, mean", func(rs): return _mean(_vals(rs, "ple")))

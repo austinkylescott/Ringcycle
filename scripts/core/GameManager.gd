@@ -15,7 +15,7 @@ class_name GameManager
 # unlock and hints all arrive that way.
 # ---------------------------------------------------------------------------
 
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 const SAVE_PATH    := "user://save.json"
 
 var current_wrestler_node: Wrestler
@@ -74,13 +74,6 @@ var _entry_handlers: Dictionary = {
 var _died_today: bool = false
 
 # ---------------------------------------------------------------------------
-# Player contract state
-# Empty strings mean the player is unsigned (indie / working the circuit).
-# ---------------------------------------------------------------------------
-var contracted_promotion_id: String = ""   # id of signed promotion, or ""
-var contract_shows_attended: int    = 0    # shows attended under current contract
-
-# ---------------------------------------------------------------------------
 # Player relationship registry
 # Keyed by NPC id. Value is a RelationshipRecord.
 # All relationship reads/writes for the player wrestler go through GM
@@ -98,13 +91,11 @@ signal wrestler_retired(wrestler: Wrestler, coach: CoachResource)
 signal wrestler_died(wrestler: Wrestler)
 signal retire_available()
 signal week_started(wrestler: Wrestler)
-signal contract_offered(promotion: PromotionResource)
-signal contract_signed(promotion: PromotionResource)
-signal contract_released(promotion_id: String)
 signal entry_fired(entry: ScheduledEntry)
 signal hint_shown(channel: String, text: String)
 signal lifespan_revealed(wrestler: Wrestler, source: String)
 signal tour_completed(tour_id: String, move: String)
+signal player_pushed(from_position: String, to_position: String)
 
 
 # ---------------------------------------------------------------------------
@@ -128,8 +119,6 @@ func new_game(game_seed: int) -> void:
 	absolute_day = 0
 	coaches.clear()
 	hall_of_fame.clear()
-	contracted_promotion_id = ""
-	contract_shows_attended = 0
 	player_relationships = {}
 	retire_option_unlocked = false
 	schedule = Scheduler.new()
@@ -137,8 +126,8 @@ func new_game(game_seed: int) -> void:
 	HL.clear()
 	# The calendar always holds the current season and the next one. Each
 	# season boundary prunes what ended before it (see _on_week_boundary).
-	ScheduleWriters.write_season(schedule, RM.get_all_promotions(), 1, rng)
-	ScheduleWriters.write_season(schedule, RM.get_all_promotions(), 2, rng)
+	ScheduleWriters.write_season(schedule, RM.promotion(), 1, rng)
+	ScheduleWriters.write_season(schedule, RM.promotion(), 2, rng)
 	_start_new_wrestler()
 
 
@@ -159,8 +148,6 @@ func save_state() -> Dictionary:
 		# Every coach is also in the hall of fame. Indices keep them the same objects.
 		"coach_indices": coaches.map(func(c: CoachResource): return hall_of_fame.find(c)),
 		"retire_option_unlocked":  retire_option_unlocked,
-		"contracted_promotion_id": contracted_promotion_id,
-		"contract_shows_attended": contract_shows_attended,
 		"player_relationships":    SaveCodec.encode(player_relationships),
 		"world":     RM.save_state(),
 		"headlines": HL.save_state(),
@@ -179,8 +166,6 @@ func load_state(d: Dictionary) -> bool:
 	hall_of_fame.assign(SaveCodec.decode(d["hall_of_fame"]))
 	coaches.assign(d["coach_indices"].map(func(i: int): return hall_of_fame[i]))
 	retire_option_unlocked  = d["retire_option_unlocked"]
-	contracted_promotion_id = d["contracted_promotion_id"]
-	contract_shows_attended = d["contract_shows_attended"]
 	player_relationships    = SaveCodec.decode(d["player_relationships"])
 	RM.load_state(d["world"])
 	HL.load_state(d["headlines"])
@@ -203,10 +188,11 @@ func load_from_file(path: String = SAVE_PATH) -> bool:
 	return data is Dictionary and load_state(data)
 
 
-# Validates and books an entry (a tour) against the player's contract.
+# Validates and books an entry (a tour) against the player's contract, which
+# holds them to the one promotion's shows.
 # Returns Scheduler.book's {"blocked", "warnings"}; an empty "blocked" means it is on the calendar.
 func book(e: ScheduledEntry) -> Dictionary:
-	return schedule.book(e, {"contracted_promotion_id": contracted_promotion_id})
+	return schedule.book(e, {"contracted_promotion_id": RM.promotion().id})
 
 
 # Books a Tours.TABLE tour starting tomorrow: today's entries have already resolved.
@@ -285,12 +271,11 @@ func _on_week_boundary() -> void:
 	# Decay player relationships
 	_tick_player_relationships()
 
-	# Check for contract offer eligibility
-	_check_contract_offer()
+	_check_player_push()
 
 	if absolute_day % GameClock.DAYS_PER_YEAR == 0:
 		schedule.prune_before(absolute_day)
-		ScheduleWriters.write_season(schedule, RM.get_all_promotions(), year + 1, rng)
+		ScheduleWriters.write_season(schedule, RM.promotion(), year + 1, rng)
 
 
 # ---------------------------------------------------------------------------
@@ -328,11 +313,10 @@ func _on_hint(e: ScheduledEntry) -> void:
 
 func _hint_params() -> Dictionary:
 	var coach := get_primary_coach()
-	var promo := get_contracted_promotion()
 	return {
 		"a":         current_wrestler_node.get_display_name(),
 		"coach":     coach.display_name if coach != null else NarrativeLibrary.HINT_FALLBACK_COACH,
-		"promotion": promo.display_name if promo != null else "Indie circuit",
+		"promotion": RM.promotion().display_name,
 	}
 
 
@@ -447,103 +431,28 @@ func get_player_relationships_of_type(type: String) -> Array:
 
 
 # ---------------------------------------------------------------------------
-# Contract management
+# Card position
 # ---------------------------------------------------------------------------
 
-func sign_contract(promotion_id: String) -> void:
-	contracted_promotion_id = promotion_id
-	contract_shows_attended = 0
-	var promo := _get_rm_promotion(promotion_id)
-	if promo != null:
-		emit_signal("contract_signed", promo)
-		SL.log_event("CONTRACT SIGNED — %s" % promo.display_name)
-
-
-func release_contract() -> void:
-	var old_id := contracted_promotion_id
-	contracted_promotion_id = ""
-	contract_shows_attended = 0
-	emit_signal("contract_released", old_id)
-
-
-func is_contracted() -> bool:
-	return contracted_promotion_id != ""
-
-
-func get_contracted_promotion() -> PromotionResource:
-	return _get_rm_promotion(contracted_promotion_id)
-
-
-# ---------------------------------------------------------------------------
-# Contract offer logic
-# Called weekly. Checks if the player has earned a contract offer.
-# Phase 1: one offer threshold per rank based on fame and wins.
-# ---------------------------------------------------------------------------
-
-func _check_contract_offer() -> void:
-	# Already contracted — no new offers
-	if is_contracted():
-		return
-
-	var wrestler: Wrestler = current_wrestler_node
-	if wrestler == null:
-		return
-
-	var fame  := int(wrestler.get_stat("fame"))
-	var rank  := _get_player_rank()
-
-	# Fame threshold to attract a contract offer, per rank
-	# These are low for Phase 1 — tune during playtesting
-	var fame_threshold := _contract_fame_threshold(rank)
-	if fame < fame_threshold:
-		return
-
-	# Find the appropriate promotion for the player's rank
-	if not has_node("/root/RM"):
-		return
-	var rm: RosterManager = get_node("/root/RM") as RosterManager
-	if rm == null:
-		return
-
-	var promo := rm.get_promotion_for_rank(rank)
-	if promo == null:
-		return
-
-	# Don't offer repeatedly — check if we've offered this one recently
-	# Phase 2 will track offer history; for now just emit once per fame threshold
-	emit_signal("contract_offered", promo)
-	SL.log_event("CONTRACT OFFER — %s (Fame: %d)" % [promo.display_name, fame])
-
-
-func _contract_fame_threshold(rank: String) -> int:
-	match rank:
-		"E": return 15
-		"D": return 30
-		"C": return 45
-		"B": return 60
-		"A": return 75
-		"S": return 90
-	return 999
-
-
-# Returns the player's current competitive rank based on fame.
-# Phase 2 will use a more nuanced rank system tied to contracts and wins.
-func _get_player_rank() -> String:
-	var wrestler: Wrestler = current_wrestler_node
-	if wrestler == null:
-		return "E"
-	var fame := int(wrestler.get_stat("fame"))
-	if fame >= 85: return "S"
-	if fame >= 70: return "A"
-	if fame >= 55: return "B"
-	if fame >= 40: return "C"
-	if fame >= 20: return "D"
-	return "E"
-
-
-# Public accessor used by ShowManager and UI
+# The player's card position key. Only a push changes it.
 func get_player_rank() -> String:
-	return _get_player_rank()
+	return current_wrestler_node.res.card_position
+
+
+# Runs at each week boundary. One position at a time; nobody drops down the
+# card.
+func _check_player_push() -> void:
+	var res := current_wrestler_node.res
+	if not CardPosition.push_due(res.card_position, res.fame, res.wins_since_push, res.losses_since_push):
+		return
+	var from := res.card_position
+	res.card_position = CardPosition.next(from)
+	res.wins_since_push = 0
+	res.losses_since_push = 0
+	SL.log_event("PUSH — %s moves up from %s to %s" % [
+		current_wrestler_node.get_display_name(), CardPosition.display_name(from), CardPosition.display_name(res.card_position)
+	])
+	emit_signal("player_pushed", from, res.card_position)
 
 
 # ---------------------------------------------------------------------------
@@ -656,7 +565,6 @@ func voluntary_retire() -> void:
 	])
 
 	emit_signal("wrestler_retired", current_wrestler_node, coach)
-	release_contract()
 	_cancel_player_bookings()
 	_start_new_wrestler()
 
@@ -671,7 +579,6 @@ func die_current_wrestler() -> void:
 	])
 
 	emit_signal("wrestler_died", current_wrestler_node)
-	release_contract()
 	_cancel_player_bookings()
 	_start_new_wrestler()
 
@@ -751,15 +658,6 @@ func _check_evolution() -> void:
 # ---------------------------------------------------------------------------
 # Internal helpers
 # ---------------------------------------------------------------------------
-
-func _get_rm_promotion(promo_id: String) -> PromotionResource:
-	if promo_id == "" or not has_node("/root/RM"):
-		return null
-	var rm: RosterManager = get_node("/root/RM") as RosterManager
-	if rm == null:
-		return null
-	return rm.get_promotion(promo_id)
-
 
 func absolute_week() -> int:
 	return GameClock.absolute_week(absolute_day)

@@ -12,13 +12,13 @@ class_name NPCResource
 #   Battle stats (power, technique, agility, toughness, stamina, charisma)
 #     — only matter inside a match. get_combat_score() uses these exclusively.
 #   Out-of-battle stats (fame, morale, fatigue)
-#     — affect the world outside the ring: promo resolution, contract offers,
-#       training growth, prize payouts. Never touch match resolution.
+#     — affect the world outside the ring: promo resolution, training
+#       growth, prize payouts. Never touch match resolution.
 #
 # NPC categories:
-#   "anchor"     — fixture of their rank tier. Replaced on death by a new
-#                  procedurally generated anchor. Never promoted.
-#   "career"     — parallel career NPC. Can rank up, retire, or die.
+#   "anchor"     — fixture of their card position. Replaced on death by a new
+#                  procedurally generated anchor. Never pushed.
+#   "career"     — parallel career NPC. Can be pushed, retire, or die.
 #                  Primary source of long-term rivals and allies.
 #   "transient"  — short-term NPC generated to fill a program slot.
 #                  May die or disappear after their program ends.
@@ -36,8 +36,7 @@ class_name NPCResource
 # Valid: "Rookie", "Pro", "Legend_A", "Legend_B", "Legend_C"
 @export var stage: String = "Rookie"
 
-# Rank tier this NPC currently competes at.
-# Valid: "E", "D", "C", "B", "A", "S"
+# Card position key (see CardPosition). Valid: "E", "D", "C", "B", "A", "S"
 @export var rank: String = "E"
 
 # Promotion id this NPC is signed to. Empty = unsigned / indie.
@@ -83,6 +82,9 @@ class_name NPCResource
 # ---------------------------------------------------------------------------
 @export var wins: int   = 0
 @export var losses: int = 0
+# The record since the last push, which the push rule reads.
+@export var wins_since_push: int = 0
+@export var losses_since_push: int = 0
 @export var championships_held: Array[String] = []
 @export var events_triggered: Array[String]   = []
 
@@ -244,8 +246,10 @@ func get_record_display() -> String:
 	return "%d-%d" % [wins, losses]
 
 
-func get_win_rate() -> float:
-	var total: int = wins + losses
-	if total == 0:
-		return 0.5
-	return float(wins) / float(total)
+func record_result(won: bool) -> void:
+	if won:
+		wins += 1
+		wins_since_push += 1
+	else:
+		losses += 1
+		losses_since_push += 1

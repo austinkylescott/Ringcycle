@@ -4,32 +4,32 @@ class_name RosterManager
 # ---------------------------------------------------------------------------
 # RosterManager — autoload alias "RM"
 #
-# Owns all NPCs and Promotions in the game world. Responsible for:
+# Owns all NPCs and the one Promotion in the game world. Responsible for:
 #   - Generating the initial world roster at game start
 #   - Aging all NPCs on the day tick (called by GameManager.advance_day)
 #   - Replacing dead anchors with fresh generated NPCs
-#   - Promoting career NPCs when they meet rank-up criteria
+#   - Pushing career NPCs up the card by the same rule as the player
 #   - Providing query API for ShowManager and UI systems
 #
 # Add to project.godot autoloads:
 #   RM="*res://scripts/core/RosterManager.gd"
 #
-# Depends on: SR (SpeciesRegistry), PersonalityDefs, StatDefs
+# Depends on: SR (SpeciesRegistry), PersonalityDefs, StatDefs, CardPosition
 #
 # ---------------------------------------------------------------------------
 
 # ---------------------------------------------------------------------------
 # World configuration
-# Tunable constants for roster density per rank tier.
+# Tunable constants for roster density per card position.
 # ---------------------------------------------------------------------------
 
-# How many anchor NPCs exist per rank tier at all times.
+# How many anchor NPCs exist per card position at all times.
 const ANCHORS_PER_RANK := 2
 
-# How many career NPCs start per rank tier.
+# How many career NPCs start per card position.
 const CAREER_PER_RANK := 4
 
-# How many transient NPC slots exist per rank tier.
+# How many transient NPC slots exist per card position.
 # Filled on demand by ShowManager when a program needs a new face.
 const TRANSIENT_SLOTS_PER_RANK := 2
 
@@ -61,16 +61,6 @@ const RANK_LIFESPAN_RANGES := {
 	"S": { "min": 180,  "max": 1095 },
 }
 
-# Rank promotion thresholds — career NPCs check these weekly.
-const RANK_PROMOTION_WIN_RATE := 0.65   # must win 65% of matches
-const RANK_PROMOTION_MIN_WINS := 10     # must have at least N wins at current rank
-const RANK_PROMOTION_FAME     := 30     # must have fame >= this value
-
-# ---------------------------------------------------------------------------
-# Rank order — used for promotion logic
-# ---------------------------------------------------------------------------
-const RANK_ORDER := ["E", "D", "C", "B", "A", "S"]
-
 # ---------------------------------------------------------------------------
 # NPC id counter — incremented for every NPC ever created this session.
 # ---------------------------------------------------------------------------
@@ -83,8 +73,8 @@ var _npc_counter: int = 0
 # All living NPCs. id -> NPCResource
 var _npcs: Dictionary = {}
 
-# All promotions. id -> PromotionResource
-var _promotions: Dictionary = {}
+# The one promotion. Every NPC is on its card.
+var _promotion: PromotionResource
 
 # Anchor slot registry — rank -> Array[npc_id]
 # Always kept at ANCHORS_PER_RANK length by replacing dead anchors.
@@ -92,9 +82,8 @@ var _anchors: Dictionary = {}
 
 # Signals
 signal npc_died(npc: NPCResource)
-signal npc_promoted(npc: NPCResource, old_rank: String, new_rank: String)
+signal npc_pushed(npc: NPCResource, old_rank: String, new_rank: String)
 signal anchor_replaced(old_npc: NPCResource, new_npc: NPCResource, rank: String)
-signal promotion_created(promo: PromotionResource)
 
 
 # ---------------------------------------------------------------------------
@@ -106,19 +95,16 @@ signal promotion_created(promo: PromotionResource)
 func reset_world() -> void:
 	_npc_counter = 0
 	_npcs.clear()
-	_promotions.clear()
 	_anchors.clear()
 	_generate_world()
-	print("[RosterManager] World generated: %d NPCs, %d promotions" % [
-		_npcs.size(), _promotions.size()
-	])
+	print("[RosterManager] World generated: %d NPCs in %s" % [_npcs.size(), _promotion.display_name])
 
 
 func save_state() -> Dictionary:
 	return {
 		"npc_counter": _npc_counter,
 		"npcs":        SaveCodec.encode(_npcs),
-		"promotions":  SaveCodec.encode(_promotions),
+		"promotion":   SaveCodec.encode(_promotion),
 		"anchors":     SaveCodec.encode(_anchors),
 	}
 
@@ -126,32 +112,27 @@ func save_state() -> Dictionary:
 func load_state(d: Dictionary) -> void:
 	_npc_counter = d["npc_counter"]
 	_npcs        = SaveCodec.decode(d["npcs"])
-	_promotions  = SaveCodec.decode(d["promotions"])
+	_promotion   = SaveCodec.decode(d["promotion"])
 	_anchors     = SaveCodec.decode(d["anchors"])
 
 
 func _generate_world() -> void:
-	# Generate one promotion per rank tier
-	for rank in RANK_ORDER:
-		var promo: PromotionResource = _generate_promotion(rank)
-		_promotions[promo.id] = promo
-		emit_signal("promotion_created", promo)
+	_promotion = _generate_promotion()
 
-	# Generate anchors and career NPCs for each rank
-	for rank in RANK_ORDER:
+	# Anchors and career NPCs at each card position
+	for rank in CardPosition.ORDER:
 		_anchors[rank] = []
-		var promo: PromotionResource = get_promotion_for_rank(rank)
 
 		# Anchors
 		for _i in range(ANCHORS_PER_RANK):
 			var npc: NPCResource = _generate_npc(rank, "anchor")
-			_register_npc(npc, promo)
+			_register_npc(npc)
 			_anchors[rank].append(npc.id)
 
 		# Career NPCs
 		for _i in range(CAREER_PER_RANK):
 			var npc: NPCResource = _generate_npc(rank, "career")
-			_register_npc(npc, promo)
+			_register_npc(npc)
 
 
 # ---------------------------------------------------------------------------
@@ -170,9 +151,7 @@ func tick_day() -> void:
 	for npc_id in dead_ids:
 		_handle_npc_death(npc_id)
 
-	# Tick championship reigns
-	for promo in _promotions.values():
-		promo.tick_championship_reigns()
+	_promotion.tick_championship_reigns()
 
 
 # ---------------------------------------------------------------------------
@@ -186,10 +165,11 @@ func tick_week() -> void:
 		for rel in npc.relationships.values():
 			rel.tick_decay(GM.absolute_week())
 
-	# Check career NPCs for rank promotion
+	# Anchors hold their card position and transients come and go: only
+	# career NPCs are pushed.
 	for npc in _npcs.values():
 		if npc.category == "career":
-			_check_npc_promotion(npc)
+			_check_npc_push(npc)
 
 
 # ---------------------------------------------------------------------------
@@ -199,10 +179,7 @@ func tick_week() -> void:
 func _handle_npc_death(npc_id: String) -> void:
 	var npc: NPCResource = _npcs[npc_id]
 
-	# Remove from promotion roster
-	var promo: PromotionResource = get_promotion_for_rank(npc.rank)
-	if promo != null:
-		promo.release_npc(npc_id)
+	_promotion.release_npc(npc_id)
 
 	emit_signal("npc_died", npc)
 
@@ -217,8 +194,7 @@ func _handle_npc_death(npc_id: String) -> void:
 func _replace_anchor(dead_npc: NPCResource) -> void:
 	var rank := dead_npc.rank
 	var new_npc := _generate_npc(rank, "anchor")
-	var promo: PromotionResource = get_promotion_for_rank(rank)
-	_register_npc(new_npc, promo)
+	_register_npc(new_npc)
 
 	# Update anchor slot
 	var slot_idx: int = _anchors[rank].find(dead_npc.id)
@@ -232,49 +208,28 @@ func _replace_anchor(dead_npc: NPCResource) -> void:
 
 
 # ---------------------------------------------------------------------------
-# NPC rank promotion
+# NPC push
 # ---------------------------------------------------------------------------
 
-func _check_npc_promotion(npc: NPCResource) -> void:
-	# Anchors never promote
-	if npc.category == "anchor":
+# The player's rule (CardPosition.push_due). The NPC stays on the same
+# roster: only its card position changes.
+func _check_npc_push(npc: NPCResource) -> void:
+	if not CardPosition.push_due(npc.rank, npc.fame, npc.wins_since_push, npc.losses_since_push):
 		return
-
-	# Already at max rank
-	var rank_idx := RANK_ORDER.find(npc.rank)
-	if rank_idx >= RANK_ORDER.size() - 1:
-		return
-
-	# Check thresholds
-	if npc.get_win_rate() < RANK_PROMOTION_WIN_RATE:
-		return
-	if npc.wins < RANK_PROMOTION_MIN_WINS:
-		return
-	if npc.fame < RANK_PROMOTION_FAME:
-		return
-
 	var old_rank := npc.rank
-	var new_rank: String = RANK_ORDER[rank_idx + 1]
-
-	# Move to new promotion
-	var old_promo := get_promotion_for_rank(old_rank)
-	var new_promo := get_promotion_for_rank(new_rank)
-
-	if old_promo != null:
-		old_promo.release_npc(npc.id)
-	if new_promo != null and new_promo.has_roster_space():
-		new_promo.sign_npc(npc.id)
-		npc.rank = new_rank
-		npc.promotion_id = new_promo.id
-		# Stat boost on promotion — they're now competing at a higher level
-		_apply_promotion_stat_boost(npc, new_rank)
-		emit_signal("npc_promoted", npc, old_rank, new_rank)
-		print("[RosterManager] %s promoted from %s to %s" % [
-			npc.display_name, old_rank, new_rank
-		])
+	var new_rank := CardPosition.next(old_rank)
+	npc.rank = new_rank
+	npc.wins_since_push = 0
+	npc.losses_since_push = 0
+	# Stat boost on a push — they're now competing at a higher level
+	_apply_push_stat_boost(npc, new_rank)
+	emit_signal("npc_pushed", npc, old_rank, new_rank)
+	print("[RosterManager] %s pushed from %s to %s" % [
+		npc.display_name, old_rank, new_rank
+	])
 
 
-func _apply_promotion_stat_boost(npc: NPCResource, new_rank: String) -> void:
+func _apply_push_stat_boost(npc: NPCResource, new_rank: String) -> void:
 	# Small boost to bring stats closer to the new rank's floor
 	var range_data: Dictionary = RANK_STAT_RANGES[new_rank]
 	var floor: int = range_data["min"]
@@ -341,11 +296,10 @@ func _generate_npc(rank: String, category: String) -> NPCResource:
 	return npc
 
 
-func _register_npc(npc: NPCResource, promo: PromotionResource) -> void:
+func _register_npc(npc: NPCResource) -> void:
 	_npcs[npc.id] = npc
-	if promo != null and promo.has_roster_space():
-		promo.sign_npc(npc.id)
-		npc.promotion_id = promo.id
+	if _promotion.sign_npc(npc.id):
+		npc.promotion_id = _promotion.id
 
 
 # ---------------------------------------------------------------------------
@@ -355,8 +309,7 @@ func _register_npc(npc: NPCResource, promo: PromotionResource) -> void:
 
 func generate_transient_opponent(rank: String) -> NPCResource:
 	var npc: NPCResource = _generate_npc(rank, "transient")
-	var promo: PromotionResource = get_promotion_for_rank(rank)
-	_register_npc(npc, promo)
+	_register_npc(npc)
 	return npc
 
 
@@ -364,22 +317,19 @@ func generate_transient_opponent(rank: String) -> NPCResource:
 # Promotion generation
 # ---------------------------------------------------------------------------
 
-func _generate_promotion(rank: String) -> PromotionResource:
+func _generate_promotion() -> PromotionResource:
 	var promo          := PromotionResource.new()
-	promo.id            = "promo_%s_001" % rank.to_lower()
-	promo.rank          = rank
-	promo.prestige      = _rank_to_prestige(rank)
-	promo.roster_cap    = 12 + (RANK_ORDER.find(rank) * 2)
-	promo.weekly_show_count = 1 if RANK_ORDER.find(rank) < 3 else 2
+	promo.id            = "promo_001"
+	promo.roster_cap    = CardPosition.ORDER.size() * (ANCHORS_PER_RANK + CAREER_PER_RANK + TRANSIENT_SLOTS_PER_RANK)
+	promo.weekly_show_count = 1
 	promo.ple_week      = 4
 	promo.show_day      = 6
 
 	# Generate name and show names
-	var names := _promotion_names_for_rank(rank)
+	var names := _promotion_names()
 	promo.display_name  = names["full"]
 	promo.short_name    = names["short"]
 	promo.ple_name      = names["ple"]
-	promo.description   = names["description"]
 
 	# Add one championship
 	var champ                  := PromotionResource.ChampionshipRecord.new()
@@ -389,17 +339,6 @@ func _generate_promotion(rank: String) -> PromotionResource:
 	promo.championships.append(champ)
 
 	return promo
-
-
-func _rank_to_prestige(rank: String) -> float:
-	match rank:
-		"E": return 0.5
-		"D": return 0.75
-		"C": return 1.0
-		"B": return 1.25
-		"A": return 1.5
-		"S": return 2.0
-	return 1.0
 
 
 # ---------------------------------------------------------------------------
@@ -436,28 +375,21 @@ const NPC_SURNAMES := [
 ]
 
 
-func _promotion_names_for_rank(rank: String) -> Dictionary:
+func _promotion_names() -> Dictionary:
 	var prefix: String = PROMOTION_PREFIXES[GM.rng.randi() % PROMOTION_PREFIXES.size()]
 	var suffix: String = PROMOTION_SUFFIXES[GM.rng.randi() % PROMOTION_SUFFIXES.size()]
 	var ple: String    = PROMOTION_PLE_NAMES[GM.rng.randi() % PROMOTION_PLE_NAMES.size()]
 
 	var full  := "%s %s" % [prefix, suffix]
-	var short := "%s%s" % [prefix.substr(0, 2).to_upper(), rank]
-
-	var descriptions := {
-		"E": "A local indie circuit where careers begin.",
-		"D": "A regional promotion building toward national recognition.",
-		"C": "An established national promotion with a loyal fanbase.",
-		"B": "A major promotion with TV exposure and international reach.",
-		"A": "One of the top promotions in the world.",
-		"S": "The pinnacle of the sport. Every title here means everything.",
-	}
+	# Initials: "Steelchain Championship Wrestling" -> "SCW".
+	var short := ""
+	for word in full.split(" "):
+		short += word[0]
 
 	return {
-		"full":        full,
-		"short":       short,
-		"ple":         "%s %s" % [prefix, ple],
-		"description": descriptions.get(rank, ""),
+		"full":  full,
+		"short": short,
+		"ple":   "%s %s" % [prefix, ple],
 	}
 
 
@@ -501,23 +433,9 @@ func get_npcs_in_promotion(promo_id: String) -> Array:
 	return _npcs.values().filter(func(n: NPCResource): return n.promotion_id == promo_id)
 
 
-# Returns a promotion by id, or null.
-func get_promotion(promo_id: String) -> PromotionResource:
-	return _promotions.get(promo_id, null)
-
-
-# Returns all promotions.
-func get_all_promotions() -> Array:
-	return _promotions.values()
-
-
-# Returns the (first) promotion at a given rank tier.
-# Phase 2 will handle multiple promotions per rank.
-func get_promotion_for_rank(rank: String) -> PromotionResource:
-	for promo in _promotions.values():
-		if promo.rank == rank:
-			return promo
-	return null
+# The one promotion. The player is under contract to it from day one.
+func promotion() -> PromotionResource:
+	return _promotion
 
 
 # Returns the anchor NPCs for a given rank.

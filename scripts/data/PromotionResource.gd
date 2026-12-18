@@ -4,13 +4,9 @@ class_name PromotionResource
 # ---------------------------------------------------------------------------
 # PromotionResource — one wrestling promotion / company.
 #
-# Promotions are the organizational layer between rank tiers and individual
-# shows. A wrestler signs with a promotion and is then obligated to attend
-# their weekly show(s) and monthly PLE.
-#
-# Phase 1: one promotion per rank tier, auto-generated at game start.
-# Phase 2+: multiple promotions per tier, contract negotiation, draft events,
-#            inter-promotional feuds and crossover shows.
+# The world holds exactly one, generated at game start. The player is under
+# contract to it from day one and works its shows and PLEs. A wrestler's
+# standing on its card is their card position (see CardPosition).
 #
 # The booker is an NPC id — the behind-the-scenes relationship contact.
 # Keeping the booker happy affects card placement and championship access.
@@ -20,26 +16,15 @@ class_name PromotionResource
 # ---------------------------------------------------------------------------
 # Identity
 # ---------------------------------------------------------------------------
-@export var id: String = ""              # unique, e.g. "promo_e_001"
+@export var id: String = ""              # unique, e.g. "promo_001"
 @export var display_name: String = ""    # e.g. "Irongate Wrestling"
 @export var short_name: String = ""      # e.g. "IGW" — used in headlines
-
-# Rank tier this promotion operates at.
-# Valid: "E", "D", "C", "B", "A", "S"
-@export var rank: String = "E"
-
-# Prestige affects fame delta from wins here.
-# 0.5 = backyard show, 1.0 = standard, 1.5 = major national, 2.0 = world stage
-@export var prestige: float = 1.0
-
-# Flavour description shown when a contract offer arrives.
-@export var description: String = ""
 
 
 # ---------------------------------------------------------------------------
 # Roster
 # Array of NPC ids signed to this promotion.
-# Player wrestler id is NOT stored here — contract state lives on GameManager.
+# The player is not listed here: they are under contract from day one.
 # ---------------------------------------------------------------------------
 @export var roster_ids: Array[String] = []
 
@@ -93,7 +78,7 @@ class ChampionshipRecord:
 
 # ---------------------------------------------------------------------------
 # Reputation — player's standing with this promotion
-# Affects contract offers, card placement, championship opportunities.
+# Affects card placement, championship opportunities.
 #
 # 0–100 scale:
 #   0–25:  unknown / unwelcome
@@ -140,7 +125,7 @@ func sign_npc(npc_id: String) -> bool:
 	return true
 
 
-# Removes an NPC from the roster (death, release, rank-up departure).
+# Removes an NPC from the roster (death or release).
 func release_npc(npc_id: String) -> void:
 	roster_ids.erase(npc_id)
 
@@ -170,12 +155,3 @@ func tick_championship_reigns() -> void:
 		if c.champion_id != "":
 			c.reign_days += 1
 
-
-# ---------------------------------------------------------------------------
-# Prestige-scaled fame delta
-# How much fame a win here is worth, before match-margin scaling.
-# ---------------------------------------------------------------------------
-func get_base_fame_delta(won: bool) -> float:
-	if won:
-		return 3.0 * prestige
-	return -1.0 * prestige

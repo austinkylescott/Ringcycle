@@ -110,6 +110,12 @@ class_name WrestlerResource
 # Lives here, not on TrainingSystem, so a save carries it.
 @export var stats_trained_this_week: Array[String] = []
 
+# Card position key (see CardPosition) and the match record since the last
+# push, which the push rule reads. A new wrestler starts as an Opener.
+@export var card_position: String = "E"
+@export var wins_since_push: int = 0
+@export var losses_since_push: int = 0
+
 
 # ---------------------------------------------------------------------------
 # Learned moves

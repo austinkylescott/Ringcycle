@@ -38,16 +38,13 @@ func run_show() -> ShowResult:
 		return null
 
 	var rank: String             = GM.get_player_rank()
-	var promo: PromotionResource = _get_show_promotion(rank)
+	var promo: PromotionResource = RM.promotion()
 	var show: ScheduledEntry     = todays_show()
 	var is_ple: bool             = show != null and show.layer == ScheduledEntry.Layer.PLE
 	var result: ShowResult       = ShowResult.new()
 
-	result.promotion_name = promo.display_name if promo != null else "Indie Circuit"
-	if show != null:
-		result.show_name = show.payload["show_name"]
-	else:
-		result.show_name = promo.display_name if promo != null else "Indie Show"
+	result.promotion_name = promo.display_name
+	result.show_name      = show.payload["show_name"] if show != null else promo.display_name
 	result.is_ple         = is_ple
 	result.week           = GM.week
 	result.month          = GM.month
@@ -68,9 +65,6 @@ func run_show() -> ShowResult:
 	wrestler.add_to_stat("fatigue", SHOW_FATIGUE_COST)
 	wrestler.apply_stress(SHOW_STRESS_COST)
 
-	if GM.is_contracted():
-		GM.contract_shows_attended += 1
-
 	SL.log_event("SHOW — %s | %s | Yr%d Mo%d Wk%d" % [
 		result.show_name, result.promotion_name,
 		result.year, result.month, result.week,
@@ -82,12 +76,9 @@ func run_show() -> ShowResult:
 	return result
 
 
-# The calendar entry for the show the player's promotion runs today, or null.
+# The calendar entry for the show the promotion runs today, or null.
 func todays_show() -> ScheduledEntry:
-	var promo: PromotionResource = _get_show_promotion(GM.get_player_rank())
-	if promo == null:
-		return null
-	return GM.schedule.show_on(GM.absolute_day, promo.id)
+	return GM.schedule.show_on(GM.absolute_day, RM.promotion().id)
 
 
 # ---------------------------------------------------------------------------
@@ -100,7 +91,7 @@ func _build_show_opener(result: ShowResult, promo: PromotionResource) -> ShowSeg
 	seg.is_player = false
 
 	var champ_name: String = ""
-	if promo != null and not promo.championships.is_empty():
+	if not promo.championships.is_empty():
 		champ_name = promo.championships[0].display_name
 
 	seg.narrative = NarrativeLibrary.get_show_frame({
@@ -162,9 +153,7 @@ func _resolve_player_promo(
 	var outcome_tier: String = _promo_tier_from_score(final_score)
 	seg.outcome_tier         = outcome_tier
 
-	var fame_delta: float = _promo_fame_delta(outcome_tier)
-	if promo != null:
-		fame_delta *= promo.prestige
+	var fame_delta: float = _promo_fame_delta(outcome_tier) * CardPosition.prestige(rank)
 	wrestler.add_to_stat("fame", fame_delta)
 	seg.fame_delta = fame_delta
 
@@ -180,7 +169,7 @@ func _resolve_player_promo(
 		"segment_type":     seg_type,
 		"outcome_tier":     outcome_tier,
 		"relationship_type": rel_type,
-		"promotion":        promo.display_name if promo != null else "",
+		"promotion":        promo.display_name,
 	})
 
 	if outcome_tier == "strong":
@@ -191,7 +180,7 @@ func _resolve_player_promo(
 	if outcome_tier in ["strong", "heat"]:
 		_add_headline("win_dominant", {
 			"a":         wrestler.get_display_name(),
-			"promotion": promo.display_name if promo != null else "Indie Circuit",
+			"promotion": promo.display_name,
 		})
 
 	return seg
@@ -218,7 +207,7 @@ func _resolve_player_match(
 
 	var is_title_match: bool = is_ple and int(wrestler.get_stat("fame")) >= 50
 	var title_name: String   = ""
-	if is_title_match and promo != null and not promo.championships.is_empty():
+	if is_title_match and not promo.championships.is_empty():
 		title_name         = promo.championships[0].display_name
 		seg.is_title_match = true
 		seg.title_name     = title_name
@@ -243,19 +232,14 @@ func _resolve_player_match(
 	seg.outcome_tier         = outcome_tier
 	seg.player_won           = player_won
 
-	var prestige: float   = promo.prestige if promo != null else 1.0
-	var fame_delta: float = _match_fame_delta(outcome_tier, player_won) * prestige
+	var fame_delta: float = _match_fame_delta(outcome_tier, player_won) * CardPosition.prestige(rank)
 	wrestler.add_to_stat("fame", fame_delta)
 	seg.fame_delta = fame_delta
 
-	if player_won:
-		opponent.losses += 1
-		wrestler.trigger_event("show_win")
-	else:
-		opponent.wins += 1
-		wrestler.trigger_event("show_loss")
+	wrestler.record_match(player_won)
+	opponent.record_result(not player_won)
 
-	if is_title_match and promo != null:
+	if is_title_match:
 		_resolve_title_match(wrestler, opponent, promo, player_won, seg)
 
 	var match_event: String = "match_win" if player_won else "match_loss"
@@ -297,7 +281,7 @@ func _resolve_player_match(
 			"champ":      opponent.display_name if player_won else wrestler.get_display_name(),
 			"challenger": wrestler.get_display_name() if player_won else opponent.display_name,
 			"title":      title_name,
-			"promotion":  promo.display_name if promo != null else "Indie Circuit",
+			"promotion":  promo.display_name,
 		})
 
 	return seg
@@ -365,14 +349,9 @@ func _resolve_background_segment(rank: String, _promo: PromotionResource) -> Sho
 	seg.outcome_tier = tier
 	seg.player_won   = false
 
-	if a_won:
-		npc_a.wins   += 1
-		npc_b.losses += 1
-		npc_a.add_to_stat("fame", 1.0)
-	else:
-		npc_b.wins   += 1
-		npc_a.losses += 1
-		npc_b.add_to_stat("fame", 1.0)
+	npc_a.record_result(a_won)
+	npc_b.record_result(not a_won)
+	(npc_a if a_won else npc_b).add_to_stat("fame", 1.0)
 
 	_record_npc_interaction(npc_a, npc_b.id, "match_win" if a_won else "match_loss")
 	_record_npc_interaction(npc_b, npc_a.id, "match_loss" if a_won else "match_win")
@@ -456,7 +435,7 @@ func _player_promo_personality_mod(personality: String) -> float:
 
 
 func _rank_diff(player_rank: String, opponent_rank: String) -> int:
-	var order: Array = RosterManager.RANK_ORDER
+	var order: Array = CardPosition.ORDER
 	return order.find(player_rank) - order.find(opponent_rank)
 
 
@@ -546,17 +525,6 @@ func _record_npc_interaction(
 		)
 	var rel: RelationshipRecord = npc.relationships[other_id]
 	rel.record_interaction(event_type, GM.absolute_week())
-
-
-# ---------------------------------------------------------------------------
-# Promotion helper
-# ---------------------------------------------------------------------------
-
-func _get_show_promotion(rank: String) -> PromotionResource:
-	if GM.is_contracted():
-		return GM.get_contracted_promotion()
-	var rm: RosterManager = get_node("/root/RM")
-	return rm.get_promotion_for_rank(rank)
 
 
 # ---------------------------------------------------------------------------

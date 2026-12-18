@@ -44,11 +44,11 @@ const SURPRISE_HEADLINES := {
 }
 
 
-# Writes one season of PUBLIC TV and PLE entries for every promotion.
-# TV runs on show_day each week, and also on day 7 for two-show promotions.
+# Writes one season of PUBLIC TV and PLE entries for the promotion.
+# TV runs on show_day each week, and also on day 7 for a two-show promotion.
 # The PLE runs on day 7 of ple_week and takes that day's TV slot. Its payload
 # carries its tier and, in a tournament month, the tournament format.
-static func write_season(schedule: Scheduler, promotions: Array, season_year: int, rng: RandomNumberGenerator) -> void:
+static func write_season(schedule: Scheduler, promo: PromotionResource, season_year: int, rng: RandomNumberGenerator) -> void:
 	var start := GameClock.day_for(season_year, 1, 1, 1)
 	var marker := ScheduledEntry.create(
 		start, ScheduledEntry.Layer.ADMIN, ScheduledEntry.Visibility.HIDDEN, "season_start"
@@ -57,15 +57,14 @@ static func write_season(schedule: Scheduler, promotions: Array, season_year: in
 		return
 
 	var weeks := GameClock.WEEKS_PER_MONTH * GameClock.MONTHS_PER_YEAR
-	for promo in promotions:
-		for w in weeks:
-			var week_start := start + w * GameClock.DAYS_PER_WEEK
-			var slots := _show_slots(promo, GameClock.week_of_month(week_start))
-			for dow in slots:
-				schedule.add(_show_entry(promo, week_start + dow - 1, slots[dow]))
-		for t in TOURNAMENTS:
-			if t["format"] == "multi_day":
-				_write_tournament_rounds(schedule, promo, season_year, t)
+	for w in weeks:
+		var week_start := start + w * GameClock.DAYS_PER_WEEK
+		var slots := _show_slots(promo, GameClock.week_of_month(week_start))
+		for dow in slots:
+			schedule.add(_show_entry(promo, week_start + dow - 1, slots[dow]))
+	for t in TOURNAMENTS:
+		if t["format"] == "multi_day":
+			_write_tournament_rounds(schedule, promo, season_year, t)
 
 	if SURPRISE_MODE == SurpriseMode.PREROLL_SEASON:
 		# Day 0 never resolves (play starts on it), so nothing is rolled for it.

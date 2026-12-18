@@ -77,11 +77,8 @@ func _reset_world() -> void:
 	GM.year = 1
 	GM.coaches.clear()
 	GM.hall_of_fame.clear()
-	GM.contracted_promotion_id = ""
-	GM.contract_shows_attended = 0
 	GM.player_relationships.clear()
 	RM._npcs.clear()
-	RM._promotions.clear()
 	RM._anchors.clear()
 	RM._npc_counter = 0
 	RM._generate_world()
@@ -155,7 +152,7 @@ func _run_life(life_seed: int) -> Dictionary:
 
 		# CareerSimulator's fame stub: a show on calendar days 6-7.
 		if GM.day in SHOW_DAYS:
-			var promo := RM.get_promotion_for_rank(GM.get_player_rank())
+			var promo := RM.promotion()
 			if promo != null and promo.is_ple_week(GM.week):
 				row["ple_appearances"] += 1
 			else:

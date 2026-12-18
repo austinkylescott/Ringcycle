@@ -73,10 +73,8 @@ func _ready() -> void:
 	GM.wrestler_changed.connect(_on_wrestler_changed)
 	GM.retire_available.connect(_on_retire_available)
 	GM.hint_shown.connect(_on_hint_shown)
-	GM.contract_offered.connect(_on_contract_offered)
-	GM.contract_signed.connect(_on_contract_signed)
-	GM.contract_released.connect(_on_contract_released)
 	GM.tour_completed.connect(_on_tour_completed)
+	GM.player_pushed.connect(_on_player_pushed)
 
 	var sm: ShowManager = _sm()
 	if sm != null:
@@ -120,14 +118,9 @@ func _refresh_ui() -> void:
 
 
 func _refresh_contract_label() -> void:
-	if GM.is_contracted():
-		var promo: PromotionResource = GM.get_contracted_promotion()
-		contract_label.text = "Contract: %s (%s rank)" % [
-			promo.display_name if promo != null else GM.contracted_promotion_id,
-			promo.rank if promo != null else "?",
-		]
-	else:
-		contract_label.text = "Contract: None (Indie)"
+	contract_label.text = "Contract: %s | %s" % [
+		RM.promotion().display_name, CardPosition.display_name(GM.get_player_rank()),
+	]
 
 
 func _refresh_show_button() -> void:
@@ -309,6 +302,23 @@ func _on_tour_completed(tour_id: String, move: String) -> void:
 	_log_to_panel(text)
 
 
+# Announces a push by card position names, never the letter key.
+func _on_player_pushed(from_position: String, to_position: String) -> void:
+	var text := "%s is moving up the card, from %s to %s." % [
+		GM.current_wrestler_node.get_display_name(),
+		CardPosition.display_name(from_position), CardPosition.display_name(to_position),
+	]
+	_log_to_panel("▲ " + text)
+	var dialog := AcceptDialog.new()
+	dialog.title = "Push"
+	dialog.dialog_text = text
+	add_child(dialog)
+	dialog.popup_centered()
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	_refresh_ui()
+
+
 # ---------------------------------------------------------------------------
 # Status and hints
 # ---------------------------------------------------------------------------
@@ -326,50 +336,6 @@ func _on_hint_shown(channel: String, text: String) -> void:
 	if channel != "press":
 		hint_label.text = text
 	_log_to_panel("… %s" % text)
-
-
-# ---------------------------------------------------------------------------
-# Contract handlers
-# ---------------------------------------------------------------------------
-
-func _on_contract_offered(promotion: PromotionResource) -> void:
-	_show_contract_offer_dialog(promotion)
-
-
-func _show_contract_offer_dialog(promotion: PromotionResource) -> void:
-	var dialog := ConfirmationDialog.new()
-	dialog.title = "Contract Offer"
-	dialog.dialog_text = (
-		"%s is offering you a contract!\n\n"
-		+ "Rank: %s\n"
-		+ "Shows: %d per week + monthly PLE\n"
-		+ "Prestige: %.1fx fame multiplier\n\n"
-		+ "%s\n\n"
-		+ "Sign with them? You can decline and wait for other offers."
-	) % [
-		promotion.display_name,
-		promotion.rank,
-		promotion.weekly_show_count,
-		promotion.prestige,
-		promotion.description,
-	]
-	dialog.ok_button_text     = "Sign"
-	dialog.cancel_button_text = "Decline"
-	add_child(dialog)
-	dialog.popup_centered()
-	dialog.confirmed.connect(func(): GM.sign_contract(promotion.id))
-	dialog.confirmed.connect(dialog.queue_free)
-	dialog.canceled.connect(dialog.queue_free)
-
-
-func _on_contract_signed(promotion: PromotionResource) -> void:
-	_log_to_panel("✦ Signed with %s" % promotion.display_name)
-	_refresh_ui()
-
-
-func _on_contract_released(_promotion_id: String) -> void:
-	_log_to_panel("Contract released.")
-	_refresh_ui()
 
 
 # ---------------------------------------------------------------------------
