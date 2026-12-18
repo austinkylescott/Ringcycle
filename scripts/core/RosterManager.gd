@@ -144,6 +144,15 @@ func _generate_world() -> void:
 			var npc: NPCResource = _generate_npc(rank, "career")
 			_register_npc(npc, shows[i % shows.size()])
 
+	# NPCs hold every title at the start: each goes to the strongest eligible
+	# wrestler on its show's cast.
+	for show in shows:
+		for title in show.titles:
+			var eligible := show.cast_ids.map(get_npc).filter(func(n: NPCResource):
+				return Titles.is_eligible(title.kind, n.rank, false))
+			eligible.sort_custom(func(a: NPCResource, b: NPCResource): return a.get_combat_score() > b.get_combat_score())
+			title.champion_id = eligible[0].id
+
 
 # ---------------------------------------------------------------------------
 # Day tick — called by GameManager.advance_day()
@@ -161,7 +170,7 @@ func tick_day() -> void:
 	for npc_id in dead_ids:
 		_handle_npc_death(npc_id)
 
-	_promotion.tick_championship_reigns()
+	_promotion.tick_title_reigns()
 
 
 # ---------------------------------------------------------------------------
@@ -191,6 +200,7 @@ func _handle_npc_death(npc_id: String) -> void:
 	var home := _promotion.home_show(npc_id)
 
 	_promotion.release_npc(npc_id)
+	_promotion.vacate(npc_id)
 
 	emit_signal("npc_died", npc)
 
@@ -339,6 +349,8 @@ func _generate_promotion() -> PromotionResource:
 		show.id           = s["id"]
 		show.display_name = s["name"]
 		show.weekday      = s["weekday"]
+		for kind in Titles.KINDS:
+			show.titles.append(Titles.create(show, kind))
 		promo.shows.append(show)
 
 	# Generate name and show names
@@ -346,13 +358,6 @@ func _generate_promotion() -> PromotionResource:
 	promo.display_name  = names["full"]
 	promo.short_name    = names["short"]
 	promo.ple_name      = names["ple"]
-
-	# Add one championship
-	var champ                  := PromotionResource.ChampionshipRecord.new()
-	champ.id                    = "%s_heavyweight" % promo.short_name.to_lower()
-	champ.display_name          = "%s Heavyweight Championship" % promo.short_name
-	champ.champion_id           = ""
-	promo.championships.append(champ)
 
 	return promo
 

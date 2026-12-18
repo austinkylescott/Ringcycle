@@ -18,6 +18,9 @@ class_name GameManager
 const SAVE_VERSION := 2
 const SAVE_PATH    := "user://save.json"
 
+# The player's id wherever NPC ids go: relationships, titles, match entrants.
+const PLAYER_ID := "player"
+
 var current_wrestler_node: Wrestler
 
 # One seeded generator per save. Every roll on the game path draws from it.
@@ -584,7 +587,9 @@ func die_current_wrestler() -> void:
 
 
 # Today's entries have already resolved, so only later days are cancelled.
+# The titles the wrestler held fall vacant.
 func _cancel_player_bookings() -> void:
+	RM.promotion().vacate(PLAYER_ID)
 	for e in schedule.cancel_owner_from(ScheduledEntry.OWNER_PLAYER, absolute_day + 1):
 		SL.log_event("CANCELLED — %s on %s" % [e.kind, GameClock.label(e.absolute_day)])
 

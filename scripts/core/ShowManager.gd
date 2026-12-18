@@ -61,9 +61,9 @@ func run_show() -> ShowResult:
 	result.month          = GM.month
 	result.year           = GM.year
 
-	result.add_segment(_build_show_opener(result, promo))
+	result.add_segment(_build_show_opener(result, home))
 	result.add_segment(_resolve_player_promo(wrestler, rank, promo))
-	result.add_segment(_resolve_player_match(wrestler, opponent, rank, promo, is_ple))
+	result.add_segment(_resolve_player_match(wrestler, opponent, rank, promo))
 
 	var bg_count: int = 2 if is_ple else 1
 	for _i in range(bg_count):
@@ -115,22 +115,24 @@ func _home(show: ScheduledEntry) -> ShowResource:
 # Show opener / closer
 # ---------------------------------------------------------------------------
 
-func _build_show_opener(result: ShowResult, promo: PromotionResource) -> ShowSegment:
+func _build_show_opener(result: ShowResult, home: ShowResource) -> ShowSegment:
 	var seg: ShowSegment = ShowSegment.new()
 	seg.type      = "show_frame"
 	seg.is_player = false
 
-	var champ_name: String = ""
-	if not promo.championships.is_empty():
-		champ_name = promo.championships[0].display_name
-
 	seg.narrative = NarrativeLibrary.get_show_frame({
 		"promotion": result.promotion_name,
-		"title":     champ_name,
+		"title":     _billed_title(home).display_name,
 		"is_ple":    result.is_ple,
 		"is_opener": true,
 	})
 	return seg
+
+
+# The title a show's opener bills: the episode's world title, or on a PLE
+# the first show's.
+func _billed_title(home: ShowResource) -> TitleResource:
+	return (home if home != null else RM.promotion().shows[0]).titles[-1]
 
 
 func _build_show_closer(result: ShowResult, promo: PromotionResource) -> ShowSegment:
@@ -224,8 +226,7 @@ func _resolve_player_match(
 	wrestler: Wrestler,
 	opponent: NPCResource,
 	rank: String,
-	promo: PromotionResource,
-	is_ple: bool
+	promo: PromotionResource
 ) -> ShowSegment:
 	var seg: ShowSegment  = ShowSegment.new()
 	seg.type              = "match"
@@ -233,13 +234,6 @@ func _resolve_player_match(
 	seg.participant_a     = wrestler.get_display_name()
 
 	seg.participant_b     = opponent.display_name
-
-	var is_title_match: bool = is_ple and int(wrestler.get_stat("fame")) >= 50
-	var title_name: String   = ""
-	if is_title_match and not promo.championships.is_empty():
-		title_name         = promo.championships[0].display_name
-		seg.is_title_match = true
-		seg.title_name     = title_name
 
 	var player_score: float   = player_combat_score(wrestler)
 	var opponent_score: float = opponent.get_combat_score()
@@ -262,9 +256,6 @@ func _resolve_player_match(
 	wrestler.record_match(player_won)
 	opponent.record_result(not player_won)
 
-	if is_title_match:
-		_resolve_title_match(wrestler, opponent, promo, player_won, seg)
-
 	var match_event: String = "match_win" if player_won else "match_loss"
 	GM.record_player_interaction(opponent.id, match_event)
 	_record_npc_interaction(opponent, "player", "match_loss" if player_won else "match_win")
@@ -273,27 +264,17 @@ func _resolve_player_match(
 	opponent.add_to_stat("fatigue", 10.0)
 
 	var move: String = _get_finish_move(wrestler)
-	if is_title_match:
-		seg.narrative = NarrativeLibrary.get_title_result({
-			"champ":        opponent.display_name if player_won else wrestler.get_display_name(),
-			"challenger":   wrestler.get_display_name() if player_won else opponent.display_name,
-			"title":        title_name,
-			"new_champion": player_won,
-		})
-	else:
-		seg.narrative = NarrativeLibrary.get_match_result({
-			"winner":       wrestler.get_display_name() if player_won else opponent.display_name,
-			"loser":        opponent.display_name if player_won else wrestler.get_display_name(),
-			"outcome_tier": outcome_tier,
-			"player_won":   player_won,
-			"move":         move,
-		})
+	seg.narrative = NarrativeLibrary.get_match_result({
+		"winner":       wrestler.get_display_name() if player_won else opponent.display_name,
+		"loser":        opponent.display_name if player_won else wrestler.get_display_name(),
+		"outcome_tier": outcome_tier,
+		"player_won":   player_won,
+		"move":         move,
+	})
 
 	var headline_type: String = ""
 	if was_upset:
 		headline_type = "win_upset"
-	elif is_title_match:
-		headline_type = "title_change" if player_won else "title_retained"
 	elif outcome_tier == "dominant" and player_won:
 		headline_type = "win_dominant"
 
@@ -301,46 +282,11 @@ func _resolve_player_match(
 		_add_headline(headline_type, {
 			"winner":     wrestler.get_display_name() if player_won else opponent.display_name,
 			"loser":      opponent.display_name if player_won else wrestler.get_display_name(),
-			"champ":      opponent.display_name if player_won else wrestler.get_display_name(),
-			"challenger": wrestler.get_display_name() if player_won else opponent.display_name,
-			"title":      title_name,
 			"promotion":  promo.display_name,
 		})
 
 	return seg
 
-
-# ---------------------------------------------------------------------------
-# Title match resolution
-# ---------------------------------------------------------------------------
-
-func _resolve_title_match(
-	wrestler: Wrestler,
-	opponent: NPCResource,
-	promo: PromotionResource,
-	player_won: bool,
-	seg: ShowSegment
-) -> void:
-	if promo.championships.is_empty():
-		return
-
-	var champ: PromotionResource.ChampionshipRecord = promo.championships[0]
-
-	if player_won:
-		promo.set_champion(champ.id, "player")
-		wrestler.record_championship(champ.id)
-		seg.title_changed = true
-		SL.log_event("TITLE WON — %s captures %s" % [
-			wrestler.get_display_name(), champ.display_name
-		])
-	else:
-		if champ.champion_id == "player":
-			promo.set_champion(champ.id, opponent.id)
-			opponent.championships_held.append(champ.id)
-			seg.title_changed = true
-			SL.log_event("TITLE LOST — %s loses %s to %s" % [
-				wrestler.get_display_name(), champ.display_name, opponent.display_name
-			])
 
 
 # ---------------------------------------------------------------------------

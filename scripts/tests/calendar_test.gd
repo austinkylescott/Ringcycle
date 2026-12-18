@@ -21,7 +21,7 @@ const SCRAMBLE_DAYS := 10
 const SAVE_FILE := "user://calendar_test_save.json"
 # sha256 of the TRACE_SEED golden trace. A change here is a behavior change:
 # update it only when that change is intended.
-const GOLDEN_HASH := "2f7ce6cb512158a9bbe43e8f61c41e5708963af1ed8b529dbd023b01a1b81f9a"
+const GOLDEN_HASH := "825c370f062495883028ba3e818dd479c53a09dc27e73073b807852d19b1b1a0"
 const PLE_WEEK_OF_MONTH := 4
 
 var _pass_count: int = 0
@@ -77,6 +77,9 @@ func _ready() -> void:
 	_test_matchup_read()
 	_test_gymhub_matchup_read()
 	_test_multi_way_results()
+
+	print("\n[Test] --- Titles ---")
+	_test_titles_on_shows()
 
 	print("\n[Test] --- Tours: validation and cancellation ---")
 	_test_tour_validation()
@@ -581,6 +584,37 @@ func _test_multi_way_results() -> void:
 		if ShowManager.winner_index(ShowManager.roll_finals([110.0, 100.0, 100.0, 100.0], rng)) == 0:
 			strong += 1
 	_assert(float(strong) / rolls > 0.4, "10 points above three equals wins a Fatal 4-Way more than 1 in 4 (%.2f)" % (float(strong) / rolls))
+
+
+# ---------------------------------------------------------------------------
+# Titles
+# ---------------------------------------------------------------------------
+
+# Each show has a midcard title and a world title, and at the start an NPC
+# from its own cast, eligible by card position, holds each one. A champion
+# who dies leaves the title vacant, and the titles survive save/load.
+func _test_titles_on_shows() -> void:
+	GM.new_game(TRACE_SEED)
+	var promo := RM.promotion()
+	var bad: Array[String] = []
+	for show in promo.shows:
+		if show.titles.map(func(t: TitleResource): return t.kind) != ["midcard", "world"]:
+			bad.append("%s titles %s" % [show.id, str(show.titles)])
+		for t in show.titles:
+			var champ := RM.get_npc(t.champion_id)
+			if champ == null or not (champ.id in show.cast_ids) or not (champ.rank in Titles.KINDS[t.kind]["positions"]):
+				bad.append("%s held by %s" % [t.id, t.champion_id])
+	_assert(promo.titles().size() == 4 and bad.is_empty(),
+		"4 titles, a midcard and a world title per show, each held by an eligible NPC from its show's cast %s" % str(bad))
+	var names: Array = promo.titles().map(func(t: TitleResource): return t.display_name)
+	var saved: Array = promo.titles().map(func(t: TitleResource): return [t.id, t.champion_id])
+	GM.load_state(GM.save_state())
+	_assert(RM.promotion().titles().map(func(t: TitleResource): return [t.id, t.champion_id]) == saved,
+		"the titles and their champions survive save/load %s" % str(names))
+	var title: TitleResource = RM.promotion().shows[1].titles[1]
+	RM.get_npc(title.champion_id).lifespan_days = 1
+	RM.tick_day()
+	_assert(title.champion_id == "", "a champion who dies leaves %s vacant" % title.display_name)
 
 
 func _set_record(who: Resource, fame: int, wins: int, losses: int) -> void:
@@ -1244,7 +1278,7 @@ func _trace_line(died: bool) -> String:
 	return "%d|%s|%s|%d|%d|%d|%s|%s|%s|%s" % [
 		GM.absolute_day, ",".join(_fired_today), w.get_stage(), int(w.get_stat("days_lived")),
 		int(w.get_stat("lifespan_days")), int(w.get_stat("fame")), GM.get_player_rank(),
-		",".join(stats), "died" if died else "", RM.promotion().championships[0].champion_id,
+		",".join(stats), "died" if died else "", ",".join(RM.promotion().titles().map(func(t: TitleResource): return t.champion_id)),
 	]
 
 
