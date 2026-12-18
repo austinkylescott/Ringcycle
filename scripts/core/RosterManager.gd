@@ -444,11 +444,6 @@ func get_all_npcs() -> Array:
 	return _npcs.values()
 
 
-# Returns all NPCs at a given rank.
-func get_npcs_at_rank(rank: String) -> Array:
-	return _npcs.values().filter(func(n: NPCResource): return n.rank == rank)
-
-
 # Returns all NPCs in a given promotion.
 func get_npcs_in_promotion(promo_id: String) -> Array:
 	return _npcs.values().filter(func(n: NPCResource): return n.promotion_id == promo_id)
@@ -471,10 +466,7 @@ func get_anchors_for_rank(rank: String) -> Array:
 
 
 # The NPCs at a card position on show's home cast, or on every cast when
-# show is null (a PLE is promotion-wide).
+# show is null (a PLE is promotion-wide). rank "" is every card position.
 func get_cast(show: ShowResource, rank: String) -> Array:
-	if show == null:
-		return get_npcs_at_rank(rank)
-	return show.cast_ids.map(func(id: String): return _npcs[id]).filter(
-		func(n: NPCResource): return n.rank == rank
-	)
+	var cast: Array = _npcs.values() if show == null else show.cast_ids.map(func(id: String): return _npcs[id])
+	return cast.filter(func(n: NPCResource): return rank in ["", n.rank])

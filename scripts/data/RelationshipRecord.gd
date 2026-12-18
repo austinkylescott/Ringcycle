@@ -55,6 +55,10 @@ class_name RelationshipRecord
 
 const MAX_HISTORY_ENTRIES := 20
 
+# A title match feeds the rivalry like any match, this many times as much. It
+# never sets the type by rule: no title match forces a feud.
+const TITLE_MATCH_WEIGHT := 1.5
+
 # Whether this relationship has been seen/acknowledged by the player.
 # Used to flag new relationships for UI notification.
 @export var is_new: bool = true
@@ -112,7 +116,8 @@ static func create(
 # ---------------------------------------------------------------------------
 
 # Records a show event and adjusts intensity and type.
-# event_type: "match_win", "match_loss", "match_draw",
+# event_type: "match_win", "match_loss", "match_draw", "title_match_win",
+#             "title_match_loss",
 #             "promo_ally", "promo_confrontation", "interference_for",
 #             "interference_against", "tag_partner"
 # current_week: pass GM.week (or equivalent absolute week counter)
@@ -184,6 +189,8 @@ func _intensity_delta(event_type: String) -> float:
 		"match_win":              return 8.0
 		"match_loss":             return 6.0
 		"match_draw":             return 5.0
+		"title_match_win":        return 8.0 * TITLE_MATCH_WEIGHT
+		"title_match_loss":       return 6.0 * TITLE_MATCH_WEIGHT
 		"promo_ally":             return 4.0
 		"promo_confrontation":    return 10.0
 		"interference_for":       return 6.0
@@ -215,7 +222,7 @@ func _update_type(event_type: String) -> void:
 				TYPE_ACQUAINTANCE:
 					if intensity >= 20.0:
 						type = TYPE_ALLY
-		"match_win", "match_loss", "match_draw":
+		"match_win", "match_loss", "match_draw", "title_match_win", "title_match_loss":
 			# Competitive history builds rivalry
 			match type:
 				TYPE_STRANGER:

@@ -64,14 +64,17 @@ var day_steps: Array[StringName] = [
 	&"_week_boundary",
 ]
 
-# kind -> handler(entry). A kind with no handler (tv, ple,
-# season_start) only emits entry_fired.
+# kind -> handler(entry). A kind with no handler (season_start) only emits
+# entry_fired. An episode or PLE runs its NPC matches and title matches as it
+# fires; the player works it afterwards through SM.run_show.
 var _entry_handlers: Dictionary = {
 	"lifespan_end": _on_lifespan_end,
 	"growth_gate":  _on_growth_gate,
 	"prime_turn":   _on_prime_turn,
 	"hint":         _on_hint,
 	"tour":         _on_tour_day,
+	"tv":           func(e: ScheduledEntry): SM.book_episode(e),
+	"ple":          func(e: ScheduledEntry): SM.book_ple(e),
 }
 
 var _died_today: bool = false

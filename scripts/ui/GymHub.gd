@@ -123,9 +123,10 @@ func _refresh_contract_label() -> void:
 	]
 
 
-# The button works today's episode or PLE, and names it, the booked opponent,
-# their card position and the matchup read. It is off with no show today, and
-# while a tour holds the day.
+# The button works today's episode or PLE, and names it, the first match
+# booked for the player (its title or No. 1 Contender's match, if any), each
+# opponent's card position and the matchup read against the strongest. It is
+# off with no show today, and while a tour holds the day.
 func _refresh_show_button() -> void:
 	var wrestler: Wrestler = GM.current_wrestler_node
 	var show: ScheduledEntry = _sm().todays_show() if wrestler != null else null
@@ -134,10 +135,14 @@ func _refresh_show_button() -> void:
 		show_button.text = "No show today" if show == null else "Work %s" % show.payload["show_name"]
 		return
 
-	var opponent: NPCResource = _sm().todays_opponent()
-	show_button.text = "Work %s: vs %s (%s), %s" % [
-		show.payload["show_name"], opponent.display_name, CardPosition.display_name(opponent.rank),
-		ShowManager.matchup_read(ShowManager.player_combat_score(wrestler), opponent.get_combat_score()),
+	var m: Dictionary = _sm().todays_matches()[0]
+	var opponents: Array = m["opponents"]
+	var label: String = "" if m["title"] == null else "%s, " % Titles.match_label(m["title"], m["kind"], opponents.size() + 1)
+	var strongest: float = opponents.map(func(n: NPCResource): return n.get_combat_score()).max()
+	show_button.text = "Work %s: %svs %s, %s" % [
+		show.payload["show_name"], label,
+		", ".join(opponents.map(func(n: NPCResource): return "%s (%s)" % [n.display_name, CardPosition.display_name(n.rank)])),
+		ShowManager.matchup_read(ShowManager.player_combat_score(wrestler), strongest),
 	]
 	if int(wrestler.get_stat("fatigue")) >= 70:
 		show_button.text += " (Fatigued!)"

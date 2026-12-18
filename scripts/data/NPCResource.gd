@@ -85,6 +85,8 @@ class_name NPCResource
 # The record since the last push, which the push rule reads.
 @export var wins_since_push: int = 0
 @export var losses_since_push: int = 0
+# Wins since the last PLE, which qualify for a No. 1 Contender's match.
+@export var wins_since_ple: int = 0
 @export var championships_held: Array[String] = []
 @export var events_triggered: Array[String]   = []
 
@@ -250,6 +252,7 @@ func record_result(won: bool) -> void:
 	if won:
 		wins += 1
 		wins_since_push += 1
+		wins_since_ple += 1
 	else:
 		losses += 1
 		losses_since_push += 1

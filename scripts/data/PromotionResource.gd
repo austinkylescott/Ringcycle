@@ -129,17 +129,29 @@ func titles() -> Array[TitleResource]:
 	return out
 
 
-# True when wrestler_id holds a title of kind on any show.
-func holds(wrestler_id: String, kind: String) -> bool:
-	return titles().any(func(t: TitleResource): return t.kind == kind and t.champion_id == wrestler_id)
+# True when wrestler_id holds a title of kind on any show, or of any kind
+# when kind is "".
+func holds(wrestler_id: String, kind: String = "") -> bool:
+	return titles().any(func(t: TitleResource): return t.champion_id == wrestler_id and kind in ["", t.kind])
 
 
-# A wrestler who dies or retires leaves every title they hold vacant.
+# A wrestler who dies or retires leaves every title they hold vacant, and
+# drops out of every title picture. A booked No. 1 Contender's match left
+# with one entrant makes them the No. 1 Contender.
 func vacate(wrestler_id: String) -> void:
 	for t in titles():
 		if t.champion_id == wrestler_id:
 			t.champion_id = ""
 			t.reign_days = 0
+		if t.contender_id == wrestler_id:
+			t.contender_id = ""
+		var ids: Array = t.booked.get("ids", [])
+		if wrestler_id in ids:
+			ids.erase(wrestler_id)
+			if ids.size() < 2:
+				if t.booked["kind"] == "contender":
+					t.contender_id = ids[0]
+				t.booked = {}
 
 
 # Call once per day.
