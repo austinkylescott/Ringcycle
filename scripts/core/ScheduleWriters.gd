@@ -45,9 +45,10 @@ const SURPRISE_HEADLINES := {
 
 
 # Writes one season of PUBLIC TV and PLE entries for the promotion.
-# TV runs on show_day each week, and also on day 7 for a two-show promotion.
-# The PLE runs on day 7 of ple_week and takes that day's TV slot. Its payload
-# carries its tier and, in a tournament month, the tournament format.
+# Each show airs one TV episode a week on its weekday, carrying the show's id.
+# The PLE runs on day 7 of ple_week and takes the slot of any show that airs
+# that day. Its payload carries its tier and, in a tournament month, the
+# tournament format.
 static func write_season(schedule: Scheduler, promo: PromotionResource, season_year: int, rng: RandomNumberGenerator) -> void:
 	var start := GameClock.day_for(season_year, 1, 1, 1)
 	var marker := ScheduledEntry.create(
@@ -59,9 +60,12 @@ static func write_season(schedule: Scheduler, promo: PromotionResource, season_y
 	var weeks := GameClock.WEEKS_PER_MONTH * GameClock.MONTHS_PER_YEAR
 	for w in weeks:
 		var week_start := start + w * GameClock.DAYS_PER_WEEK
-		var slots := _show_slots(promo, GameClock.week_of_month(week_start))
-		for dow in slots:
-			schedule.add(_show_entry(promo, week_start + dow - 1, slots[dow]))
+		var ple_week := GameClock.week_of_month(week_start) == promo.ple_week
+		for show in promo.shows:
+			if not (ple_week and show.weekday == GameClock.DAYS_PER_WEEK):
+				schedule.add(_episode_entry(promo, show, week_start + show.weekday - 1))
+		if ple_week:
+			schedule.add(_ple_entry(promo, week_start + GameClock.DAYS_PER_WEEK - 1))
 	for t in TOURNAMENTS:
 		if t["format"] == "multi_day":
 			_write_tournament_rounds(schedule, promo, season_year, t)
@@ -106,22 +110,14 @@ static func roll_surprise(schedule: Scheduler, day: int, rng: RandomNumberGenera
 	))
 
 
-# day-of-week -> "tv" | "ple" for one week of a promotion's schedule.
-static func _show_slots(promo: PromotionResource, week_of_month: int) -> Dictionary:
-	var slots := {promo.show_day: "tv"}
-	if promo.weekly_show_count >= 2:
-		slots[GameClock.DAYS_PER_WEEK] = "tv"
-	if week_of_month == promo.ple_week:
-		slots[GameClock.DAYS_PER_WEEK] = "ple"
-	return slots
+static func _episode_entry(promo: PromotionResource, show: ShowResource, day: int) -> ScheduledEntry:
+	return ScheduledEntry.create(
+		day, ScheduledEntry.Layer.TV, ScheduledEntry.Visibility.PUBLIC,
+		"tv", promo.id, {"show_id": show.id, "show_name": show.display_name}
+	)
 
 
-static func _show_entry(promo: PromotionResource, day: int, kind: String) -> ScheduledEntry:
-	if kind == "tv":
-		return ScheduledEntry.create(
-			day, ScheduledEntry.Layer.TV, ScheduledEntry.Visibility.PUBLIC,
-			kind, promo.id, {"show_name": promo.display_name}
-		)
+static func _ple_entry(promo: PromotionResource, day: int) -> ScheduledEntry:
 	var month := GameClock.month(day)
 	var payload := {
 		"show_name": promo.ple_name if promo.ple_name != "" else "%s PLE" % promo.display_name,
@@ -131,7 +127,7 @@ static func _show_entry(promo: PromotionResource, day: int, kind: String) -> Sch
 	if not t.is_empty():
 		payload["tournament"] = t["format"]
 		payload["tournament_name"] = TOURNAMENT_NAME % promo.display_name
-	return ScheduledEntry.create(day, ScheduledEntry.Layer.PLE, ScheduledEntry.Visibility.PUBLIC, kind, promo.id, payload)
+	return ScheduledEntry.create(day, ScheduledEntry.Layer.PLE, ScheduledEntry.Visibility.PUBLIC, "ple", promo.id, payload)
 
 
 # One PUBLIC TENTPOLE entry per round, on consecutive days ending on the PLE.

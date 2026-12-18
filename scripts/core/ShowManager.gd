@@ -3,7 +3,7 @@ class_name ShowManager
 
 # ---------------------------------------------------------------------------
 # ShowManager — autoload alias "SM"
-# Books and resolves one show per call to run_show().
+# Books and resolves today's episode or PLE, one per call to run_show().
 # ---------------------------------------------------------------------------
 
 signal show_completed(result: ShowResult)
@@ -37,14 +37,20 @@ func run_show() -> ShowResult:
 		push_warning("ShowManager.run_show: no active wrestler")
 		return null
 
+	var show: ScheduledEntry = todays_show()
+	if show == null:
+		push_warning("ShowManager.run_show: no episode or PLE today")
+		return null
+
 	var rank: String             = GM.get_player_rank()
 	var promo: PromotionResource = RM.promotion()
-	var show: ScheduledEntry     = todays_show()
-	var is_ple: bool             = show != null and show.layer == ScheduledEntry.Layer.PLE
+	var is_ple: bool             = show.layer == ScheduledEntry.Layer.PLE
+	# The show whose episode this is; null on a PLE, which is promotion-wide.
+	var home: ShowResource       = promo.get_show(show.payload.get("show_id", ""))
 	var result: ShowResult       = ShowResult.new()
 
 	result.promotion_name = promo.display_name
-	result.show_name      = show.payload["show_name"] if show != null else promo.display_name
+	result.show_name      = show.payload["show_name"]
 	result.is_ple         = is_ple
 	result.week           = GM.week
 	result.month          = GM.month
@@ -52,11 +58,11 @@ func run_show() -> ShowResult:
 
 	result.add_segment(_build_show_opener(result, promo))
 	result.add_segment(_resolve_player_promo(wrestler, rank, promo))
-	result.add_segment(_resolve_player_match(wrestler, rank, promo, is_ple))
+	result.add_segment(_resolve_player_match(wrestler, rank, promo, home, is_ple))
 
 	var bg_count: int = 2 if is_ple else 1
 	for _i in range(bg_count):
-		var bg_seg: ShowSegment = _resolve_background_segment(rank, promo)
+		var bg_seg: ShowSegment = _resolve_background_segment(rank, home)
 		if bg_seg != null:
 			result.add_segment(bg_seg)
 
@@ -194,6 +200,7 @@ func _resolve_player_match(
 	wrestler: Wrestler,
 	rank: String,
 	promo: PromotionResource,
+	home: ShowResource,
 	is_ple: bool
 ) -> ShowSegment:
 	var seg: ShowSegment  = ShowSegment.new()
@@ -202,7 +209,7 @@ func _resolve_player_match(
 	seg.participant_a     = wrestler.get_display_name()
 
 	var rm: RosterManager       = get_node("/root/RM")
-	var opponent: NPCResource   = _pick_opponent(rank, wrestler)
+	var opponent: NPCResource   = _pick_opponent(rank, home)
 	seg.participant_b           = opponent.display_name
 
 	var is_title_match: bool = is_ple and int(wrestler.get_stat("fame")) >= 50
@@ -324,9 +331,9 @@ func _resolve_title_match(
 # Background NPC segment
 # ---------------------------------------------------------------------------
 
-func _resolve_background_segment(rank: String, _promo: PromotionResource) -> ShowSegment:
+func _resolve_background_segment(rank: String, home: ShowResource) -> ShowSegment:
 	var rm: RosterManager       = get_node("/root/RM")
-	var npcs_at_rank: Array     = rm.get_npcs_at_rank(rank)
+	var npcs_at_rank: Array     = rm.get_cast(home, rank)
 	if npcs_at_rank.size() < 2:
 		return null
 
@@ -370,19 +377,27 @@ func _resolve_background_segment(rank: String, _promo: PromotionResource) -> Sho
 # Opponent selection
 # ---------------------------------------------------------------------------
 
-func _pick_opponent(rank: String, _wrestler: Wrestler) -> NPCResource:
-	var rivals: Array  = GM.get_player_relationships_of_type(RelationshipRecord.TYPE_RIVAL)
-	var enemies: Array = GM.get_player_relationships_of_type(RelationshipRecord.TYPE_ENEMY)
-	var hot_rels: Array = rivals + enemies
-
+# A rival or enemy at the player's card position comes first, from either
+# show. Otherwise the opponent is drawn from home's cast at the player's card
+# position (every cast on a PLE), and rivals and enemies at other positions
+# join that draw.
+func _pick_opponent(rank: String, home: ShowResource) -> NPCResource:
+	var hot_rels: Array = GM.get_player_relationships_of_type(RelationshipRecord.TYPE_RIVAL) \
+		+ GM.get_player_relationships_of_type(RelationshipRecord.TYPE_ENEMY)
 	var rm: RosterManager = get_node("/root/RM")
+	var elsewhere: Array = []
 	for rel in hot_rels:
-		var r: RelationshipRecord = rel as RelationshipRecord
-		var npc: NPCResource      = rm.get_npc(r.other_id)
-		if npc != null and npc.rank == rank:
+		var npc: NPCResource = rm.get_npc(rel.other_id)
+		if npc == null:
+			continue
+		if npc.rank == rank:
 			return npc
-
-	return rm.get_random_opponent(rank, "")
+		elsewhere.append(npc)
+	var pool: Array = rm.get_cast(home, rank)
+	if pool.is_empty():
+		pool.append(rm.generate_transient_opponent(rank, home))
+	pool.append_array(elsewhere)
+	return pool[GM.rng.randi() % pool.size()]
 
 
 # ---------------------------------------------------------------------------

@@ -7,7 +7,8 @@ class_name RosterManager
 # Owns all NPCs and the one Promotion in the game world. Responsible for:
 #   - Generating the initial world roster at game start
 #   - Aging all NPCs on the day tick (called by GameManager.advance_day)
-#   - Replacing dead anchors with fresh generated NPCs
+#   - Dealing NPCs to the home casts of its shows
+#   - Replacing dead anchors with fresh generated NPCs on the same home show
 #   - Pushing career NPCs up the card by the same rule as the player
 #   - Providing query API for ShowManager and UI systems
 #
@@ -32,6 +33,13 @@ const CAREER_PER_RANK := 4
 # How many transient NPC slots exist per card position.
 # Filled on demand by ShowManager when a program needs a new face.
 const TRANSIENT_SLOTS_PER_RANK := 2
+
+# The promotion's weekly shows, in the order NPCs are dealt to them. The
+# count is data: a third show is one more row.
+const SHOWS := [
+	{"id": "clash",    "name": "Tuesday Clash",   "weekday": 2},
+	{"id": "uprising", "name": "Friday Uprising", "weekday": 5},
+]
 
 # Stat floor and ceiling per rank tier.
 # NPCs are generated with stats in this range.
@@ -118,21 +126,23 @@ func load_state(d: Dictionary) -> void:
 
 func _generate_world() -> void:
 	_promotion = _generate_promotion()
+	var shows := _promotion.shows
 
-	# Anchors and career NPCs at each card position
+	# Anchors and career NPCs at each card position, each kind dealt in turn
+	# across the shows so every show has the same cast at every position.
 	for rank in CardPosition.ORDER:
 		_anchors[rank] = []
 
 		# Anchors
-		for _i in range(ANCHORS_PER_RANK):
+		for i in range(ANCHORS_PER_RANK):
 			var npc: NPCResource = _generate_npc(rank, "anchor")
-			_register_npc(npc)
+			_register_npc(npc, shows[i % shows.size()])
 			_anchors[rank].append(npc.id)
 
 		# Career NPCs
-		for _i in range(CAREER_PER_RANK):
+		for i in range(CAREER_PER_RANK):
 			var npc: NPCResource = _generate_npc(rank, "career")
-			_register_npc(npc)
+			_register_npc(npc, shows[i % shows.size()])
 
 
 # ---------------------------------------------------------------------------
@@ -178,23 +188,24 @@ func tick_week() -> void:
 
 func _handle_npc_death(npc_id: String) -> void:
 	var npc: NPCResource = _npcs[npc_id]
+	var home := _promotion.home_show(npc_id)
 
 	_promotion.release_npc(npc_id)
 
 	emit_signal("npc_died", npc)
 
-	# If this was an anchor, replace it immediately
+	# If this was an anchor, replace it immediately, on the same home show
 	if npc.category == "anchor":
-		_replace_anchor(npc)
+		_replace_anchor(npc, home)
 
 	# Remove from registry last
 	_npcs.erase(npc_id)
 
 
-func _replace_anchor(dead_npc: NPCResource) -> void:
+func _replace_anchor(dead_npc: NPCResource, home: ShowResource) -> void:
 	var rank := dead_npc.rank
 	var new_npc := _generate_npc(rank, "anchor")
-	_register_npc(new_npc)
+	_register_npc(new_npc, home)
 
 	# Update anchor slot
 	var slot_idx: int = _anchors[rank].find(dead_npc.id)
@@ -296,9 +307,9 @@ func _generate_npc(rank: String, category: String) -> NPCResource:
 	return npc
 
 
-func _register_npc(npc: NPCResource) -> void:
+func _register_npc(npc: NPCResource, home: ShowResource) -> void:
 	_npcs[npc.id] = npc
-	if _promotion.sign_npc(npc.id):
+	if _promotion.sign_npc(npc.id, home):
 		npc.promotion_id = _promotion.id
 
 
@@ -307,9 +318,10 @@ func _register_npc(npc: NPCResource) -> void:
 # Called by ShowManager when a program needs a fresh opponent.
 # ---------------------------------------------------------------------------
 
-func generate_transient_opponent(rank: String) -> NPCResource:
+# A transient joins home's cast; on a PLE (home null), the first show's.
+func generate_transient_opponent(rank: String, home: ShowResource) -> NPCResource:
 	var npc: NPCResource = _generate_npc(rank, "transient")
-	_register_npc(npc)
+	_register_npc(npc, home if home != null else _promotion.shows[0])
 	return npc
 
 
@@ -321,9 +333,13 @@ func _generate_promotion() -> PromotionResource:
 	var promo          := PromotionResource.new()
 	promo.id            = "promo_001"
 	promo.roster_cap    = CardPosition.ORDER.size() * (ANCHORS_PER_RANK + CAREER_PER_RANK + TRANSIENT_SLOTS_PER_RANK)
-	promo.weekly_show_count = 1
 	promo.ple_week      = 4
-	promo.show_day      = 6
+	for s in SHOWS:
+		var show := ShowResource.new()
+		show.id           = s["id"]
+		show.display_name = s["name"]
+		show.weekday      = s["weekday"]
+		promo.shows.append(show)
 
 	# Generate name and show names
 	var names := _promotion_names()
@@ -449,13 +465,11 @@ func get_anchors_for_rank(rank: String) -> Array:
 	return result
 
 
-# Returns a random NPC from a given rank, excluding a specific id.
-# Used by ShowManager to pick opponents.
-func get_random_opponent(rank: String, exclude_id: String = "") -> NPCResource:
-	var pool := get_npcs_at_rank(rank).filter(
-		func(n: NPCResource): return n.id != exclude_id
+# The NPCs at a card position on show's home cast, or on every cast when
+# show is null (a PLE is promotion-wide).
+func get_cast(show: ShowResource, rank: String) -> Array:
+	if show == null:
+		return get_npcs_at_rank(rank)
+	return show.cast_ids.map(func(id: String): return _npcs[id]).filter(
+		func(n: NPCResource): return n.rank == rank
 	)
-	if pool.is_empty():
-		# Fall back to generating a transient if nobody is available
-		return generate_transient_opponent(rank)
-	return pool[GM.rng.randi() % pool.size()]

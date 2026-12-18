@@ -71,7 +71,7 @@ var _year_rows: Array[Dictionary] = []
 var _plan := {}                    # absolute_day -> planned choice (weekly policy)
 var _exp_years_written := 0
 var _exp_entries_on := true
-var _week_shows := {}              # promo_id -> Array["kind@dow"] for the running week
+var _week_shows := {}              # promo_id -> Array["show_id@dow" | "ple@dow"] for the running week
 var _year := {}                    # counters for the running game year
 # Per-advance observations for experiment 3.
 var _advance_evolved: Wrestler = null
@@ -281,18 +281,32 @@ func _close_week(last_day: int) -> void:
 	var week_start := last_day - GameClock.DAYS_PER_WEEK + 1
 	if week_start >= 0:
 		var promo := RM.promotion()
-		var expected: Array = ["tv@%d" % promo.show_day]
-		if GameClock.week_of_month(last_day) == 4:
-			expected.append("ple@7")
-		elif promo.weekly_show_count >= 2:
-			expected.append("tv@7")
+		var expected := _expected_week(promo, GameClock.week_of_month(last_day) == promo.ple_week)
 		var got: Array = _week_shows.get(promo.id, [])
-		expected.sort()
 		got.sort()
 		if got != expected:
 			_year["placement_violations"] += 1
 		_year["promo_weeks_checked"] += 1
 	_week_shows.clear()
+
+
+# What a week of the promotion's calendar should hold, as _slot() names:
+# each show's episode on its weekday, and in a PLE week the PLE on day 7 in
+# place of any episode that day.
+static func _expected_week(promo: PromotionResource, ple_week: bool) -> Array:
+	var out: Array = []
+	for show in promo.shows:
+		if not (ple_week and show.weekday == GameClock.DAYS_PER_WEEK):
+			out.append("%s@%d" % [show.id, show.weekday])
+	if ple_week:
+		out.append("ple@%d" % GameClock.DAYS_PER_WEEK)
+	out.sort()
+	return out
+
+
+# A fired TV or PLE entry as "show_id@dow", or "ple@dow".
+static func _slot(e: ScheduledEntry) -> String:
+	return "%s@%d" % [e.payload.get("show_id", e.kind), GameClock.day_of_week(e.absolute_day)]
 
 
 func _close_year(now: int) -> void:
@@ -373,7 +387,7 @@ func _on_entry_fired(e: ScheduledEntry) -> void:
 	var today := GM.absolute_day
 	match e.layer:
 		ScheduledEntry.Layer.TV, ScheduledEntry.Layer.PLE:
-			_week_shows.get_or_add(e.owner_id, []).append("%s@%d" % [e.kind, GameClock.day_of_week(e.absolute_day)])
+			_week_shows.get_or_add(e.owner_id, []).append(_slot(e))
 			_year["ple" if e.kind == "ple" else "tv"] += 1
 		ScheduledEntry.Layer.SURPRISE:
 			_cur["surprises"] += 1
@@ -810,7 +824,7 @@ func _section_done_means(daily: Array, years: Array) -> void:
 		checked += int(y["promo_weeks_checked"])
 	var late_hints := daily.filter(func(r): return int(r["game_hint_lead"]) < int(ScheduleWriters.HINT_STAGES[0]["lead"])).size()
 	_table(["Check over the daily run", "violations", "checked"], [
-		["Show placement: PLE only on week 4 day 7, TV on every scheduled day (promotion-weeks)", placement, checked],
+		["Show placement: each show's episode on its weekday, PLE only on week 4 day 7 (promotion-weeks)", placement, checked],
 		["Game years simulated (full years)", 0, full_years.size()],
 		["HIDDEN or unreached HINTED entries in player_view at each death", _sum(_vals(daily, "leaks")), daily.size()],
 		["Deaths without a hint >= %d days before" % int(ScheduleWriters.HINT_STAGES[0]["lead"]), late_hints, daily.size()],
