@@ -1,6 +1,6 @@
 # One promotion: design
 
-Status: decided by the operator on 2026-12-18. Build-order steps 1 and 2 are built; the rest is not. The decision and why it was made are in `docs/adr/0001-one-promotion-two-shows.md` and `docs/adr/0002-card-position-never-sets-match-odds.md`. The words are defined in `GLOSSARY.md`. This document is the build plan.
+Status: decided by the operator on 2026-12-18. Build-order steps 1 to 4 are built; the rest is not. The decision and why it was made are in `docs/adr/0001-one-promotion-two-shows.md` and `docs/adr/0002-card-position-never-sets-match-odds.md`. The words are defined in `GLOSSARY.md`. This document is the build plan.
 
 ## Before the build
 
@@ -51,8 +51,8 @@ When a wrestler qualifies for both shows' titles, they challenge on the show the
 
 1. Collapse to one promotion with card position, move prestige to card position, and migrate the 9 `get_promotion_for_rank` call sites. Contract from day one. Built.
 2. Push rule for the player and NPCs, replacing the contract offer and the NPC roster transfer. Built.
-3. Two shows with home casts. Opponent selection by show and card position.
-4. Remove `RANK_ADVANTAGE_PER_TIER`. Add the matchup read.
+3. Two shows with home casts. Opponent selection by show and card position. Built.
+4. Remove `RANK_ADVANTAGE_PER_TIER`. Add the matchup read. Built: thresholds and win rates in `docs/experiments/matchup-odds.md`.
 5. Titles per show, No. 1 Contender's matches with a multi-way resolver, title shots and defenses.
 6. Rerun the calendar experiments. Measure:
    - appearances and fame against today's numbers;
