@@ -236,12 +236,8 @@ func _resolve_player_match(
 	wrestler.add_to_stat("fame", fame_delta)
 	seg.fame_delta = fame_delta
 
-	if player_won:
-		opponent.losses += 1
-		wrestler.trigger_event("show_win")
-	else:
-		opponent.wins += 1
-		wrestler.trigger_event("show_loss")
+	wrestler.record_match(player_won)
+	opponent.record_result(not player_won)
 
 	if is_title_match:
 		_resolve_title_match(wrestler, opponent, promo, player_won, seg)
@@ -353,14 +349,9 @@ func _resolve_background_segment(rank: String, _promo: PromotionResource) -> Sho
 	seg.outcome_tier = tier
 	seg.player_won   = false
 
-	if a_won:
-		npc_a.wins   += 1
-		npc_b.losses += 1
-		npc_a.add_to_stat("fame", 1.0)
-	else:
-		npc_b.wins   += 1
-		npc_a.losses += 1
-		npc_b.add_to_stat("fame", 1.0)
+	npc_a.record_result(a_won)
+	npc_b.record_result(not a_won)
+	(npc_a if a_won else npc_b).add_to_stat("fame", 1.0)
 
 	_record_npc_interaction(npc_a, npc_b.id, "match_win" if a_won else "match_loss")
 	_record_npc_interaction(npc_b, npc_a.id, "match_loss" if a_won else "match_win")

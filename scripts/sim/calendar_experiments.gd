@@ -76,6 +76,7 @@ var _year := {}                    # counters for the running game year
 # Per-advance observations for experiment 3.
 var _advance_evolved: Wrestler = null
 var _advance_week_started: Wrestler = null
+var _advance_push := false
 
 # --- surprise mode state ---
 var _fired_today: Array[String] = []
@@ -126,6 +127,7 @@ func _run_lives() -> void:
 	GM.wrestler_died.connect(_on_wrestler_died)
 	GM.evolution_triggered.connect(func(w: Wrestler, _s: String): _advance_evolved = w)
 	GM.week_started.connect(func(w: Wrestler): _advance_week_started = w)
+	GM.player_pushed.connect(func(_from, _to): _advance_push = true)
 	GM.retire_available.connect(func(): _cur["prime_age"] = _age_now())
 
 	for g in games:
@@ -155,6 +157,7 @@ func _play_day() -> void:
 
 	_advance_evolved = null
 	_advance_week_started = null
+	_advance_push = false
 	var died := GM.advance_day()
 
 	var now := GM.absolute_day
@@ -345,6 +348,7 @@ func _on_wrestler_died(w: Wrestler) -> void:
 	c["final_stage"] = w.res.stage
 	c["evolved_on_death_advance"] = 1 if _advance_evolved == w else 0
 	c["week_started_to_dying"] = 1 if _advance_week_started == w else 0
+	c["push_on_death_advance"] = 1 if _advance_push else 0
 	c["death_dow"] = GameClock.day_of_week(death)
 	c["show_on_death_day"] = 1 if c["last_show_day"] == death else 0
 	c["leaks"] = _view_leaks(death)
@@ -885,6 +889,7 @@ func _section_orders(dir: String) -> void:
 	per.call("Evolutions in the advance that killed the monster", func(rs): return float(rs.filter(func(r): return r["evolved_on_death_advance"] == "1").size()))
 	per.call("Deaths on week day 1", func(rs): return float(rs.filter(func(r): return r["death_dow"] == "1").size()))
 	per.call("  of those, week_started sent to the dying monster", func(rs): return float(rs.filter(func(r): return r["week_started_to_dying"] == "1").size()))
+	per.call("Pushes in the advance that killed the monster", func(rs): return float(rs.filter(func(r): return r.get("push_on_death_advance", "0") == "1").size()))
 	per.call("Reached a Legend stage, %", func(rs): return _share(rs, func(r): return r["final_stage"].begins_with("Legend")))
 	per.call("TV worked per life, mean", func(rs): return _mean(_vals(rs, "tv")))
 	per.call("PLE worked per life, mean", func(rs): return _mean(_vals(rs, "ple")))

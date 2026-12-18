@@ -21,7 +21,7 @@ const SCRAMBLE_DAYS := 10
 const SAVE_FILE := "user://calendar_test_save.json"
 # sha256 of the TRACE_SEED golden trace. A change here is a behavior change:
 # update it only when that change is intended.
-const GOLDEN_HASH := "1dbe612fbd877a45dff6285965176b34f588d358805c39cd0b8f6b5bad4e93f3"
+const GOLDEN_HASH := "5e50d88580e2235588a095470f7dad3e8a7367b22668831be9b68dd2dbf6c06d"
 const PLE_WEEK_OF_MONTH := 4
 
 var _pass_count: int = 0
@@ -57,9 +57,14 @@ func _ready() -> void:
 	print("\n[Test] --- Golden seed and save/load ---")
 	_test_golden()
 
-	print("\n[Test] --- One promotion, contract from day one ---")
+	print("\n[Test] --- One promotion, contract from day one, the push ---")
 	_test_one_promotion()
 	_test_contract_from_day_one()
+	_test_matches_count_toward_push()
+	_test_player_push()
+	_test_after_a_push()
+	_test_npc_push()
+	_test_gymhub_push()
 
 	print("\n[Test] --- Tours: validation and cancellation ---")
 	_test_tour_validation()
@@ -239,6 +244,127 @@ func _test_contract_from_day_one() -> void:
 	var show := SM.todays_show()
 	_assert(GM.current_wrestler_node.res.fame == 0 and show != null and show.owner_id == promo.id,
 		"with 0 fame, the player's show on day %d is the promotion's episode" % episode_day)
+
+
+# ---------------------------------------------------------------------------
+# The push
+# ---------------------------------------------------------------------------
+
+# One episode: the player's match and the background match each count once
+# toward the record since the last push of everyone in them.
+func _test_matches_count_toward_push() -> void:
+	GM.new_game(TRACE_SEED)
+	while SM.todays_show() == null:
+		GM.advance_day()
+	var res := GM.current_wrestler_node.res
+	var npc_results := func() -> int:
+		return RM.get_all_npcs().reduce(func(sum: int, n: NPCResource): return sum + n.wins_since_push + n.losses_since_push, 0)
+	var npc_before: int = npc_results.call()
+	SM.run_show()
+	_assert(res.wins_since_push + res.losses_since_push == 1 and npc_results.call() - npc_before == 3,
+		"an episode adds 1 result to the player's record since the push and 3 to NPCs' (%d-%d, NPCs +%d)" % [
+			res.wins_since_push, res.losses_since_push, npc_results.call() - npc_before])
+
+
+# The week boundary pushes the player one position when they have the next
+# position's fame, 5 wins and a winning record since the last push.
+func _test_player_push() -> void:
+	var pushes: Array = []
+	var on_push := func(from: String, to: String): pushes.append([from, to])
+	GM.player_pushed.connect(on_push)
+	for c in [
+		[20, 5, 0, "D", "20 fame and 5-0 since the last push: pushed from Opener to Undercard"],
+		[19, 5, 0, "E", "19 fame, one short of Undercard's 20: no push"],
+		[20, 4, 0, "E", "4-0: not enough wins, no push"],
+		[20, 5, 5, "E", "5-5: not a winning record, no push"],
+		[60, 6, 7, "E", "6-7: a losing record, no push even with fame to spare"],
+	]:
+		GM.new_game(TRACE_SEED)
+		pushes.clear()
+		_set_record(GM.current_wrestler_node.res, c[0], c[1], c[2])
+		_advance_to_week_start()
+		var want: Array = [["E", c[3]]] if c[3] != "E" else []
+		_assert(GM.get_player_rank() == c[3] and pushes == want, "%s (at %s, signals %s)" % [c[4], GM.get_player_rank(), str(pushes)])
+	GM.player_pushed.disconnect(on_push)
+
+
+# A push moves one position and starts a fresh record. Falling fame never
+# drops the player, and the position and record survive save/load.
+func _test_after_a_push() -> void:
+	GM.new_game(TRACE_SEED)
+	var res := GM.current_wrestler_node.res
+	_set_record(res, 60, 5, 0)
+	_advance_to_week_start()
+	_assert(GM.get_player_rank() == "D" and res.wins_since_push == 0 and res.losses_since_push == 0,
+		"with fame for Upper midcard, a push still moves one position, to Undercard, and clears the record")
+	_advance_to_week_start()
+	_assert(GM.get_player_rank() == "D", "the next week, with no wins since the push, there is no second push")
+	_set_record(res, 60, 5, 0)
+	_advance_to_week_start()
+	_assert(GM.get_player_rank() == "C", "5 more wins push the player again, to Midcard")
+	_set_record(res, 0, 0, 9)
+	_advance_to_week_start()
+	_assert(GM.get_player_rank() == "C", "0 fame and 0-9 since the push: no drop down the card")
+	_set_record(res, 30, 3, 1)
+	var loaded := GM.load_state(GM.save_state())
+	res = GM.current_wrestler_node.res
+	_assert(loaded and [res.card_position, res.wins_since_push, res.losses_since_push] == ["C", 3, 1],
+		"card position and the record since the push survive save/load")
+
+
+# Career NPCs are pushed by the player's rule at the week boundary, and stay
+# on the same roster.
+func _test_npc_push() -> void:
+	GM.new_game(TRACE_SEED)
+	var promo := RM.promotion()
+	var openers: Array = RM.get_all_npcs().filter(func(n: NPCResource): return n.rank == "E")
+	var careers: Array = openers.filter(func(n: NPCResource): return n.category == "career")
+	var anchor: NPCResource = openers.filter(func(n: NPCResource): return n.category == "anchor")[0]
+	var cases := [[20, 5, 0], [20, 4, 0], [20, 5, 5], [19, 5, 0]]
+	for i in cases.size():
+		_set_record(careers[i], cases[i][0], cases[i][1], cases[i][2])
+	_set_record(anchor, 20, 5, 0)
+	_advance_to_week_start()
+	var got: Array = careers.slice(0, cases.size()).map(func(n: NPCResource): return n.rank)
+	_assert(got == ["D", "E", "E", "E"],
+		"career Openers at 20/5-0, 20/4-0 (not enough wins), 20/5-5 (no winning record), 19/5-0: only the first is pushed %s" % str(got))
+	var pushed: NPCResource = careers[0]
+	_assert(pushed.promotion_id == promo.id and promo.has_npc(pushed.id) and pushed.wins_since_push == 0,
+		"the pushed NPC stays on the promotion's roster and starts a fresh record")
+	_assert(anchor.rank == "E", "an anchor holds its card position")
+
+
+# GymHub announces a push by card position names, and its contract bar
+# follows the player's card position.
+func _test_gymhub_push() -> void:
+	GM.new_game(TRACE_SEED)
+	var hub: Control = load("res://scenes/GymHub.tscn").instantiate()
+	add_child(hub)
+	var contract: Label = hub.get_node("ContractBar/ContractLabel")
+	var before := contract.text
+	_set_record(GM.current_wrestler_node.res, 20, 5, 0)
+	_advance_to_week_start()
+	var dialog: AcceptDialog = hub.get_child(hub.get_child_count() - 1)
+	var text := dialog.dialog_text
+	dialog.free()
+	_assert(text.contains("from Opener to Undercard"),
+		"GymHub announces the push: %s" % text)
+	_assert(before.ends_with("| Opener") and contract.text.ends_with("| Undercard"),
+		"the contract bar names the card position (%s -> %s)" % [before, contract.text])
+	remove_child(hub)
+	hub.free()
+
+
+func _set_record(who: Resource, fame: int, wins: int, losses: int) -> void:
+	who.fame = fame
+	who.wins_since_push = wins
+	who.losses_since_push = losses
+
+
+func _advance_to_week_start() -> void:
+	GM.advance_day()
+	while GM.day != 1:
+		GM.advance_day()
 
 
 # ---------------------------------------------------------------------------
@@ -889,9 +1015,9 @@ func _trace_line(died: bool) -> String:
 	var stats: Array[String] = []
 	for key in StatDefs.CORE:
 		stats.append(str(int(w.get_stat(key))))
-	return "%d|%s|%s|%d|%d|%d|%s|%s|%s" % [
+	return "%d|%s|%s|%d|%d|%d|%s|%s|%s|%s" % [
 		GM.absolute_day, ",".join(_fired_today), w.get_stage(), int(w.get_stat("days_lived")),
-		int(w.get_stat("lifespan_days")), int(w.get_stat("fame")),
+		int(w.get_stat("lifespan_days")), int(w.get_stat("fame")), GM.get_player_rank(),
 		",".join(stats), "died" if died else "", RM.promotion().championships[0].champion_id,
 	]
 

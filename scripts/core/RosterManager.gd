@@ -8,7 +8,7 @@ class_name RosterManager
 #   - Generating the initial world roster at game start
 #   - Aging all NPCs on the day tick (called by GameManager.advance_day)
 #   - Replacing dead anchors with fresh generated NPCs
-#   - Moving career NPCs up the card when they meet the criteria
+#   - Pushing career NPCs up the card by the same rule as the player
 #   - Providing query API for ShowManager and UI systems
 #
 # Add to project.godot autoloads:
@@ -61,11 +61,6 @@ const RANK_LIFESPAN_RANGES := {
 	"S": { "min": 180,  "max": 1095 },
 }
 
-# Rank promotion thresholds — career NPCs check these weekly.
-const RANK_PROMOTION_WIN_RATE := 0.65   # must win 65% of matches
-const RANK_PROMOTION_MIN_WINS := 10     # must have at least N wins at current rank
-const RANK_PROMOTION_FAME     := 30     # must have fame >= this value
-
 # ---------------------------------------------------------------------------
 # NPC id counter — incremented for every NPC ever created this session.
 # ---------------------------------------------------------------------------
@@ -87,7 +82,7 @@ var _anchors: Dictionary = {}
 
 # Signals
 signal npc_died(npc: NPCResource)
-signal npc_promoted(npc: NPCResource, old_rank: String, new_rank: String)
+signal npc_pushed(npc: NPCResource, old_rank: String, new_rank: String)
 signal anchor_replaced(old_npc: NPCResource, new_npc: NPCResource, rank: String)
 
 
@@ -170,10 +165,11 @@ func tick_week() -> void:
 		for rel in npc.relationships.values():
 			rel.tick_decay(GM.absolute_week())
 
-	# Check career NPCs for rank promotion
+	# Anchors hold their card position and transients come and go: only
+	# career NPCs are pushed.
 	for npc in _npcs.values():
 		if npc.category == "career":
-			_check_npc_promotion(npc)
+			_check_npc_push(npc)
 
 
 # ---------------------------------------------------------------------------
@@ -212,41 +208,28 @@ func _replace_anchor(dead_npc: NPCResource) -> void:
 
 
 # ---------------------------------------------------------------------------
-# NPC rank promotion
+# NPC push
 # ---------------------------------------------------------------------------
 
-func _check_npc_promotion(npc: NPCResource) -> void:
-	# Anchors never promote
-	if npc.category == "anchor":
+# The player's rule (CardPosition.push_due). The NPC stays on the same
+# roster: only its card position changes.
+func _check_npc_push(npc: NPCResource) -> void:
+	if not CardPosition.push_due(npc.rank, npc.fame, npc.wins_since_push, npc.losses_since_push):
 		return
-
-	# Already at max rank
-	var rank_idx := CardPosition.ORDER.find(npc.rank)
-	if rank_idx >= CardPosition.ORDER.size() - 1:
-		return
-
-	# Check thresholds
-	if npc.get_win_rate() < RANK_PROMOTION_WIN_RATE:
-		return
-	if npc.wins < RANK_PROMOTION_MIN_WINS:
-		return
-	if npc.fame < RANK_PROMOTION_FAME:
-		return
-
 	var old_rank := npc.rank
-	var new_rank: String = CardPosition.ORDER[rank_idx + 1]
-
-	# Up the card of the same promotion: no roster transfer.
+	var new_rank := CardPosition.next(old_rank)
 	npc.rank = new_rank
-	# Stat boost on promotion — they're now competing at a higher level
-	_apply_promotion_stat_boost(npc, new_rank)
-	emit_signal("npc_promoted", npc, old_rank, new_rank)
-	print("[RosterManager] %s promoted from %s to %s" % [
+	npc.wins_since_push = 0
+	npc.losses_since_push = 0
+	# Stat boost on a push — they're now competing at a higher level
+	_apply_push_stat_boost(npc, new_rank)
+	emit_signal("npc_pushed", npc, old_rank, new_rank)
+	print("[RosterManager] %s pushed from %s to %s" % [
 		npc.display_name, old_rank, new_rank
 	])
 
 
-func _apply_promotion_stat_boost(npc: NPCResource, new_rank: String) -> void:
+func _apply_push_stat_boost(npc: NPCResource, new_rank: String) -> void:
 	# Small boost to bring stats closer to the new rank's floor
 	var range_data: Dictionary = RANK_STAT_RANGES[new_rank]
 	var floor: int = range_data["min"]

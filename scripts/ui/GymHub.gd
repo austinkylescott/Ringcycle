@@ -74,6 +74,7 @@ func _ready() -> void:
 	GM.retire_available.connect(_on_retire_available)
 	GM.hint_shown.connect(_on_hint_shown)
 	GM.tour_completed.connect(_on_tour_completed)
+	GM.player_pushed.connect(_on_player_pushed)
 
 	var sm: ShowManager = _sm()
 	if sm != null:
@@ -299,6 +300,23 @@ func _on_tour_completed(tour_id: String, move: String) -> void:
 	if move != "":
 		text += ", learned %s" % move.capitalize()
 	_log_to_panel(text)
+
+
+# Announces a push by card position names, never the letter key.
+func _on_player_pushed(from_position: String, to_position: String) -> void:
+	var text := "%s is moving up the card, from %s to %s." % [
+		GM.current_wrestler_node.get_display_name(),
+		CardPosition.display_name(from_position), CardPosition.display_name(to_position),
+	]
+	_log_to_panel("▲ " + text)
+	var dialog := AcceptDialog.new()
+	dialog.title = "Push"
+	dialog.dialog_text = text
+	add_child(dialog)
+	dialog.popup_centered()
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	_refresh_ui()
 
 
 # ---------------------------------------------------------------------------

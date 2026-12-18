@@ -95,6 +95,7 @@ signal entry_fired(entry: ScheduledEntry)
 signal hint_shown(channel: String, text: String)
 signal lifespan_revealed(wrestler: Wrestler, source: String)
 signal tour_completed(tour_id: String, move: String)
+signal player_pushed(from_position: String, to_position: String)
 
 
 # ---------------------------------------------------------------------------
@@ -270,6 +271,8 @@ func _on_week_boundary() -> void:
 	# Decay player relationships
 	_tick_player_relationships()
 
+	_check_player_push()
+
 	if absolute_day % GameClock.DAYS_PER_YEAR == 0:
 		schedule.prune_before(absolute_day)
 		ScheduleWriters.write_season(schedule, RM.promotion(), year + 1, rng)
@@ -431,22 +434,25 @@ func get_player_relationships_of_type(type: String) -> Array:
 # Card position
 # ---------------------------------------------------------------------------
 
-# The highest card position whose fame threshold the player has reached.
-func _get_player_rank() -> String:
-	var wrestler: Wrestler = current_wrestler_node
-	if wrestler == null:
-		return "E"
-	var fame := int(wrestler.get_stat("fame"))
-	var key: String = CardPosition.ORDER[0]
-	for k in CardPosition.ORDER:
-		if fame >= CardPosition.TABLE[k]["fame"]:
-			key = k
-	return key
-
-
-# Public accessor used by ShowManager and UI
+# The player's card position key. Only a push changes it.
 func get_player_rank() -> String:
-	return _get_player_rank()
+	return current_wrestler_node.res.card_position
+
+
+# Runs at each week boundary. One position at a time; nobody drops down the
+# card.
+func _check_player_push() -> void:
+	var res := current_wrestler_node.res
+	if not CardPosition.push_due(res.card_position, res.fame, res.wins_since_push, res.losses_since_push):
+		return
+	var from := res.card_position
+	res.card_position = CardPosition.next(from)
+	res.wins_since_push = 0
+	res.losses_since_push = 0
+	SL.log_event("PUSH — %s moves up from %s to %s" % [
+		current_wrestler_node.get_display_name(), CardPosition.display_name(from), CardPosition.display_name(res.card_position)
+	])
+	emit_signal("player_pushed", from, res.card_position)
 
 
 # ---------------------------------------------------------------------------
