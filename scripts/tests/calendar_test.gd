@@ -21,7 +21,7 @@ const SCRAMBLE_DAYS := 10
 const SAVE_FILE := "user://calendar_test_save.json"
 # sha256 of the TRACE_SEED golden trace. A change here is a behavior change:
 # update it only when that change is intended.
-const GOLDEN_HASH := "2f7ce6cb512158a9bbe43e8f61c41e5708963af1ed8b529dbd023b01a1b81f9a"
+const GOLDEN_HASH := "d4747100c633317c1ee02a3ad26bcee3801ea19e73d5613893bf31c7180d6126"
 const PLE_WEEK_OF_MONTH := 4
 
 var _pass_count: int = 0
@@ -76,6 +76,18 @@ func _ready() -> void:
 	_test_odds_ignore_card_position()
 	_test_matchup_read()
 	_test_gymhub_matchup_read()
+	_test_multi_way_results()
+
+	print("\n[Test] --- Titles ---")
+	_test_titles_on_shows()
+	_test_contender_field()
+	_test_contender_booking()
+	_test_qualification()
+	_test_challenge_show()
+	_test_player_contender_match()
+	_test_ple_defenses()
+	_test_title_shot()
+	_test_champion_fame()
 
 	print("\n[Test] --- Tours: validation and cancellation ---")
 	_test_tour_validation()
@@ -324,9 +336,12 @@ func _test_after_a_push() -> void:
 
 
 # Career NPCs are pushed by the player's rule at the week boundary, and stay
-# on the same roster.
+# on the same roster. The records are set on the last day of the week, after its
+# episodes, whose matches would change them.
 func _test_npc_push() -> void:
 	GM.new_game(TRACE_SEED)
+	while GM.day != GameClock.DAYS_PER_WEEK:
+		GM.advance_day()
 	var promo := RM.promotion()
 	var openers: Array = RM.get_all_npcs().filter(func(n: NPCResource): return n.rank == "E")
 	var careers: Array = openers.filter(func(n: NPCResource): return n.category == "career")
@@ -542,6 +557,297 @@ func _test_gymhub_matchup_read() -> void:
 	_assert(button.disabled and button.text == "No show today", "with no show today the show button is off (%s)" % button.text)
 	remove_child(hub)
 	hub.free()
+
+
+# A match of N wrestlers: the same seed gives the same finals, the winner is
+# one of the N, each of N at equal scores wins about 1 time in N, and a
+# stronger entrant wins more than that. Two scores are the one-on-one match.
+func _test_multi_way_results() -> void:
+	var rng := RandomNumberGenerator.new()
+	var again := RandomNumberGenerator.new()
+	rng.seed = TRACE_SEED
+	again.seed = TRACE_SEED
+	var finals := ShowManager.roll_finals([100.0, 120.0, 90.0, 110.0], rng)
+	_assert(finals == ShowManager.roll_finals([100.0, 120.0, 90.0, 110.0], again) and finals.size() == 4,
+		"the same seed gives the same Fatal 4-Way finals %s" % str(finals))
+	var rolls := 6000
+	var off: Array[String] = []
+	for n in [2, 3, 4]:
+		var scores: Array = []
+		scores.resize(n)
+		scores.fill(100.0)
+		var wins: Array = []
+		wins.resize(n)
+		wins.fill(0)
+		for _i in rolls:
+			var w := ShowManager.winner_index(ShowManager.roll_finals(scores, rng))
+			if w < 0 or w >= n:
+				off.append("%d-way winner index %d" % [n, w])
+				break
+			wins[w] += 1
+		for c in wins:
+			if absf(float(c) / rolls - 1.0 / n) > 0.03:
+				off.append("%d-way shares %s" % [n, str(wins)])
+				break
+	_assert(off.is_empty(), "%d rolls each of 2, 3 and 4 equal scores: the winner is an entrant and each wins about 1 in N %s" % [rolls, str(off)])
+	var strong := 0
+	for _i in rolls:
+		if ShowManager.winner_index(ShowManager.roll_finals([110.0, 100.0, 100.0, 100.0], rng)) == 0:
+			strong += 1
+	_assert(float(strong) / rolls > 0.4, "10 points above three equals wins a Fatal 4-Way more than 1 in 4 (%.2f)" % (float(strong) / rolls))
+
+
+# ---------------------------------------------------------------------------
+# Titles
+# ---------------------------------------------------------------------------
+
+# Each show has a midcard title and a world title, and at the start an NPC
+# from its own cast, eligible by card position, holds each one. A champion
+# who dies leaves the title vacant, and the titles survive save/load.
+func _test_titles_on_shows() -> void:
+	GM.new_game(TRACE_SEED)
+	var promo := RM.promotion()
+	var bad: Array[String] = []
+	for show in promo.shows:
+		if show.titles.map(func(t: TitleResource): return t.kind) != ["midcard", "world"]:
+			bad.append("%s titles %s" % [show.id, str(show.titles)])
+		for t in show.titles:
+			var champ := RM.get_npc(t.champion_id)
+			if champ == null or not (champ.id in show.cast_ids) or not (champ.rank in Titles.KINDS[t.kind]["positions"]):
+				bad.append("%s held by %s" % [t.id, t.champion_id])
+	_assert(promo.titles().size() == 4 and bad.is_empty(),
+		"4 titles, a midcard and a world title per show, each held by an eligible NPC from its show's cast %s" % str(bad))
+	var names: Array = promo.titles().map(func(t: TitleResource): return t.display_name)
+	var saved: Array = promo.titles().map(func(t: TitleResource): return [t.id, t.champion_id])
+	GM.load_state(GM.save_state())
+	_assert(RM.promotion().titles().map(func(t: TitleResource): return [t.id, t.champion_id]) == saved,
+		"the titles and their champions survive save/load %s" % str(names))
+	var title: TitleResource = RM.promotion().shows[1].titles[1]
+	RM.get_npc(title.champion_id).lifespan_days = 1
+	RM.tick_day()
+	_assert(title.champion_id == "", "a champion who dies leaves %s vacant" % title.display_name)
+
+
+# A No. 1 Contender's match takes the qualifiers with the most wins, up to 4,
+# and its size names it.
+func _test_contender_field() -> void:
+	var q := [["a", 3], ["b", 7], ["c", 5], ["d", 3], ["e", 6]]
+	var sizes: Array = []
+	for n in range(6):
+		sizes.append(Titles.field(q.slice(0, n)).size())
+	_assert(sizes == [0, 1, 2, 3, 4, 4] and Titles.field(q) == ["b", "e", "c", "a"],
+		"0 to 5 qualifiers give fields of %s; 5 give a Fatal 4-Way of the 4 with the most wins, a tie to the first listed %s" % [
+			str(sizes), str(Titles.field(q))])
+	_assert([2, 3, 4].map(func(n: int): return Titles.MATCH_NAMES[n]) == ["singles", "Triple Threat", "Fatal 4-Way"],
+		"2 qualifiers wrestle singles, 3 a Triple Threat, 4 a Fatal 4-Way")
+
+
+# On a show's episode in the week before the PLE, its NPC qualifiers for the
+# midcard title wrestle one No. 1 Contender's match without the player: none
+# makes no contender, one is the contender outright, and 2, 3 or 5 qualifiers
+# put 2, 3 or 4 in one match whose winner is the contender.
+func _test_contender_booking() -> void:
+	var bad: Array[String] = []
+	for count in [0, 1, 2, 3, 5]:
+		GM.new_game(TRACE_SEED)
+		var show: ShowResource = RM.promotion().shows[0]
+		var title: TitleResource = show.titles[0]
+		var night := _contender_night(show)
+		_advance_to(night - 1)
+		for n in RM.get_all_npcs():
+			n.wins_since_ple = 0
+		var eligible: Array = RM.get_cast(show, "").filter(func(n: NPCResource):
+			return n.rank in Titles.KINDS["midcard"]["positions"] and n.id != title.champion_id)
+		var qualifiers: Array = eligible.slice(0, count)
+		for i in qualifiers.size():
+			qualifiers[i].wins_since_ple = Titles.CONTENDER_MIN_WINS + i
+		var results: Array = qualifiers.map(func(n: NPCResource): return n.wins + n.losses)
+		var met: Array = qualifiers.map(func(n: NPCResource): return qualifiers.map(func(o: NPCResource): return _history(n, o.id)))
+		_advance_to(night)
+		var field: Array = qualifiers.slice(maxi(count - Titles.FIELD_MAX, 0))
+		var winner: NPCResource = RM.get_npc(title.contender_id)
+		var want_contender: bool = count > 0 and winner != null and winner in field
+		var played := field.filter(func(n: NPCResource): return n.wins + n.losses == results[qualifiers.find(n)] + (1 if count > 1 else 0))
+		var faced := 0
+		if winner != null:
+			var w: int = qualifiers.find(winner)
+			faced = qualifiers.filter(func(o: NPCResource): return _history(winner, o.id) > met[w][qualifiers.find(o)]).size()
+		if not (count == 0 and title.contender_id == "" or want_contender and played.size() == field.size() and faced == field.size() - 1) \
+				or not title.booked.is_empty():
+			bad.append("%d qualifiers: contender %s, %d of %d entrants played, winner faced %d" % [
+				count, title.contender_id, played.size(), field.size(), faced])
+	_assert(bad.is_empty(), "0, 1, 2, 3 and 5 NPC qualifiers: no contender, one outright, then singles, a Triple Threat and a Fatal 4-Way whose winner is the contender %s" % str(bad))
+
+
+# Eligibility is by card position, and a reigning midcard champion is eligible
+# for the world title instead of the midcard titles. Qualifying takes the win requirement since the last PLE.
+func _test_qualification() -> void:
+	var w := Titles.CONTENDER_MIN_WINS
+	var got := [
+		Titles.qualifies("midcard", "C", false, w), Titles.qualifies("midcard", "B", false, w),
+		Titles.qualifies("midcard", "C", false, w - 1), Titles.qualifies("midcard", "A", false, w),
+		Titles.qualifies("world", "A", false, w), Titles.qualifies("world", "S", false, w),
+		Titles.qualifies("world", "B", false, w), Titles.qualifies("world", "C", true, w),
+		Titles.qualifies("midcard", "C", true, w),
+	]
+	_assert(got == [true, true, false, false, true, true, false, true, false],
+		"midcard: Midcard and Upper midcard with %d wins, not %d, not a Main eventer; world: Main event and Headliner, and a midcard champion from Midcard, who no longer qualifies for a midcard title %s" % [w, w - 1, str(got)])
+
+
+# A qualifying player challenges on the show they worked more episodes of in
+# the last 28 days, and only there; episodes before that do not count. As the
+# midcard champion they challenge for the world title.
+func _test_challenge_show() -> void:
+	var bad: Array[String] = []
+	for c in [[0, "C", false, 0], [1, "C", false, 0], [1, "C", true, 1]]:
+		var favored: int = c[0]
+		GM.new_game(TRACE_SEED)
+		var shows := RM.promotion().shows
+		var night := _contender_night(shows[0])
+		_advance_to(night - 1)
+		var res := GM.current_wrestler_node.res
+		res.card_position = c[1]
+		res.wins_since_ple = Titles.CONTENDER_MIN_WINS
+		if c[2]:
+			shows[1 - favored].titles[0].champion_id = GM.PLAYER_ID
+		var other := shows[1 - favored].id
+		res.episodes_worked = [[night - 3, shows[favored].id], [night - 10, shows[favored].id], [night - 12, other],
+			[night - 30, other], [night - 33, other], [night - 37, other]]
+		_advance_to(night + 3)
+		var kind: int = c[3]
+		var in_picture: Array = shows.map(func(s: ShowResource):
+			var t: TitleResource = s.titles[kind]
+			return t.contender_id == GM.PLAYER_ID or GM.PLAYER_ID in t.booked.get("ids", []))
+		if in_picture != [favored == 0, favored == 1]:
+			bad.append("favored %s, %s title: %s" % [shows[favored].id, Titles.KINDS.keys()[kind], str(in_picture)])
+	_assert(bad.is_empty(), "2 episodes of one show and 1 of the other in 28 days (3 more before): the player challenges on the first, for the world title as midcard champion %s" % str(bad))
+
+
+# The player in a No. 1 Contender's Triple Threat: it is their match on that
+# episode, and the winner is the contender.
+func _test_player_contender_match() -> void:
+	GM.new_game(TRACE_SEED)
+	var show: ShowResource = RM.promotion().shows[0]
+	var title: TitleResource = show.titles[0]
+	var night := _contender_night(show)
+	_advance_to(night - 1)
+	for n in RM.get_all_npcs():
+		n.wins_since_ple = 0
+	var eligible: Array = RM.get_cast(show, "").filter(func(n: NPCResource):
+		return n.rank in Titles.KINDS["midcard"]["positions"] and n.id != title.champion_id)
+	for n in eligible.slice(0, 2):
+		n.wins_since_ple = Titles.CONTENDER_MIN_WINS
+	var res := GM.current_wrestler_node.res
+	res.card_position = "C"
+	res.wins_since_ple = Titles.CONTENDER_MIN_WINS
+	res.episodes_worked = [[night - 7, show.id]]
+	_advance_to(night)
+	var m: Dictionary = SM.todays_matches()[0]
+	_assert(m["title"] == title and m["kind"] == "contender" and m["opponents"] == eligible.slice(0, 2),
+		"the player and 2 NPCs qualify: the player's match tonight is the No. 1 Contender's Triple Threat")
+	var seg: ShowSegment = SM.run_show().segments.filter(func(s: ShowSegment): return s.type == "match" and s.is_player)[0]
+	var want := GM.PLAYER_ID if seg.player_won else title.contender_id
+	_assert(title.contender_id == want and title.contender_id in [GM.PLAYER_ID, eligible[0].id, eligible[1].id]
+		and title.booked.is_empty() and seg.title_name.begins_with("Triple Threat"),
+		"after \"%s\", the winner is the No. 1 Contender (%s)" % [seg.title_name, title.contender_id])
+
+
+# A Big Four PLE defends all four titles; a regular PLE defends only the
+# title with a No. 1 Contender. Wins since the last PLE start again from 0.
+func _test_ple_defenses() -> void:
+	GM.new_game(TRACE_SEED)
+	var promo := RM.promotion()
+	for c in [[_ple_day(1), "all 4", [0, 1, 2, 3]], [_ple_day(2), "only the one with a contender", [1]]]:
+		_advance_to(c[0] - 1)
+		var titles := promo.titles()
+		for t in titles:
+			t.contender_id = ""
+			t.booked = {}
+		if c[2].size() == 1:
+			titles[1].contender_id = RM.get_cast(promo.shows[0], "S").filter(func(n: NPCResource): return n.id != titles[1].champion_id)[0].id
+		var before: Array = titles.map(func(t: TitleResource):
+			var champ := RM.get_npc(t.champion_id)
+			return [t.champion_id, champ.wins + champ.losses])
+		_advance_to(c[0])
+		var defended: Array = range(titles.size()).filter(func(i: int):
+			var champ := RM.get_npc(before[i][0])
+			return titles[i].champion_id != before[i][0] or champ.wins + champ.losses == before[i][1] + 1)
+		var leftover: int = RM.get_all_npcs().reduce(func(sum: int, n: NPCResource): return sum + n.wins_since_ple, 0)
+		_assert(defended == c[2] and leftover <= c[2].size(),
+			"a %s PLE defends %s titles %s; wins since the PLE are only its winners' (%d)" % [
+				ScheduleWriters.PLE_TIER_BY_MONTH.get(GameClock.month(c[0]), "regular"), c[1], str(defended), leftover])
+
+
+# The No. 1 Contender's title shot is their match at the PLE, against the
+# champion. It feeds their rivalry with more weight than a match, and the
+# winner holds the title.
+func _test_title_shot() -> void:
+	GM.new_game(TRACE_SEED)
+	var ple := _ple_day(2)
+	_advance_to(ple - 1)
+	var title: TitleResource = RM.promotion().shows[1].titles[0]
+	for t in RM.promotion().titles():
+		t.contender_id = ""
+		t.booked = {}
+	title.contender_id = GM.PLAYER_ID
+	var champ := title.champion_id
+	_advance_to(ple)
+	var m: Dictionary = SM.todays_matches()[0]
+	_assert(SM.todays_matches().size() == 1 and m["title"] == title and m["kind"] == "title"
+		and m["opponents"] == [RM.get_npc(champ)],
+		"the player's PLE match is their title shot at the %s against its champion" % title.display_name)
+	var won: bool = _player_match(SM.run_show())[0]
+	var rel: RelationshipRecord = GM.player_relationships[champ]
+	_assert(title.champion_id == (GM.PLAYER_ID if won else champ) and title.booked.is_empty()
+		and rel.history[-1]["event"] == ("title_match_win" if won else "title_match_loss"),
+		"the title shot is %s and the title goes with it (%s)" % ["won" if won else "lost", title.champion_id])
+	var a := RelationshipRecord.create("x", "X", 1)
+	var b := RelationshipRecord.create("x", "X", 1)
+	a.record_interaction("match_win", 1)
+	b.record_interaction("title_match_win", 1)
+	_assert(is_equal_approx(b.intensity, a.intensity * RelationshipRecord.TITLE_MATCH_WEIGHT) and b.type == a.type,
+		"a title match adds %.1fx a match's rivalry intensity and moves the rivalry like a match (%s)" % [RelationshipRecord.TITLE_MATCH_WEIGHT, b.type])
+
+
+# A champion's fame from a match is Titles.CHAMPION_FAME times what it would be.
+func _test_champion_fame() -> void:
+	var bad: Array[String] = []
+	var checked := 0
+	for game_seed in range(1, 13):
+		GM.new_game(game_seed)
+		while SM.todays_show() == null:
+			GM.advance_day()
+		var snap := GM.save_state()
+		var plain: float = _player_match(SM.run_show())[2]
+		GM.load_state(snap)
+		RM.promotion().shows[0].titles[0].champion_id = GM.PLAYER_ID
+		var champion: float = _player_match(SM.run_show())[2]
+		if plain != 0.0:
+			checked += 1
+			if not is_equal_approx(champion, plain * Titles.CHAMPION_FAME):
+				bad.append("seed %d: %.2f vs %.2f" % [game_seed, champion, plain])
+	_assert(checked > 0 and bad.is_empty(), "%d matches: the champion's match fame is %.2fx the same match's without the title %s" % [
+		checked, Titles.CHAMPION_FAME, str(bad)])
+
+
+# The first day after today on which show airs an episode in the week before the PLE.
+func _contender_night(show: ShowResource) -> int:
+	var day := GM.absolute_day + 1
+	while true:
+		var e := GM.schedule.show_on(day, RM.promotion().id)
+		if e != null and e.payload.get("show_id") == show.id and Titles.is_contender_night(day, RM.promotion().ple_week):
+			return day
+		day += 1
+	return -1
+
+
+# The PLE day of month m in year 1.
+func _ple_day(m: int) -> int:
+	return GameClock.day_for(1, m, RM.promotion().ple_week, GameClock.DAYS_PER_WEEK)
+
+
+func _history(n: NPCResource, other_id: String) -> int:
+	return n.relationships[other_id].history.size() if n.relationships.has(other_id) else 0
 
 
 func _set_record(who: Resource, fame: int, wins: int, losses: int) -> void:
@@ -1205,7 +1511,7 @@ func _trace_line(died: bool) -> String:
 	return "%d|%s|%s|%d|%d|%d|%s|%s|%s|%s" % [
 		GM.absolute_day, ",".join(_fired_today), w.get_stage(), int(w.get_stat("days_lived")),
 		int(w.get_stat("lifespan_days")), int(w.get_stat("fame")), GM.get_player_rank(),
-		",".join(stats), "died" if died else "", RM.promotion().championships[0].champion_id,
+		",".join(stats), "died" if died else "", ",".join(RM.promotion().titles().map(func(t: TitleResource): return t.champion_id)),
 	]
 
 

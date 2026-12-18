@@ -208,10 +208,12 @@ func record_championship(championship_id: String) -> void:
 	trigger_event("championship_won")
 
 
-# Call after each match: the result counts toward the push rule.
+# Call after each match: the result counts toward the push rule, and a win
+# toward a No. 1 Contender's match.
 func record_match(won: bool) -> void:
 	if won:
 		res.wins_since_push += 1
+		res.wins_since_ple += 1
 	else:
 		res.losses_since_push += 1
 	trigger_event("show_win" if won else "show_loss")

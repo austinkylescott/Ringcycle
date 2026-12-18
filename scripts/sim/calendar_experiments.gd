@@ -14,7 +14,7 @@ extends Node
 # --mode=surprise   Determinism and debuggability of ScheduleWriters.SURPRISE_MODE
 #                   over --games seeds. Writes <out>.csv.
 # --mode=summarize  Reads every CSV under --in and writes the Markdown summary
-#                   to --out.
+#                   to --out. --sections=titles writes only experiment 7.
 #
 # Runner-only prototypes (no gameplay code reads them): tentpole and
 # tournament entries, the weekly plan, alternative hint leads, peak curves
@@ -54,6 +54,10 @@ const PEAK_AFTER_EVOLUTION := 112
 const PLATEAU := [0.55, 0.70]
 const PEAK_HALF_WINDOW := 14
 const PEAK_DENSITIES := [2, 4]
+
+# Experiment 7: a PLE cycle is busy when the player worked at least this many
+# of its 8 episodes (most of them).
+const BUSY_EPISODES := 5
 
 const SURPRISE_DAYS := 3 * GameClock.DAYS_PER_YEAR
 const SCRAMBLE_SEED_OFFSET := 1_000_003
@@ -129,6 +133,8 @@ func _run_lives() -> void:
 	GM.week_started.connect(func(w: Wrestler): _advance_week_started = w)
 	GM.player_pushed.connect(func(_from, _to): _advance_push = true)
 	GM.retire_available.connect(func(): _cur["prime_age"] = _age_now())
+	SM.title_match_booked.connect(func(_t: TitleResource, _ids: Array):
+		_year["ple_title_matches" if SM.todays_show().layer == ScheduledEntry.Layer.PLE else "episode_title_matches"] += 1)
 
 	for g in games:
 		_game_seed = first_seed + g
@@ -254,8 +260,13 @@ func _act(w: Wrestler, choice: String) -> void:
 	if choice == SHOW and show == null:
 		choice = "Rest"
 	if choice == SHOW:
-		SM.run_show()
 		var ple := show.layer == ScheduledEntry.Layer.PLE
+		var shot := _player_title_match(false)
+		var held := _titles_held()
+		SM.run_show()
+		if shot:
+			_cur["shots_worked"] += 1
+		_cur["title_wins"] += _titles_held().filter(func(t: TitleResource): return not t in held).size()
 		_cur["ple" if ple else "tv"] += 1
 		_cur["show_days"].append(today)
 		if ple:
@@ -317,7 +328,8 @@ func _close_year(now: int) -> void:
 
 func _new_year_counters(y: int) -> Dictionary:
 	return {"game_seed": _game_seed, "year": y, "surprises": 0, "tv": 0, "ple": 0,
-		"placement_violations": 0, "promo_weeks_checked": 0, "deaths": 0, "days": 0}
+		"placement_violations": 0, "promo_weeks_checked": 0, "deaths": 0, "days": 0,
+		"episode_title_matches": 0, "ple_title_matches": 0}
 
 
 # --- signals ---------------------------------------------------------------
@@ -337,6 +349,8 @@ func _on_wrestler_changed(w: Wrestler) -> void:
 		"show_days": [], "ple_days": [], "last_show_day": -1, "last_action_day": -1,
 		"surprises": 0, "hint_day": -1, "countdown_mismatch_days": 0, "last_in_game": 0, "born_days_lived": w.res.days_lived,
 		"tent": {1: 0, 2: 0, 4: 0, 6: 0}, "tourn": {1: 0, 2: 0},
+		"ple_cycles": 0, "elig_cycles": 0, "elig_shots": 0, "busy_cycles": 0, "busy_picture": 0, "busy_outright": 0,
+		"busy_shots": 0, "shots_worked": 0, "title_wins": 0, "champion_defenses": 0, "picture": 0, "outright": 0,
 	}
 	# Strategy roll as CareerSimulator.simulate_days does it.
 	_sim._is_specialist = GM.rng.randf() < CareerSimulator.SPECIALIST_STRATEGY_CHANCE
@@ -376,7 +390,7 @@ func _on_wrestler_died(w: Wrestler) -> void:
 		c["tourn%d" % n] = c["tourn"][n]
 	_hint_columns(c)
 	_peak_columns(c)
-	for k in ["w", "show_days", "ple_days", "tent", "tourn", "stage", "end_day"]:
+	for k in ["w", "show_days", "ple_days", "tent", "tourn", "stage", "end_day", "picture", "outright"]:
 		c.erase(k)
 	_rows.append(c)
 	_year["deaths"] += 1
@@ -389,6 +403,14 @@ func _on_entry_fired(e: ScheduledEntry) -> void:
 		ScheduledEntry.Layer.TV, ScheduledEntry.Layer.PLE:
 			_week_shows.get_or_add(e.owner_id, []).append(_slot(e))
 			_year["ple" if e.kind == "ple" else "tv"] += 1
+			if e.layer == ScheduledEntry.Layer.PLE:
+				_close_title_cycle()
+			elif _cur["picture"] == 0 and Titles.is_contender_night(today, RM.promotion().ple_week) and _in_title_picture():
+				# The night that first puts the player in the picture: contender
+				# outright, or booked into a No. 1 Contender's match.
+				_cur["picture"] = 1
+				if RM.promotion().titles().any(func(t: TitleResource): return t.contender_id == GM.PLAYER_ID):
+					_cur["outright"] = 1
 		ScheduledEntry.Layer.SURPRISE:
 			_cur["surprises"] += 1
 			_year["surprises"] += 1
@@ -400,6 +422,52 @@ func _on_entry_fired(e: ScheduledEntry) -> void:
 		ScheduledEntry.Layer.MONSTER_CLOCK:
 			if e.kind == "hint" and _cur["hint_day"] < 0:
 				_cur["hint_day"] = today
+
+
+# --- titles (experiment 7) --------------------------------------------------
+
+# Runs as each PLE's entry fires, after it booked the PLE's title matches.
+# Counts the cycle that ends here for the living wrestler: eligible for a
+# title, busy (worked BUSY_EPISODES of the 28 days' episodes), in the title
+# picture (a No. 1 Contender's match or the contender outright), with a
+# title shot booked, defending a title.
+func _close_title_cycle() -> void:
+	var res := GM.current_wrestler_node.res
+	var holds_midcard := RM.promotion().holds(GM.PLAYER_ID, "midcard")
+	var eligible := Titles.KINDS.keys().any(func(k: String): return Titles.is_eligible(k, res.card_position, holds_midcard))
+	var today := GM.absolute_day
+	var worked := res.episodes_worked.filter(func(ep: Array): return ep[0] > today - Titles.SHOW_CHOICE_DAYS).size()
+	var shot := 1 if _player_title_match(false) else 0
+	_cur["ple_cycles"] += 1
+	if eligible:
+		_cur["elig_cycles"] += 1
+		_cur["elig_shots"] += shot
+		if worked >= BUSY_EPISODES:
+			_cur["busy_cycles"] += 1
+			_cur["busy_picture"] += _cur["picture"]
+			_cur["busy_outright"] += _cur["outright"]
+			_cur["busy_shots"] += shot
+	if _player_title_match(true):
+		_cur["champion_defenses"] += 1
+	_cur["picture"] = 0
+	_cur["outright"] = 0
+
+
+# True when a title match today has the player challenging (or defending,
+# with as_champion).
+func _player_title_match(as_champion: bool) -> bool:
+	return RM.promotion().titles().any(func(t: TitleResource):
+		return t.booked.get("kind") == "title" and t.booked["day"] == GM.absolute_day \
+			and GM.PLAYER_ID in t.booked["ids"] and (t.champion_id == GM.PLAYER_ID) == as_champion)
+
+
+func _in_title_picture() -> bool:
+	return RM.promotion().titles().any(func(t: TitleResource):
+		return t.contender_id == GM.PLAYER_ID or (t.booked.get("kind") == "contender" and GM.PLAYER_ID in t.booked["ids"]))
+
+
+func _titles_held() -> Array:
+	return RM.promotion().titles().filter(func(t: TitleResource): return t.champion_id == GM.PLAYER_ID)
 
 
 # --- runner-only entries (experiment 4) -----------------------------------
@@ -698,13 +766,16 @@ func _summarize() -> void:
 
 	_md.append("# Calendar experiments: generated summary\n")
 	_md.append("Written by `scripts/sim/calendar_experiments.gd --mode=summarize`. Every number below is measured; the interpretation is in `docs/experiments/calendar-experiments.md`.\n")
-	_section_done_means(daily, years)
-	_section_cadence(daily, weekly)
-	_section_surprise(dir)
-	_section_orders(dir)
-	_section_density(daily)
-	_section_hints(daily)
-	_section_peaks(daily)
+	if _args.get("sections", "all") != "titles":
+		_section_done_means(daily, years)
+		_section_cadence(daily, weekly)
+		_section_surprise(dir)
+		_section_orders(dir)
+		_section_density(daily)
+		_section_hints(daily)
+		_section_peaks(daily)
+	_section_titles(daily, years)
+	_section_title_sweep(dir)
 	_write_text(_args["out"], "\n".join(_md) + "\n")
 
 
@@ -964,6 +1035,60 @@ func _section_peaks(daily: Array) -> void:
 	_table(["Lifespan distribution", "p5 days", "p50", "p95"], lens)
 	_md.append("Long lifespans: %s%% of lives had not reached Legend by their simulated death, so their evolution age past it is unknown (treated as no Legend).\n" % _g(
 		_share(daily, func(r): return r["censored_long"] == "1")))
+
+
+func _section_titles(daily: Array, years: Array) -> void:
+	_md.append("## Experiment 7: titles\n")
+	_md.append(("A PLE cycle ends at each PLE. Eligible: the wrestler's card position, or a midcard title, makes them eligible for a title at that PLE. " +
+		"Busy: they worked at least %d of the cycle's 8 episodes. In the title picture: in a No. 1 Contender's match, or the contender outright. " +
+		"Operator target: a title shot every 2 to 3 busy eligible cycles. Titles.CONTENDER_MIN_WINS = %d.\n") % [BUSY_EPISODES, Titles.CONTENDER_MIN_WINS])
+	var total := func(key: String) -> float: return _sum(_vals(daily, key))
+	var cycles: float = total.call("ple_cycles")
+	var elig: float = total.call("elig_cycles")
+	var busy: float = total.call("busy_cycles")
+	var shots: float = total.call("elig_shots")
+	var title_cycles := _sum(_vals(years, "ple")) * Titles.KINDS.size() * RosterManager.SHOWS.size()
+	_table(["Metric", "value"], [
+		["PLE cycles lived", cycles],
+		["Eligible cycles, % of cycles", 100.0 * elig / cycles],
+		["Busy eligible cycles, % of eligible", 100.0 * busy / elig],
+		["Busy eligible cycles in the title picture, %", 100.0 * total.call("busy_picture") / busy],
+		["  of those, the only qualifier (contender outright), %", 100.0 * total.call("busy_outright") / total.call("busy_picture")],
+		["  of the rest, No. 1 Contender's matches won (one not worked counts as lost), %", 100.0 * (total.call("busy_shots") - total.call("busy_outright")) / (total.call("busy_picture") - total.call("busy_outright"))],
+		["Title shots per busy eligible cycle", "%.3f" % (total.call("busy_shots") / busy)],
+		["  one title shot every N busy eligible cycles", "%.2f" % (busy / total.call("busy_shots"))],
+		["Title shots per eligible cycle, any workload", "%.3f" % (shots / elig)],
+		["Title shots worked (PLE worked), %", 100.0 * total.call("shots_worked") / shots],
+		["Title wins per life, mean", "%.2f" % _mean(_vals(daily, "title_wins"))],
+		["Lives that won a title, %", _share(daily, func(r): return r["title_wins"] != "0")],
+		["Title defenses as champion per life, mean", "%.2f" % _mean(_vals(daily, "champion_defenses"))],
+		["Episode title matches per title per PLE cycle", "%.3f" % (_sum(_vals(years, "episode_title_matches")) / title_cycles)],
+		["PLE title matches per title per PLE", "%.3f" % (_sum(_vals(years, "ple_title_matches")) / title_cycles)],
+	])
+
+
+# Experiment 7's sweep: the daily policy rerun with Titles.CONTENDER_MIN_WINS
+# set to each value (tags titles_w<N>, written by run_calendar_experiments.sh).
+func _section_title_sweep(dir: String) -> void:
+	var re := RegEx.create_from_string("^titles_w(\\d+)_s\\d+\\.csv$")
+	var wins := {}
+	for name in DirAccess.get_files_at(dir):
+		var m := re.search(name)
+		if m != null:
+			wins[int(m.get_string(1))] = true
+	if wins.is_empty():
+		return
+	_md.append("### Win requirement sweep\n")
+	var keys := wins.keys()
+	keys.sort()
+	var rows := []
+	for n in keys:
+		var rs := _load_tag(dir, "titles_w%d" % n)
+		var busy := _sum(_vals(rs, "busy_cycles"))
+		var shots := _sum(_vals(rs, "busy_shots"))
+		rows.append(["%d%s" % [n, " (current)" if n == Titles.CONTENDER_MIN_WINS else ""], float(rs.size()), busy,
+			100.0 * _sum(_vals(rs, "busy_picture")) / busy, "%.3f" % (shots / busy), "%.2f" % (busy / shots)])
+	_table(["Wins to qualify", "lives", "busy eligible cycles", "in the title picture, %", "title shots per busy eligible cycle", "one every N cycles"], rows)
 
 
 # Per-life rows split in two files to keep each under ~1 MB: the life itself,

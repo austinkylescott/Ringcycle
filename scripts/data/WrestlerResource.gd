@@ -115,6 +115,11 @@ class_name WrestlerResource
 @export var card_position: String = "E"
 @export var wins_since_push: int = 0
 @export var losses_since_push: int = 0
+# Wins since the last PLE, which qualify for a No. 1 Contender's match, and
+# the episodes worked in the last Titles.SHOW_CHOICE_DAYS days as
+# [absolute_day, show_id], which pick the show the player challenges on.
+@export var wins_since_ple: int = 0
+@export var episodes_worked: Array = []
 
 
 # ---------------------------------------------------------------------------

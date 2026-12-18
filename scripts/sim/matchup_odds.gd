@@ -50,8 +50,8 @@ func _ready() -> void:
 func _win_rate(a_score: float, b_score: float, rolls: int) -> float:
 	var wins := 0
 	for _i in rolls:
-		var finals := ShowManager.roll_finals(a_score, b_score, _rng)
-		if finals[0] >= finals[1]:
+		var finals := ShowManager.roll_finals([a_score, b_score], _rng)
+		if ShowManager.winner_index(finals) == 0:
 			wins += 1
 	return 100.0 * wins / rolls
 

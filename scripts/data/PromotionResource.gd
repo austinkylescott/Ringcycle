@@ -48,31 +48,6 @@ class_name PromotionResource
 @export var ple_name: String = ""  # e.g. "Night of Champions"
 
 
-# ---------------------------------------------------------------------------
-# Championships
-# Array of ChampionshipRecord — defined inline here for Phase 1 simplicity.
-# Promoted to its own resource in Phase 2 if needed.
-# ---------------------------------------------------------------------------
-
-class ChampionshipRecord:
-	var id: String          = ""   # e.g. "igw_heavyweight"
-	var display_name: String = ""  # e.g. "IGW Heavyweight Championship"
-	var champion_id: String  = ""  # NPC id or player wrestler id. Empty = vacant.
-	var reign_days: int      = 0   # days the current champion has held the title
-
-	func to_dict() -> Dictionary:
-		return {"id": id, "display_name": display_name, "champion_id": champion_id, "reign_days": reign_days}
-
-	static func from_dict(d: Dictionary) -> ChampionshipRecord:
-		var c := ChampionshipRecord.new()
-		c.id           = d["id"]
-		c.display_name = d["display_name"]
-		c.champion_id  = d["champion_id"]
-		c.reign_days   = d["reign_days"]
-		return c
-
-@export var championships: Array = []  # Array[ChampionshipRecord]
-
 
 # ---------------------------------------------------------------------------
 # Reputation — player's standing with this promotion
@@ -146,28 +121,41 @@ func get_show(show_id: String) -> ShowResource:
 	return null
 
 
-# Returns the championship record for a given id, or null.
-func get_championship(champ_id: String):
-	for c in championships:
-		if c.id == champ_id:
-			return c
-	return null
+# Every show's titles, show by show.
+func titles() -> Array[TitleResource]:
+	var out: Array[TitleResource] = []
+	for show in shows:
+		out.append_array(show.titles)
+	return out
 
 
-# Updates the champion for a given championship.
-# Pass empty string to vacate.
-func set_champion(champ_id: String, new_champion_id: String) -> void:
-	for c in championships:
-		if c.id == champ_id:
-			c.champion_id = new_champion_id
-			c.reign_days   = 0
-			return
-	push_warning("PromotionResource.set_champion: championship '%s' not found" % champ_id)
+# True when wrestler_id holds a title of kind on any show, or of any kind
+# when kind is "".
+func holds(wrestler_id: String, kind: String = "") -> bool:
+	return titles().any(func(t: TitleResource): return t.champion_id == wrestler_id and kind in ["", t.kind])
 
 
-# Ticks reign_days for all championships. Call once per show day.
-func tick_championship_reigns() -> void:
-	for c in championships:
-		if c.champion_id != "":
-			c.reign_days += 1
+# A wrestler who dies or retires leaves every title they hold vacant, and
+# drops out of every title picture. A booked No. 1 Contender's match left
+# with one entrant makes them the No. 1 Contender.
+func vacate(wrestler_id: String) -> void:
+	for t in titles():
+		if t.champion_id == wrestler_id:
+			t.champion_id = ""
+			t.reign_days = 0
+		if t.contender_id == wrestler_id:
+			t.contender_id = ""
+		var ids: Array = t.booked.get("ids", [])
+		if wrestler_id in ids:
+			ids.erase(wrestler_id)
+			if ids.size() < 2:
+				if t.booked["kind"] == "contender":
+					t.contender_id = ids[0]
+				t.booked = {}
 
+
+# Call once per day.
+func tick_title_reigns() -> void:
+	for t in titles():
+		if t.champion_id != "":
+			t.reign_days += 1

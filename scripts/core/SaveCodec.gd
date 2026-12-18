@@ -6,15 +6,13 @@ class_name SaveCodec
 #
 # encode walks a Resource's script variables and recurses into Arrays,
 # Dictionaries and Resources. A Resource loaded from a file (a species .tres,
-# a portrait) is stored as its resource_path. Non-Resource classes must be
-# listed in _object_classes() with to_dict() and a static from_dict().
+# a portrait) is stored as its resource_path. Other objects cannot be saved.
 #
 # Dictionary keys must be Strings so the data survives JSON.
 # ---------------------------------------------------------------------------
 
 const REF_KEY    := "$ref"
 const SCRIPT_KEY := "$script"
-const CLASS_KEY  := "$class"
 const FLOAT_KEY  := "$f"
 
 
@@ -47,8 +45,6 @@ static func decode(data: Variant) -> Variant:
 				return load(data[REF_KEY])
 			if data.has(SCRIPT_KEY):
 				return _decode_resource(data)
-			if data.has(CLASS_KEY):
-				return _object_classes()[data[CLASS_KEY]].from_dict(data["data"])
 			var out := {}
 			for k in data:
 				out[k] = decode(data[k])
@@ -66,10 +62,6 @@ static func from_json(text: String) -> Variant:
 	return _untag_floats(JSON.parse_string(text))
 
 
-static func _object_classes() -> Dictionary:
-	return {"ChampionshipRecord": PromotionResource.ChampionshipRecord}
-
-
 static func _encode_object(obj: Object) -> Variant:
 	if obj is Resource:
 		var path: String = obj.resource_path
@@ -80,10 +72,6 @@ static func _encode_object(obj: Object) -> Variant:
 			if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
 				props[p["name"]] = encode(obj.get(p["name"]))
 		return {SCRIPT_KEY: obj.get_script().resource_path, "props": props}
-	var classes := _object_classes()
-	for name in classes:
-		if obj.get_script() == classes[name]:
-			return {CLASS_KEY: name, "data": obj.to_dict()}
 	push_error("SaveCodec: cannot encode %s" % obj)
 	return null
 
