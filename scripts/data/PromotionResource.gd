@@ -37,17 +37,15 @@ class_name PromotionResource
 
 # ---------------------------------------------------------------------------
 # Show schedule
-# Promotions run a fixed number of weekly shows and one monthly PLE.
+# The promotion runs its weekly shows (each with a weekday and a home cast)
+# and one monthly PLE.
 #
-# weekly_show_count: how many shows per week (1 = one weekly, 2 = Raw+SD)
 # ple_week: which week of the month the PLE falls on (1–4)
-# show_day: which day of the week the primary show runs (1=Mon … 7=Sun)
 # ple_name: display name for the monthly PLE
 # ---------------------------------------------------------------------------
-@export var weekly_show_count: int = 1
-@export var ple_week: int          = 4   # last week of month by default
-@export var show_day: int          = 6   # Saturday by default
-@export var ple_name: String       = ""  # e.g. "Night of Champions"
+@export var shows: Array[ShowResource] = []
+@export var ple_week: int    = 4   # last week of month by default
+@export var ple_name: String = ""  # e.g. "Night of Champions"
 
 
 # ---------------------------------------------------------------------------
@@ -115,19 +113,37 @@ func has_roster_space() -> bool:
 	return roster_ids.size() < roster_cap
 
 
-# Adds an NPC to the roster. Returns false if at capacity.
-func sign_npc(npc_id: String) -> bool:
+# Adds an NPC to the roster and to home_show's cast. Returns false if at capacity.
+func sign_npc(npc_id: String, home_show: ShowResource) -> bool:
 	if not has_roster_space():
 		return false
 	if npc_id in roster_ids:
 		return false
 	roster_ids.append(npc_id)
+	home_show.cast_ids.append(npc_id)
 	return true
 
 
-# Removes an NPC from the roster (death or release).
+# Removes an NPC from the roster and its home show (death or release).
 func release_npc(npc_id: String) -> void:
 	roster_ids.erase(npc_id)
+	for show in shows:
+		show.cast_ids.erase(npc_id)
+
+
+# The show whose home cast holds npc_id, or null.
+func home_show(npc_id: String) -> ShowResource:
+	for show in shows:
+		if npc_id in show.cast_ids:
+			return show
+	return null
+
+
+func get_show(show_id: String) -> ShowResource:
+	for show in shows:
+		if show.id == show_id:
+			return show
+	return null
 
 
 # Returns the championship record for a given id, or null.

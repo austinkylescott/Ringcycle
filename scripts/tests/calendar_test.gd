@@ -21,7 +21,7 @@ const SCRAMBLE_DAYS := 10
 const SAVE_FILE := "user://calendar_test_save.json"
 # sha256 of the TRACE_SEED golden trace. A change here is a behavior change:
 # update it only when that change is intended.
-const GOLDEN_HASH := "5e50d88580e2235588a095470f7dad3e8a7367b22668831be9b68dd2dbf6c06d"
+const GOLDEN_HASH := "2f7ce6cb512158a9bbe43e8f61c41e5708963af1ed8b529dbd023b01a1b81f9a"
 const PLE_WEEK_OF_MONTH := 4
 
 var _pass_count: int = 0
@@ -32,7 +32,7 @@ var _fired_today: Array[String] = []
 var _countdown_mismatches: int = 0
 
 # Lives run bookkeeping, written by _on_entry_fired.
-var _shows_by_week: Dictionary = {}   # "promo_id|absolute_week" -> Array["kind@dow"]
+var _shows_by_week: Dictionary = {}   # "promo_id|absolute_week" -> Array["show_id@dow" | "ple@dow"]
 var _hint_fires: Array = []          # [day, intensity] of each hint fired for the current wrestler
 var _ples: Dictionary = {}            # "promo_id|year|month" -> PLE payload
 var _rounds: Dictionary = {}          # "promo_id|year" -> Array[[day, round, final]]
@@ -65,6 +65,17 @@ func _ready() -> void:
 	_test_after_a_push()
 	_test_npc_push()
 	_test_gymhub_push()
+
+	print("\n[Test] --- Two shows, opponents by show ---")
+	_test_two_shows()
+	_test_episodes_per_week()
+	_test_opponent_by_show()
+	_test_rival_from_other_show()
+
+	print("\n[Test] --- Match odds without card position, the matchup read ---")
+	_test_odds_ignore_card_position()
+	_test_matchup_read()
+	_test_gymhub_matchup_read()
 
 	print("\n[Test] --- Tours: validation and cancellation ---")
 	_test_tour_validation()
@@ -351,6 +362,184 @@ func _test_gymhub_push() -> void:
 		"GymHub announces the push: %s" % text)
 	_assert(before.ends_with("| Opener") and contract.text.ends_with("| Undercard"),
 		"the contract bar names the card position (%s -> %s)" % [before, contract.text])
+	remove_child(hub)
+	hub.free()
+
+
+# ---------------------------------------------------------------------------
+# Two shows
+# ---------------------------------------------------------------------------
+
+# The promotion runs two shows. Every NPC is on exactly one home cast, and
+# each show has the same cast at every card position. A dead anchor's
+# replacement joins the same home show. The shows survive save/load.
+func _test_two_shows() -> void:
+	GM.new_game(TRACE_SEED)
+	var promo := RM.promotion()
+	var shows := promo.shows
+	var per_show := RosterManager.ANCHORS_PER_RANK / shows.size()
+	var bad: Array[String] = []
+	for show in shows:
+		for key in CardPosition.ORDER:
+			var cast := RM.get_cast(show, key)
+			var anchors := cast.filter(func(n: NPCResource): return n.category == "anchor").size()
+			if cast.size() != (RosterManager.ANCHORS_PER_RANK + RosterManager.CAREER_PER_RANK) / shows.size() or anchors != per_show:
+				bad.append("%s %s: %d (%d anchors)" % [show.id, key, cast.size(), anchors])
+	var homeless := RM.get_all_npcs().filter(func(n: NPCResource):
+		return shows.filter(func(s: ShowResource): return n.id in s.cast_ids).size() != 1)
+	_assert(shows.size() == 2 and bad.is_empty() and homeless.is_empty(),
+		"2 shows, each with 1 anchor and 2 career NPCs at every card position %s, every NPC on one home cast (%d not)" % [
+			str(bad), homeless.size()])
+
+	var dead: NPCResource = RM.get_anchors_for_rank("C")[1]
+	var home := promo.home_show(dead.id)
+	dead.lifespan_days = 1
+	RM.tick_day()
+	var replacement: NPCResource = RM.get_anchors_for_rank("C")[1]
+	_assert(replacement.id != dead.id and promo.home_show(replacement.id) == home and not (dead.id in home.cast_ids),
+		"a dead anchor leaves %s's cast and its replacement joins it" % home.display_name)
+
+	GM.load_state(GM.save_state())
+	var loaded := RM.promotion().shows.map(func(s: ShowResource): return [s.id, s.weekday, s.cast_ids.size()])
+	var before := shows.map(func(s: ShowResource): return [s.id, s.weekday, s.cast_ids.size()])
+	_assert(loaded == before, "the shows and their casts survive save/load %s" % str(loaded))
+
+
+# Each week of the calendar holds one TV episode per show, on the show's
+# weekday, carrying its id and name.
+func _test_episodes_per_week() -> void:
+	GM.new_game(TRACE_SEED)
+	var promo := RM.promotion()
+	var want: Array = promo.shows.map(func(s: ShowResource): return [s.weekday, s.id, s.display_name])
+	var bad: Array[String] = []
+	for wk in 8:
+		var got: Array = []
+		for day in range(wk * GameClock.DAYS_PER_WEEK, (wk + 1) * GameClock.DAYS_PER_WEEK):
+			var e := GM.schedule.show_on(day, promo.id)
+			if e != null and e.layer == ScheduledEntry.Layer.TV:
+				got.append([GameClock.day_of_week(day), e.payload["show_id"], e.payload["show_name"]])
+		if got != want:
+			bad.append("wk%d %s" % [wk + 1, str(got)])
+	_assert(bad.is_empty(), "8 weeks: one episode per show per week %s %s" % [str(want), str(bad)])
+
+
+# On an episode the opponent comes from that show's cast at the player's card
+# position, for both shows, at two card positions and over several seeds.
+func _test_opponent_by_show() -> void:
+	var bad: Array[String] = []
+	for game_seed in [TRACE_SEED, 1, 2, 3]:
+		for position in ["E", "C"]:
+			for show_index in 2:
+				GM.new_game(game_seed)
+				GM.current_wrestler_node.res.card_position = position
+				var show: ShowResource = RM.promotion().shows[show_index]
+				while SM.todays_show() == null or SM.todays_show().payload.get("show_id") != show.id:
+					GM.advance_day()
+				SM.run_show()
+				var opponent := RM.get_npc(GM.player_relationships.keys()[0])
+				if not (opponent.id in show.cast_ids and opponent.rank == position):
+					bad.append("seed %d %s %s: %s on %s at %s" % [
+						game_seed, show.id, position, opponent.id, RM.promotion().home_show(opponent.id).id, opponent.rank])
+	_assert(bad.is_empty(), "16 episodes: the opponent is on the worked show's cast at the player's card position %s" % str(bad))
+
+
+# A rival from the other show's cast comes first at the player's card
+# position, and at another position joins the draw from the worked show's cast.
+func _test_rival_from_other_show() -> void:
+	var faced := func(game_seed: int, rival_position: String) -> bool:
+		GM.new_game(game_seed)
+		var shows := RM.promotion().shows
+		while SM.todays_show() == null or SM.todays_show().payload.get("show_id") != shows[0].id:
+			GM.advance_day()
+		var rival: NPCResource = RM.get_cast(shows[1], rival_position)[0]
+		GM.get_player_relationship(rival.id).type = RelationshipRecord.TYPE_RIVAL
+		var before := rival.wins + rival.losses
+		SM.run_show()
+		return rival.wins + rival.losses == before + 1
+	var seeds := range(1, 13)
+	var same := seeds.filter(func(s: int): return faced.call(s, "E")).size()
+	var above := seeds.filter(func(s: int): return faced.call(s, "A")).size()
+	_assert(same == seeds.size(),
+		"12 episodes: an Opener faces their Opener rival from the other show every time (%d)" % same)
+	_assert(above > 0 and above < seeds.size(),
+		"12 episodes: a Main event rival from the other show is drawn some of the time, not every time (%d)" % above)
+
+
+# ---------------------------------------------------------------------------
+# Match odds and the matchup read
+# ---------------------------------------------------------------------------
+
+# Over 20 episodes, the player against an opponent with an equal combat
+# score: moving the opponent from Opener to Headliner changes nothing about
+# the match, and equal scores win about half the time.
+func _test_odds_ignore_card_position() -> void:
+	var differ: Array[String] = []
+	var wins := 0
+	for game_seed in range(1, 21):
+		GM.new_game(game_seed)
+		while SM.todays_show() == null:
+			GM.advance_day()
+		var res := GM.current_wrestler_node.res
+		var opponent := SM.todays_opponent()
+		for stat in StatDefs.CORE:
+			opponent.set_stat(stat, res.get(stat))
+		opponent.personality = res.personality
+		opponent.fatigue = res.fatigue
+		if not is_equal_approx(opponent.get_combat_score(), ShowManager.player_combat_score(GM.current_wrestler_node)):
+			differ.append("seed %d: scores differ" % game_seed)
+		var snap := GM.save_state()
+		var same_position := _player_match(SM.run_show())
+		GM.load_state(snap)
+		SM.todays_opponent().rank = "S"
+		var headliner := _player_match(SM.run_show())
+		if same_position != headliner:
+			differ.append("seed %d: %s vs %s" % [game_seed, str(same_position), str(headliner)])
+		wins += 1 if same_position[0] else 0
+	_assert(differ.is_empty(),
+		"20 episodes at equal combat scores: an Opener opponent and a Headliner one give the same result, margin and fame %s" % str(differ))
+	_assert(wins >= 6 and wins <= 14, "equal combat scores win about half the time (%d of 20)" % wins)
+
+
+func _player_match(result: ShowResult) -> Array:
+	var seg: ShowSegment = result.segments.filter(func(s: ShowSegment): return s.type == "match" and s.is_player)[0]
+	return [seg.player_won, seg.outcome_tier, seg.fame_delta]
+
+
+# The read comes from the combat-score gap alone, in four buckets.
+func _test_matchup_read() -> void:
+	var got: Array = []
+	for gap in [30.0, 5.0, 4.9, 0.0, -5.0, -5.1, -15.0, -15.1, -60.0]:
+		got.append(ShowManager.matchup_read(200.0 + gap, 200.0))
+	var want := ["Favored", "Favored", "Even", "Even", "Even", "Underdog", "Underdog", "Outclassed", "Outclassed"]
+	_assert(got == want, "gaps +30, +5, +4.9, 0, -5, -5.1, -15, -15.1, -60 read %s" % str(got))
+	_assert(ShowManager.matchup_read(45.0, 50.0) == ShowManager.matchup_read(545.0, 550.0),
+		"the same gap reads the same at Opener scores and at Headliner scores")
+
+
+# Before the match, GymHub's show button names the episode, the booked
+# opponent, their card position and the read; the match then runs against
+# that opponent.
+func _test_gymhub_matchup_read() -> void:
+	GM.new_game(TRACE_SEED)
+	while SM.todays_show() == null:
+		GM.advance_day()
+	var hub: Control = load("res://scenes/GymHub.tscn").instantiate()
+	add_child(hub)
+	var button: Button = hub.get_node("Actions/ShowButton")
+	var opponent := SM.todays_opponent()
+	var read := ShowManager.matchup_read(ShowManager.player_combat_score(GM.current_wrestler_node), opponent.get_combat_score())
+	var want := "Work %s: vs %s (%s), %s" % [
+		SM.todays_show().payload["show_name"], opponent.display_name, CardPosition.display_name(opponent.rank), read]
+	var text := button.text
+	var result := SM.run_show()
+	var faced: String = result.segments.filter(func(s: ShowSegment): return s.type == "match" and s.is_player)[0].participant_b
+	_assert(text == want and faced == opponent.display_name,
+		"GymHub reads \"%s\" before the match, and the match is against that opponent" % text)
+	GM.advance_day()
+	while SM.todays_show() != null:
+		GM.advance_day()
+	hub.call("_refresh_ui")
+	_assert(button.disabled and button.text == "No show today", "with no show today the show button is off (%s)" % button.text)
 	remove_child(hub)
 	hub.free()
 
@@ -925,24 +1114,22 @@ func _view_leaks(today: int) -> Array[String]:
 	return out
 
 
-# Every elapsed week: TV on the promotion's show_day, and on day 7 too if
-# it runs two shows; in week 4 of each month the day-7 slot is the PLE.
+# Every elapsed week: one episode of each show on its weekday, carrying the
+# show's id, and in week 4 of each month the PLE on day 7.
 func _check_show_placement(last_week: int) -> void:
 	var bad: Array[String] = []
 	var promo := RM.promotion()
 	for wk in range(1, last_week + 1):
-		var expected: Array = ["tv@%d" % promo.show_day]
+		var expected: Array = promo.shows.map(func(s: ShowResource): return "%s@%d" % [s.id, s.weekday])
 		if (wk - 1) % GameClock.WEEKS_PER_MONTH + 1 == PLE_WEEK_OF_MONTH:
 			expected.append("ple@7")
-		elif promo.weekly_show_count == 2:
-			expected.append("tv@7")
 		var got: Array = _shows_by_week.get("%s|%d" % [promo.id, wk], [])
 		expected.sort()
 		got.sort()
 		if got != expected:
 			bad.append("%s wk%d %s" % [promo.id, wk, str(got)])
 	_assert(bad.is_empty(),
-		"%d weeks: PLE only on week 4 day 7, TV on every scheduled day %s" % [
+		"%d weeks: each show's episode on its weekday with its id, PLE only on week 4 day 7 %s" % [
 			last_week, str(bad.slice(0, 5))
 		])
 
@@ -976,7 +1163,7 @@ func _on_entry_fired(e: ScheduledEntry) -> void:
 	_fired_today.append("%s:%s" % [e.kind, e.owner_id])
 	if e.layer in [ScheduledEntry.Layer.TV, ScheduledEntry.Layer.PLE]:
 		var key := "%s|%d" % [e.owner_id, GameClock.absolute_week(e.absolute_day)]
-		_shows_by_week.get_or_add(key, []).append("%s@%d" % [e.kind, GameClock.day_of_week(e.absolute_day)])
+		_shows_by_week.get_or_add(key, []).append("%s@%d" % [e.payload.get("show_id", e.kind), GameClock.day_of_week(e.absolute_day)])
 		if e.layer == ScheduledEntry.Layer.PLE:
 			_ples["%s|%d|%d" % [e.owner_id, GameClock.year(e.absolute_day), GameClock.month(e.absolute_day)]] = e.payload
 	elif e.kind == "tournament_round":
