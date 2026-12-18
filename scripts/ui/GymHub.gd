@@ -123,17 +123,22 @@ func _refresh_contract_label() -> void:
 	]
 
 
-# The button works today's episode or PLE, by name. It is off with none
-# today, and while a tour holds the day.
+# The button works today's episode or PLE, and names it, the booked opponent,
+# their card position and the matchup read. It is off with no show today, and
+# while a tour holds the day.
 func _refresh_show_button() -> void:
 	var wrestler: Wrestler = GM.current_wrestler_node
 	var show: ScheduledEntry = _sm().todays_show() if wrestler != null else null
 	show_button.disabled = show == null or GM.tour_today() != null
-	if show == null:
-		show_button.text = "No show today"
+	if show_button.disabled:
+		show_button.text = "No show today" if show == null else "Work %s" % show.payload["show_name"]
 		return
 
-	show_button.text = "Work %s" % show.payload["show_name"]
+	var opponent: NPCResource = _sm().todays_opponent()
+	show_button.text = "Work %s: vs %s (%s), %s" % [
+		show.payload["show_name"], opponent.display_name, CardPosition.display_name(opponent.rank),
+		ShowManager.matchup_read(ShowManager.player_combat_score(wrestler), opponent.get_combat_score()),
+	]
 	if int(wrestler.get_stat("fatigue")) >= 70:
 		show_button.text += " (Fatigued!)"
 

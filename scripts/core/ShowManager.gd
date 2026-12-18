@@ -8,9 +8,14 @@ class_name ShowManager
 
 signal show_completed(result: ShowResult)
 
-const RANK_ADVANTAGE_PER_TIER := 15.0
-const MATCH_ROLL_RANGE        := 40.0
-const PROMO_ROLL_RANGE        := 0.25
+const MATCH_ROLL_RANGE := 40.0
+const PROMO_ROLL_RANGE := 0.25
+
+# The matchup read: the lowest combat-score gap (player minus opponent) for
+# each read, best first; below the last is Outclassed. From measured win rates
+# (docs/experiments/matchup-odds.md): Favored wins 2 in 3 or more, Even 1 in 3
+# to 2 in 3, Underdog 1 in 10 to 1 in 3, Outclassed under 1 in 10.
+const MATCHUP_READS := [[5.0, "Favored"], [-5.0, "Even"], [-15.0, "Underdog"]]
 
 const FAME_WIN_DOMINANT  :=  5.0
 const FAME_WIN_CLEAN     :=  3.0
@@ -42,11 +47,11 @@ func run_show() -> ShowResult:
 		push_warning("ShowManager.run_show: no episode or PLE today")
 		return null
 
+	var opponent: NPCResource    = todays_opponent()
 	var rank: String             = GM.get_player_rank()
 	var promo: PromotionResource = RM.promotion()
 	var is_ple: bool             = show.layer == ScheduledEntry.Layer.PLE
-	# The show whose episode this is; null on a PLE, which is promotion-wide.
-	var home: ShowResource       = promo.get_show(show.payload.get("show_id", ""))
+	var home: ShowResource       = _home(show)
 	var result: ShowResult       = ShowResult.new()
 
 	result.promotion_name = promo.display_name
@@ -58,7 +63,7 @@ func run_show() -> ShowResult:
 
 	result.add_segment(_build_show_opener(result, promo))
 	result.add_segment(_resolve_player_promo(wrestler, rank, promo))
-	result.add_segment(_resolve_player_match(wrestler, rank, promo, home, is_ple))
+	result.add_segment(_resolve_player_match(wrestler, opponent, rank, promo, is_ple))
 
 	var bg_count: int = 2 if is_ple else 1
 	for _i in range(bg_count):
@@ -85,6 +90,25 @@ func run_show() -> ShowResult:
 # The calendar entry for the show the promotion runs today, or null.
 func todays_show() -> ScheduledEntry:
 	return GM.schedule.show_on(GM.absolute_day, RM.promotion().id)
+
+
+# The player's opponent on today's episode or PLE, or null with no show today.
+# Booked on first ask and kept on the show's entry, so the matchup read
+# GymHub shows before the match is about the match that runs.
+func todays_opponent() -> NPCResource:
+	var show := todays_show()
+	if show == null:
+		return null
+	var booked: NPCResource = RM.get_npc(show.payload.get("opponent_id", ""))
+	if booked == null:
+		booked = _pick_opponent(GM.get_player_rank(), _home(show))
+		show.payload["opponent_id"] = booked.id
+	return booked
+
+
+# The show whose episode entry this is; null for a PLE, which is promotion-wide.
+func _home(show: ScheduledEntry) -> ShowResource:
+	return RM.promotion().get_show(show.payload.get("show_id", ""))
 
 
 # ---------------------------------------------------------------------------
@@ -198,9 +222,9 @@ func _resolve_player_promo(
 
 func _resolve_player_match(
 	wrestler: Wrestler,
+	opponent: NPCResource,
 	rank: String,
 	promo: PromotionResource,
-	home: ShowResource,
 	is_ple: bool
 ) -> ShowSegment:
 	var seg: ShowSegment  = ShowSegment.new()
@@ -208,9 +232,7 @@ func _resolve_player_match(
 	seg.is_player         = true
 	seg.participant_a     = wrestler.get_display_name()
 
-	var rm: RosterManager       = get_node("/root/RM")
-	var opponent: NPCResource   = _pick_opponent(rank, home)
-	seg.participant_b           = opponent.display_name
+	seg.participant_b     = opponent.display_name
 
 	var is_title_match: bool = is_ple and int(wrestler.get_stat("fame")) >= 50
 	var title_name: String   = ""
@@ -219,17 +241,11 @@ func _resolve_player_match(
 		seg.is_title_match = true
 		seg.title_name     = title_name
 
-	var player_score: float   = _player_combat_score(wrestler)
+	var player_score: float   = player_combat_score(wrestler)
 	var opponent_score: float = opponent.get_combat_score()
-
-	var rank_diff: int = _rank_diff(rank, opponent.rank)
-	player_score += float(rank_diff) * RANK_ADVANTAGE_PER_TIER
-
-	var player_roll: float   = (GM.rng.randf() + GM.rng.randf()) * 0.5 * MATCH_ROLL_RANGE
-	var opponent_roll: float = (GM.rng.randf() + GM.rng.randf()) * 0.5 * MATCH_ROLL_RANGE
-
-	var player_final: float   = player_score   + player_roll
-	var opponent_final: float = opponent_score + opponent_roll
+	var finals: Array[float]  = roll_finals(player_score, opponent_score, GM.rng)
+	var player_final: float   = finals[0]
+	var opponent_final: float = finals[1]
 
 	var player_won: bool  = player_final >= opponent_final
 	var margin_pct: float = abs(player_final - opponent_final) / max(player_final, opponent_final)
@@ -404,7 +420,23 @@ func _pick_opponent(rank: String, home: ShowResource) -> NPCResource:
 # Score helpers
 # ---------------------------------------------------------------------------
 
-func _player_combat_score(wrestler: Wrestler) -> float:
+# A one-on-one match: each side's combat score plus its roll, and the higher
+# final wins (a tie goes to a). Card position never enters it (ADR 0002).
+# Returns [a_final, b_final].
+static func roll_finals(a_score: float, b_score: float, rng: RandomNumberGenerator) -> Array[float]:
+	var a_final := a_score + (rng.randf() + rng.randf()) * 0.5 * MATCH_ROLL_RANGE
+	var b_final := b_score + (rng.randf() + rng.randf()) * 0.5 * MATCH_ROLL_RANGE
+	return [a_final, b_final]
+
+
+static func matchup_read(player_score: float, opponent_score: float) -> String:
+	for r in MATCHUP_READS:
+		if player_score - opponent_score >= r[0]:
+			return r[1]
+	return "Outclassed"
+
+
+static func player_combat_score(wrestler: Wrestler) -> float:
 	var base: float = (
 		wrestler.get_stat("technique") * 0.25 +
 		wrestler.get_stat("power")     * 0.25 +
@@ -447,11 +479,6 @@ func _player_promo_personality_mod(personality: String) -> float:
 		"bitter":     return -0.10
 		"lethargic":  return -0.05
 	return 0.0
-
-
-func _rank_diff(player_rank: String, opponent_rank: String) -> int:
-	var order: Array = CardPosition.ORDER
-	return order.find(player_rank) - order.find(opponent_rank)
 
 
 # ---------------------------------------------------------------------------

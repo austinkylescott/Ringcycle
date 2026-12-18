@@ -21,7 +21,7 @@ const SCRAMBLE_DAYS := 10
 const SAVE_FILE := "user://calendar_test_save.json"
 # sha256 of the TRACE_SEED golden trace. A change here is a behavior change:
 # update it only when that change is intended.
-const GOLDEN_HASH := "602171106c4a7d4fffe2d9d597fcf81371757c1357d36e460d98cefa94782126"
+const GOLDEN_HASH := "2f7ce6cb512158a9bbe43e8f61c41e5708963af1ed8b529dbd023b01a1b81f9a"
 const PLE_WEEK_OF_MONTH := 4
 
 var _pass_count: int = 0
@@ -71,6 +71,11 @@ func _ready() -> void:
 	_test_episodes_per_week()
 	_test_opponent_by_show()
 	_test_rival_from_other_show()
+
+	print("\n[Test] --- Match odds without card position, the matchup read ---")
+	_test_odds_ignore_card_position()
+	_test_matchup_read()
+	_test_gymhub_matchup_read()
 
 	print("\n[Test] --- Tours: validation and cancellation ---")
 	_test_tour_validation()
@@ -458,6 +463,85 @@ func _test_rival_from_other_show() -> void:
 		"12 episodes: an Opener faces their Opener rival from the other show every time (%d)" % same)
 	_assert(above > 0 and above < seeds.size(),
 		"12 episodes: a Main event rival from the other show is drawn some of the time, not every time (%d)" % above)
+
+
+# ---------------------------------------------------------------------------
+# Match odds and the matchup read
+# ---------------------------------------------------------------------------
+
+# Over 20 episodes, the player against an opponent with an equal combat
+# score: moving the opponent from Opener to Headliner changes nothing about
+# the match, and equal scores win about half the time.
+func _test_odds_ignore_card_position() -> void:
+	var differ: Array[String] = []
+	var wins := 0
+	for game_seed in range(1, 21):
+		GM.new_game(game_seed)
+		while SM.todays_show() == null:
+			GM.advance_day()
+		var res := GM.current_wrestler_node.res
+		var opponent := SM.todays_opponent()
+		for stat in StatDefs.CORE:
+			opponent.set_stat(stat, res.get(stat))
+		opponent.personality = res.personality
+		opponent.fatigue = res.fatigue
+		if not is_equal_approx(opponent.get_combat_score(), ShowManager.player_combat_score(GM.current_wrestler_node)):
+			differ.append("seed %d: scores differ" % game_seed)
+		var snap := GM.save_state()
+		var same_position := _player_match(SM.run_show())
+		GM.load_state(snap)
+		SM.todays_opponent().rank = "S"
+		var headliner := _player_match(SM.run_show())
+		if same_position != headliner:
+			differ.append("seed %d: %s vs %s" % [game_seed, str(same_position), str(headliner)])
+		wins += 1 if same_position[0] else 0
+	_assert(differ.is_empty(),
+		"20 episodes at equal combat scores: an Opener opponent and a Headliner one give the same result, margin and fame %s" % str(differ))
+	_assert(wins >= 6 and wins <= 14, "equal combat scores win about half the time (%d of 20)" % wins)
+
+
+func _player_match(result: ShowResult) -> Array:
+	var seg: ShowSegment = result.segments.filter(func(s: ShowSegment): return s.type == "match" and s.is_player)[0]
+	return [seg.player_won, seg.outcome_tier, seg.fame_delta]
+
+
+# The read comes from the combat-score gap alone, in four buckets.
+func _test_matchup_read() -> void:
+	var got: Array = []
+	for gap in [30.0, 5.0, 4.9, 0.0, -5.0, -5.1, -15.0, -15.1, -60.0]:
+		got.append(ShowManager.matchup_read(200.0 + gap, 200.0))
+	var want := ["Favored", "Favored", "Even", "Even", "Even", "Underdog", "Underdog", "Outclassed", "Outclassed"]
+	_assert(got == want, "gaps +30, +5, +4.9, 0, -5, -5.1, -15, -15.1, -60 read %s" % str(got))
+	_assert(ShowManager.matchup_read(45.0, 50.0) == ShowManager.matchup_read(545.0, 550.0),
+		"the same gap reads the same at Opener scores and at Headliner scores")
+
+
+# Before the match, GymHub's show button names the episode, the booked
+# opponent, their card position and the read; the match then runs against
+# that opponent.
+func _test_gymhub_matchup_read() -> void:
+	GM.new_game(TRACE_SEED)
+	while SM.todays_show() == null:
+		GM.advance_day()
+	var hub: Control = load("res://scenes/GymHub.tscn").instantiate()
+	add_child(hub)
+	var button: Button = hub.get_node("Actions/ShowButton")
+	var opponent := SM.todays_opponent()
+	var read := ShowManager.matchup_read(ShowManager.player_combat_score(GM.current_wrestler_node), opponent.get_combat_score())
+	var want := "Work %s: vs %s (%s), %s" % [
+		SM.todays_show().payload["show_name"], opponent.display_name, CardPosition.display_name(opponent.rank), read]
+	var text := button.text
+	var result := SM.run_show()
+	var faced: String = result.segments.filter(func(s: ShowSegment): return s.type == "match" and s.is_player)[0].participant_b
+	_assert(text == want and faced == opponent.display_name,
+		"GymHub reads \"%s\" before the match, and the match is against that opponent" % text)
+	GM.advance_day()
+	while SM.todays_show() != null:
+		GM.advance_day()
+	hub.call("_refresh_ui")
+	_assert(button.disabled and button.text == "No show today", "with no show today the show button is off (%s)" % button.text)
+	remove_child(hub)
+	hub.free()
 
 
 func _set_record(who: Resource, fame: int, wins: int, losses: int) -> void:
