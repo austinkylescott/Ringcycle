@@ -4,7 +4,7 @@ extends Node
 # Tour payoff: what a tour is worth against the same days of training.
 #
 #   godot --headless --quiet --path . res://scenes/sim/TourPayoff.tscn -- --seeds=100 --out=<file.md>
-#   ... -- --mode=back_to_back --seeds=40 --out=<file.md>
+#   ... -- --mode=back_to_back --seeds=40 --out=<file.md> [--injury_chance=0.03]
 #
 # For each game seed, plays the calendar-experiments daily policy (work the
 # player's show unless fatigue is 70+, else CareerSimulator._choose_action)
@@ -50,6 +50,7 @@ func _ready() -> void:
 	var seeds := int(args.get("seeds", "100"))
 	var first := int(args.get("seed", "1"))
 	var back_to_back: bool = args.get("mode", "") == "back_to_back"
+	Wrestler.injury_chance = float(args.get("injury_chance", str(Wrestler.DEFAULT_INJURY_CHANCE)))
 	var t0 := Time.get_ticks_msec()
 	for s in range(first, first + seeds):
 		if back_to_back:
@@ -101,7 +102,7 @@ func _back_to_back_branch(snap: Dictionary, plan: String) -> Dictionary:
 		# no_overlap refuses the booking while a tour already holds tomorrow.
 		if plan != "train" and free and rested and GM.book_tour(tours[booked % tours.size()])["blocked"].is_empty():
 			booked += 1
-		if free and SM.todays_show() != null and res.fatigue < REST_FATIGUE:
+		if free and SM.todays_show() != null and res.fatigue < REST_FATIGUE and res.injury_days_left == 0:
 			shows += 1
 		if _play_day():
 			return {}
@@ -119,6 +120,7 @@ func _write_back_to_back(path: String, seeds: int, secs: float) -> void:
 	var md: Array[String] = []
 	md.append("# Back-to-back tours against a balanced plan\n")
 	md.append("Written by `scripts/sim/tour_payoff.gd --mode=back_to_back`: %d game seeds, %d samples skipped (death in the window), %.0f s.\n" % [seeds, _skipped, secs])
+	md.append("Injury chance per roll at %d+ fatigue: %.3f.\n" % [Wrestler.INJURY_FATIGUE, Wrestler.injury_chance])
 	md.append("Each row is the mean change over %d days from the same saved state. Fatigue is the value at the window's end. A balanced plan plays the daily policy for %d days between tours.\n" % [BACK_TO_BACK_DAYS, BALANCED_GAP])
 	for stage in BACK_TO_BACK_AGES:
 		md.append("## %s, age %d\n" % [stage, BACK_TO_BACK_AGES[stage]])
