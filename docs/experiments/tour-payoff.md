@@ -1,6 +1,6 @@
 # Tour payoff: a tour against the same days of training
 
-Tours are built (`scripts/core/Tours.gd`). Three numbers in `Tours.DEFAULT_TUNING` wait on the operator: how big the gains are, what fatigue a tour day costs, and whether the move is guaranteed. This document gives the numbers for each option and picks nothing.
+Tours are built (`scripts/core/Tours.gd`). This document holds the numbers the operator decided the tour tuning on, and the decisions.
 
 The full tables are in `data/tour_payoff.md`, which the runner writes.
 
@@ -54,13 +54,28 @@ Absolute numbers for one cell, Strong Style at Pro age over 29 days:
 - **Training is slow under this policy.** It gains about 0.9 core points a day, because shows, weekend rest and fatigue rests take most days. A tour day at x1.0 gives up to 5 points before fatigue.
 - **The focus stats move far more than the totals.** Training spreads its gains over six stats. A tour puts all of its gains into two. At x1.0 and +3 fatigue, Strong Style gives power and toughness 6.5 times what training gives them.
 - **Fatigue is the brake.** Going from +0 to +3 fatigue a day takes about a third off the gain, because efficiency falls as fatigue climbs. Going from +3 to +6 takes off about 10% more. At +0 a tour is free gains, and the rest gap warning means nothing.
-- **Missed shows cost little fame today.** The train branch worked 4 shows in the window and gained 1 to 2 fame from them. The tour's completion fame (2 to 6) outweighs that. At Legend age fame sits near its cap of 100, so neither branch moves it much.
+- **Missed shows cost little fame today.** The train branch worked 4 shows in the window and gained 1 to 2 fame from them. The completion fame this run paid (2 to 6) outweighed that, which is why the operator cut it. At Legend age fame sits near its cap of 100, so neither branch moves it much.
 - **Tours are the only source of moves.** Nothing else appends to `learned_moves`. A Rookie's pool holds 4 moves, a Pro's 8, and a Legend's 12 to 17.
 
-## Open questions for the operator
+## Back-to-back tours (40 seeds, measured)
 
-1. **Gain size.** x0.5 makes a 14-day tour about equal to training at Pro age, so the block barely pays. With fatigue on, x1.0 makes a tour 1.6 to 2.8 times training on total stats, and x1.5 makes it 2.5 to 4 times. The current default is x1.0.
-2. **Fatigue per tour day.** +0 makes a tour free. +3 takes about a third off the gains. +6 takes a little more and leaves the monster no more tired at the end of the recovery week than +3. The current default is +4.
-3. **Move.** Guaranteed means one move per completed tour, and with tours the only move source, the move pool fills at the pace the player tours. Rolled (for example 50%) makes moves rarer and keeps the pool from emptying in one life. The current default is guaranteed (`move_chance` 1.0).
+A throwaway variant of the runner played 120 days from the same saved state, x1.0 gains and +3 fatigue, booking the next tour the day after the last one ended. Tour fame was still 6, 4 and 2 here.
 
-Not asked, but the numbers raise it: nothing caps how often the player tours. At x1.0, back-to-back tours with the 3 rest days would likely beat training across a whole life. That is inferred from the table, not run.
+| Age | Plan | Core stats | Fame | Fatigue at end | Shows worked |
+|---|---|---|---|---|---|
+| Pro | Train and work shows | +107 | +10 | 57 | 17 |
+| Pro | Strong Style, back to back | +269 | +30 | 100 | 0 |
+| Pro | Rotate all three tours | +270 | +24 | 86 | 0 |
+| Pro | Tour, then rest 7 days | +240 | +17 | 96 | 6 |
+
+Rookie age reads the same. Fatigue has no teeth: at 100 it only lowers training efficiency to 30%. And tours out-earned shows on fame.
+
+## Operator decisions (2026-12-18)
+
+1. **Gain size: x1.0.**
+2. **Fatigue per tour day: +3.**
+3. **Move: rolled.** Each tour carries a `move_chance` (Strong Style and Lucha 50%, Dojo Camp 0%). Later, stat values, the tour's style and the species will move the odds, and other move sources may come (for example beating an opponent who used the move).
+4. **Tour fame is cut below what shows pay:** Strong Style 6 to 2, Lucha 4 to 2, Dojo Camp 2 to 0. Tours are for stats and moves; shows are how a wrestler rises.
+5. **Fatigue gets teeth:** at 80+ fatigue, tour days and matches roll for injury, starting near 3% a day. A severe injury cancels the rest of the tour. Not built yet; tracked in issue #8.
+
+The tables above were run with the old fame values and a guaranteed move. Stat gains are unaffected; the Fame and Moves columns in `data/tour_payoff.md` are not current.
