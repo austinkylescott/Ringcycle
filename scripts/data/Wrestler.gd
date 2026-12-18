@@ -235,10 +235,43 @@ func record_hint(day: int, channel: String, text: String) -> void:
 	res.hints_seen.append({"day": day, "channel": channel, "text": text})
 
 
-# Call when an injury event fires.
+# At INJURY_FATIGUE or more fatigue, each tour day and each match rolls
+# injury_chance for an injury (ADR 0003). SEVERE_SHARE of injuries are severe.
+# The payoff runner overrides injury_chance (--injury_chance).
+const INJURY_FATIGUE := 80
+const DEFAULT_INJURY_CHANCE := 0.04
+const SEVERE_SHARE := 0.25
+const INJURY_REST_DAYS := {"minor": 7, "severe": 28}
+static var injury_chance: float = DEFAULT_INJURY_CHANCE
+
+
+# One injury roll: "" (no injury, or fatigue under INJURY_FATIGUE), "minor" or
+# "severe". Draws from rng only at INJURY_FATIGUE or more.
+func roll_injury(rng: RandomNumberGenerator) -> String:
+	if res == null or get_stat("fatigue") < INJURY_FATIGUE:
+		return ""
+	var r := rng.randf()
+	if r >= injury_chance:
+		return ""
+	var severity := "severe" if r < injury_chance * SEVERE_SHARE else "minor"
+	record_injury(severity)
+	return severity
+
+
+func is_injured() -> bool:
+	return injury_days_left() > 0
+
+
+func injury_days_left() -> int:
+	return res.injury_days_left if res != null else 0
+
+
+# Call when an injury event fires. It forces INJURY_REST_DAYS[severity] rest days.
 func record_injury(severity: String = "minor") -> void:
 	if res == null:
 		return
+	res.injury = severity
+	res.injury_days_left = INJURY_REST_DAYS[severity]
 	res.injuries_sustained += 1
 	var pressure_event := "injury_minor" if severity == "minor" else "injury_severe"
 	apply_personality_pressure(pressure_event)
@@ -320,10 +353,17 @@ func age_one_day() -> void:
 	on_day_passed()
 
 
-# Called after age_one_day. Ticks down active effect durations.
+# Called after age_one_day. Ticks down active effect durations and the forced
+# rest days of an injury. An injured wrestler is laid up: no action, and no
+# fatigue recovery, so an injury never resets a tired wrestler for free.
 func on_day_passed() -> void:
 	if res == null:
 		return
+
+	if is_injured():
+		res.injury_days_left -= 1
+		if res.injury_days_left == 0:
+			res.injury = ""
 
 	var expired: Array[StatEffect] = []
 	for effect in res.active_effects:

@@ -102,6 +102,7 @@ signal hint_shown(channel: String, text: String)
 signal lifespan_revealed(wrestler: Wrestler, source: String)
 signal tour_completed(tour_id: String, move: String)
 signal player_pushed(from_position: String, to_position: String)
+signal wrestler_injured(severity: String, rest_days: int)
 
 
 # ---------------------------------------------------------------------------
@@ -326,10 +327,17 @@ func _hint_params() -> Dictionary:
 	}
 
 
+# An injured wrestler sits the tour day out. A fresh injury sits out today too,
+# and a severe one ends the tour unpaid.
 func _on_tour_day(e: ScheduledEntry) -> void:
 	var w := current_wrestler_node
 	var tour_id: String = e.payload["tour_id"]
-	w.add_stats(Tours.daily_delta(w, tour_id))
+	if not w.is_injured():
+		var injury := roll_player_injury()
+		if injury == "severe":
+			return
+		if injury == "":
+			w.add_stats(Tours.daily_delta(w, tour_id))
 	if e.last_day() != absolute_day:
 		return
 	var t: Dictionary = Tours.TABLE[tour_id]
@@ -340,6 +348,26 @@ func _on_tour_day(e: ScheduledEntry) -> void:
 	w.apply_personality_pressure("tour_completed")
 	SL.log_event("TOUR COMPLETED — %s%s" % [t["name"], ", learned %s" % move if move != "" else ""])
 	emit_signal("tour_completed", tour_id, move)
+
+
+# The injury roll for a tour day or a match (Wrestler.roll_injury). A severe
+# injury cancels each player tour with a day from tomorrow through the last
+# laid-up day: the rest of the current tour, and any later tour the injury
+# overlaps. A tour that starts after the injury heals stays booked.
+func roll_player_injury() -> String:
+	var w := current_wrestler_node
+	var severity := w.roll_injury(rng)
+	if severity == "":
+		return ""
+	SL.log_event("INJURED — %s, %s: %d days of rest" % [w.get_display_name(), severity, w.res.injury_days_left])
+	if severity == "severe":
+		var last_rest_day := absolute_day + w.injury_days_left() - 1
+		for e: ScheduledEntry in schedule.entries_for(ScheduledEntry.OWNER_PLAYER, "tour"):
+			if e.last_day() > absolute_day and e.absolute_day <= last_rest_day:
+				schedule.remove(e.id)
+				SL.log_event("CANCELLED — tour on %s" % GameClock.label(e.absolute_day))
+	emit_signal("wrestler_injured", severity, w.res.injury_days_left)
+	return severity
 
 
 func _on_surprise(e: ScheduledEntry) -> void:
