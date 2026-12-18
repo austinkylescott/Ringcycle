@@ -151,6 +151,10 @@ func _test_golden() -> void:
 	var run_ms := Time.get_ticks_msec() - started_ms
 	var hash := "\n".join(golden).sha256_text()
 	print("[Test] INFO: golden %d-day run took %d ms, hash %s" % [GOLDEN_DAYS, run_ms, hash])
+	# Set GOLDEN_TRACE_OUT to a file path to diff the trace across a hash change.
+	var out_path := OS.get_environment("GOLDEN_TRACE_OUT")
+	if out_path != "":
+		FileAccess.open(out_path, FileAccess.WRITE).store_string("\n".join(golden) + "\n")
 
 	_assert(_run_trace(TRACE_SEED, GOLDEN_DAYS) == golden, "two uninterrupted runs give identical %d-day traces" % GOLDEN_DAYS)
 	_assert(hash == GOLDEN_HASH, "golden trace hash is unchanged (got %s)" % hash)
