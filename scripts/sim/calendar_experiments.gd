@@ -405,7 +405,9 @@ func _on_entry_fired(e: ScheduledEntry) -> void:
 			_year["ple" if e.kind == "ple" else "tv"] += 1
 			if e.layer == ScheduledEntry.Layer.PLE:
 				_close_title_cycle()
-			elif Titles.is_contender_night(today, RM.promotion().ple_week) and _in_title_picture():
+			elif _cur["picture"] == 0 and Titles.is_contender_night(today, RM.promotion().ple_week) and _in_title_picture():
+				# The night that first puts the player in the picture: contender
+				# outright, or booked into a No. 1 Contender's match.
 				_cur["picture"] = 1
 				if RM.promotion().titles().any(func(t: TitleResource): return t.contender_id == GM.PLAYER_ID):
 					_cur["outright"] = 1
