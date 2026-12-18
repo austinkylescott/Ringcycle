@@ -9,6 +9,9 @@ class_name ShowManager
 # ---------------------------------------------------------------------------
 
 signal show_completed(result: ShowResult)
+# A title match is booked: ids are its entrants, the champion first when the
+# title is held.
+signal title_match_booked(title: TitleResource, ids: Array)
 
 const MATCH_ROLL_RANGE := 40.0
 const PROMO_ROLL_RANGE := 0.25
@@ -542,6 +545,7 @@ func _title_match_entrants(title: TitleResource, show: ShowResource, busy: Array
 func _book_title_match(title: TitleResource, ids: Array, day: int) -> Array:
 	if ids.size() < 2:
 		return []
+	title_match_booked.emit(title, ids)
 	if GM.PLAYER_ID in ids:
 		title.booked = {"kind": "title", "day": day, "ids": ids}
 	else:
