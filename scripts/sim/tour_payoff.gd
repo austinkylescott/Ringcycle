@@ -62,7 +62,7 @@ func _run_seed(game_seed: int) -> void:
 			_add(stage, tour_id, "train", train, train, tour_id)
 			for g in GAIN_SCALES:
 				for f in FATIGUE_PER_DAY:
-					Tours.tuning = {"gain_scale": g, "fatigue_per_day": f, "move_chance": 1.0}
+					Tours.tuning = {"gain_scale": g, "fatigue_per_day": f}
 					var r := _branch(snap, tour_id, days)
 					if not r.is_empty():
 						_add(stage, tour_id, "x%.1f gains, +%d fatigue/day" % [g, f], r, train, tour_id)
@@ -70,7 +70,7 @@ func _run_seed(game_seed: int) -> void:
 		GM.load_state(snap)
 
 
-# Plays one window from snap. Returns the end state, or {} if the monster
+# Plays one window from snap. Returns the end state, or {} if the wrestler
 # died in it or the tour was refused.
 func _branch(snap: Dictionary, tour_id: String, days: int) -> Dictionary:
 	GM.load_state(snap)
@@ -93,7 +93,7 @@ func _branch(snap: Dictionary, tour_id: String, days: int) -> Dictionary:
 	return end
 
 
-# One day of the daily policy. Returns true if the monster died.
+# One day of the daily policy. Returns true if the wrestler died.
 func _play_day() -> bool:
 	var w := GM.current_wrestler_node
 	if GM.tour_today() == null:

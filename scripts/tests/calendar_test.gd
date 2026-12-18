@@ -63,6 +63,7 @@ func _ready() -> void:
 	_test_prune()
 	_test_tour_days()
 	_test_tour_interrupted()
+	_test_tour_move_roll()
 	_test_gymhub_tour()
 
 	print("\n[Test] --- Death hints, decline, life band ---")
@@ -252,7 +253,7 @@ func _test_cancel_on_death_and_retire() -> void:
 
 
 # A booked tour holds exactly its days, raises only its focus stats, and pays
-# its fame and move on the last day.
+# its fame and its move roll on the last day.
 func _test_tour_days() -> void:
 	GM.new_game(TRACE_SEED)
 	var t: Dictionary = Tours.TABLE["strong_style"]
@@ -277,9 +278,9 @@ func _test_tour_days() -> void:
 		"the tour holds %d days and frees the next (held %d)" % [t["days"], held])
 	_assert(moved == ["power", "toughness"] and after["power"] - before["power"] > 0,
 		"only the focus stats rise on tour %s" % str(moved))
-	_assert(completed.size() == 1 and completed[0][1] != "" and completed[0][1] in res.learned_moves
-		and res.fame == fame_before + t["fame"],
-		"completion pays the fame and teaches a move %s" % str(completed))
+	_assert(completed.size() == 1 and res.fame == fame_before + t["fame"]
+		and (completed[0][1] == "" or completed[0][1] in res.learned_moves),
+		"completion pays the fame and keeps any move it rolls %s" % str(completed))
 
 
 # Retiring on tour keeps the daily gains and loses the completion reward.
@@ -302,8 +303,31 @@ func _test_tour_interrupted() -> void:
 	_assert(not GM.schedule.has(tour_id) and completed.is_empty(),
 		"retiring on tour cancels the rest of it and its completion")
 	_assert(res.power > power_before and res.learned_moves.is_empty(),
-		"the retired monster keeps 5 days of gains (%d -> %d) and learns no move" % [power_before, res.power])
+		"the retired wrestler keeps 5 days of gains (%d -> %d) and learns no move" % [power_before, res.power])
 
+
+
+# The move is a roll against the tour's move_chance, from the species pool.
+func _test_tour_move_roll() -> void:
+	GM.new_game(TRACE_SEED)
+	var w := GM.current_wrestler_node
+	var r := RandomNumberGenerator.new()
+	r.seed = 7
+	var learned := 0
+	var outside_pool := 0
+	for _i in 1000:
+		var m := Tours.roll_move(w, "strong_style", r)
+		if m != "":
+			learned += 1
+			if not m in w.res.species.move_pool:
+				outside_pool += 1
+	var dojo := 0
+	for _i in 200:
+		if Tours.roll_move(w, "dojo_camp", r) != "":
+			dojo += 1
+	_assert(learned > 430 and learned < 570 and outside_pool == 0,
+		"Strong Style teaches a species move about half the time (%d / 1000)" % learned)
+	_assert(dojo == 0, "Dojo Camp never teaches a move (%d / 200)" % dojo)
 
 func _test_gymhub_tour() -> void:
 	GM.new_game(TRACE_SEED)

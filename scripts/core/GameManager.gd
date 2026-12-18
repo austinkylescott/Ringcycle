@@ -344,11 +344,9 @@ func _on_tour_day(e: ScheduledEntry) -> void:
 		return
 	var t: Dictionary = Tours.TABLE[tour_id]
 	w.add_to_stat("fame", t["fame"])
-	var move := ""
-	if t["teaches_move"] and rng.randf() < Tours.tuning["move_chance"]:
-		move = Tours.next_move(w)
-		if move != "":
-			w.res.learned_moves.append(move)
+	var move := Tours.roll_move(w, tour_id, rng)
+	if move != "":
+		w.res.learned_moves.append(move)
 	w.apply_personality_pressure("tour_completed")
 	SL.log_event("TOUR COMPLETED — %s%s" % [t["name"], ", learned %s" % move if move != "" else ""])
 	emit_signal("tour_completed", tour_id, move)
