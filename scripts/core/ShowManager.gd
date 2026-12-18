@@ -243,11 +243,11 @@ func _resolve_player_match(
 
 	var player_score: float   = player_combat_score(wrestler)
 	var opponent_score: float = opponent.get_combat_score()
-	var finals: Array[float]  = roll_finals(player_score, opponent_score, GM.rng)
+	var finals: Array[float]  = roll_finals([player_score, opponent_score], GM.rng)
 	var player_final: float   = finals[0]
 	var opponent_final: float = finals[1]
 
-	var player_won: bool  = player_final >= opponent_final
+	var player_won: bool  = winner_index(finals) == 0
 	var margin_pct: float = abs(player_final - opponent_final) / max(player_final, opponent_final)
 	var was_upset: bool   = player_won and opponent_score > player_score * 1.2
 
@@ -420,13 +420,23 @@ func _pick_opponent(rank: String, home: ShowResource) -> NPCResource:
 # Score helpers
 # ---------------------------------------------------------------------------
 
-# A one-on-one match: each side's combat score plus its roll, and the higher
-# final wins (a tie goes to a). Card position never enters it (ADR 0002).
-# Returns [a_final, b_final].
-static func roll_finals(a_score: float, b_score: float, rng: RandomNumberGenerator) -> Array[float]:
-	var a_final := a_score + (rng.randf() + rng.randf()) * 0.5 * MATCH_ROLL_RANGE
-	var b_final := b_score + (rng.randf() + rng.randf()) * 0.5 * MATCH_ROLL_RANGE
-	return [a_final, b_final]
+# A match of any size: each wrestler's combat score plus their roll, in
+# entrant order. Card position never enters it (ADR 0002). With two scores it
+# is the one-on-one match; at equal scores each of N wins 1 time in N.
+static func roll_finals(scores: Array, rng: RandomNumberGenerator) -> Array[float]:
+	var finals: Array[float] = []
+	for s in scores:
+		finals.append(s + (rng.randf() + rng.randf()) * 0.5 * MATCH_ROLL_RANGE)
+	return finals
+
+
+# The index of the highest final. A tie goes to the earlier entrant.
+static func winner_index(finals: Array[float]) -> int:
+	var best := 0
+	for i in range(1, finals.size()):
+		if finals[i] > finals[best]:
+			best = i
+	return best
 
 
 static func matchup_read(player_score: float, opponent_score: float) -> String:

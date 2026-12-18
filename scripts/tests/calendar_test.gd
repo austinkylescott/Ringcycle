@@ -76,6 +76,7 @@ func _ready() -> void:
 	_test_odds_ignore_card_position()
 	_test_matchup_read()
 	_test_gymhub_matchup_read()
+	_test_multi_way_results()
 
 	print("\n[Test] --- Tours: validation and cancellation ---")
 	_test_tour_validation()
@@ -542,6 +543,44 @@ func _test_gymhub_matchup_read() -> void:
 	_assert(button.disabled and button.text == "No show today", "with no show today the show button is off (%s)" % button.text)
 	remove_child(hub)
 	hub.free()
+
+
+# A match of N wrestlers: the same seed gives the same finals, the winner is
+# one of the N, each of N at equal scores wins about 1 time in N, and a
+# stronger entrant wins more than that. Two scores are the one-on-one match.
+func _test_multi_way_results() -> void:
+	var rng := RandomNumberGenerator.new()
+	var again := RandomNumberGenerator.new()
+	rng.seed = TRACE_SEED
+	again.seed = TRACE_SEED
+	var finals := ShowManager.roll_finals([100.0, 120.0, 90.0, 110.0], rng)
+	_assert(finals == ShowManager.roll_finals([100.0, 120.0, 90.0, 110.0], again) and finals.size() == 4,
+		"the same seed gives the same Fatal 4-Way finals %s" % str(finals))
+	var rolls := 6000
+	var off: Array[String] = []
+	for n in [2, 3, 4]:
+		var scores: Array = []
+		scores.resize(n)
+		scores.fill(100.0)
+		var wins: Array = []
+		wins.resize(n)
+		wins.fill(0)
+		for _i in rolls:
+			var w := ShowManager.winner_index(ShowManager.roll_finals(scores, rng))
+			if w < 0 or w >= n:
+				off.append("%d-way winner index %d" % [n, w])
+				break
+			wins[w] += 1
+		for c in wins:
+			if absf(float(c) / rolls - 1.0 / n) > 0.03:
+				off.append("%d-way shares %s" % [n, str(wins)])
+				break
+	_assert(off.is_empty(), "%d rolls each of 2, 3 and 4 equal scores: the winner is an entrant and each wins about 1 in N %s" % [rolls, str(off)])
+	var strong := 0
+	for _i in rolls:
+		if ShowManager.winner_index(ShowManager.roll_finals([110.0, 100.0, 100.0, 100.0], rng)) == 0:
+			strong += 1
+	_assert(float(strong) / rolls > 0.4, "10 points above three equals wins a Fatal 4-Way more than 1 in 4 (%.2f)" % (float(strong) / rolls))
 
 
 func _set_record(who: Resource, fame: int, wins: int, losses: int) -> void:
