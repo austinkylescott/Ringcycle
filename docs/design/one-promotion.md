@@ -1,6 +1,6 @@
 # One promotion: design
 
-Status: decided by the operator on 2026-12-18. Build-order steps 1 to 4 are built; the rest is not. The decision and why it was made are in `docs/adr/0001-one-promotion-two-shows.md` and `docs/adr/0002-card-position-never-sets-match-odds.md`. The words are defined in `GLOSSARY.md`. This document is the build plan.
+Status: decided by the operator on 2026-12-18. Build-order steps 1 to 6 are built. The decision and why it was made are in `docs/adr/0001-one-promotion-two-shows.md` and `docs/adr/0002-card-position-never-sets-match-odds.md`. The words are defined in `GLOSSARY.md`. This document is the build plan.
 
 ## Before the build
 
@@ -53,8 +53,8 @@ When a wrestler qualifies for both shows' titles, they challenge on the show the
 2. Push rule for the player and NPCs, replacing the contract offer and the NPC roster transfer. Built.
 3. Two shows with home casts. Opponent selection by show and card position. Built.
 4. Remove `RANK_ADVANTAGE_PER_TIER`. Add the matchup read. Built: thresholds and win rates in `docs/experiments/matchup-odds.md`.
-5. Titles per show, No. 1 Contender's matches with a multi-way resolver, title shots and defenses.
-6. Rerun the calendar experiments. Measure:
+5. Titles per show, No. 1 Contender's matches with a multi-way resolver, title shots and defenses. Built: the rules are `Titles`, the booking is `ShowManager.book_episode` and `book_ple`.
+6. Rerun the calendar experiments. Built: the numbers are in `docs/experiments/titles.md`. Measure:
    - appearances and fame against today's numbers;
    - title shots per PLE cycle, against the 2 to 3 cycle target;
    - win rates by stat gap, against "comparable stats, about 50/50".
