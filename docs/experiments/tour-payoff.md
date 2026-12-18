@@ -70,24 +70,28 @@ Absolute numbers for one cell, Strong Style at Pro age over 29 days:
 "$G" --headless --quiet --path . res://scenes/sim/TourPayoff.tscn -- --mode=back_to_back --seeds=100 --out="$(pwd -W)/docs/experiments/data/tour_payoff_back_to_back.md" > b2b.log 2>&1
 ```
 
-`--injury_chance=<p>` overrides the chance per roll. 100 seeds take 31 s on this machine (measured). The full table, with fame, fatigue, shows, tours and moves, is in `data/tour_payoff_back_to_back.md`.
+`--injury_chance=<p>` overrides the chance per roll. 100 seeds take 43 s on this machine (measured). The full table, with fame, fatigue, shows, tours and moves, is in `data/tour_payoff_back_to_back.md`.
 
-Core-stat gain over the 120 days. "Before" is the runner's first commit, with no injury rolls. "After" adds the rolls at 4% (issue #8).
+Core-stat gain over the 120 days, on the titles build (two TV shows a week, so the policy works about 31 shows in 120 days where it worked 17 before). "No rolls" is `--injury_chance=0`. "4%" is the injury rolls of issue #8.
 
-| Age | Plan | Before | After | Injuries after |
+| Age | Plan | No rolls | 4% | Injuries at 4% |
 |---|---|---|---|---|
-| Rookie | train | +106.4 | +106.4 | 0 |
-| Rookie | strong_style chained | +292.6 | +213.2 | 3.1 |
-| Rookie | rotate chained | +279.8 | +201.2 | 3.1 |
-| Rookie | rotate balanced | +224.9 | +191.8 | 1.9 |
-| Pro | train | +106.3 | +106.3 | 0 |
-| Pro | strong_style chained | +271.3 | +192.7 | 3.1 |
-| Pro | rotate chained | +271.1 | +194.1 | 3.0 |
-| Pro | rotate balanced | +234.5 | +202.7 | 1.6 |
+| Rookie | train | +106.3 | +106.3 | 0 |
+| Rookie | strong_style chained | +259.4 | +190.6 | 3.0 |
+| Rookie | rotate chained | +259.9 | +192.1 | 2.9 |
+| Rookie | rotate balanced | +234.0 | +211.3 | 1.3 |
+| Pro | train | +107.0 | +107.0 | 0 |
+| Pro | strong_style chained | +253.3 | +188.3 | 3.0 |
+| Pro | rotate chained | +254.9 | +190.3 | 2.9 |
+| Pro | rotate balanced | +224.3 | +195.8 | 1.5 |
 
-Chained Strong Style against the balanced plan went from 1.30x to 1.11x at Rookie age and from 1.16x to 0.95x at Pro age. Pro Strong Style chained before (+271 over 100 seeds) matches the throwaway's +269 over 40.
+Chained Strong Style against the balanced plan goes from 1.11x to 0.90x at Rookie age and from 1.13x to 0.96x at Pro age. Chained tours no longer beat the balanced plan, so the 4% chance stays. The balanced plan loses less (10% and 13%) because its 14-day gaps bring fatigue under 80 and it rolls about half as often.
 
-### How the injury tuning was chosen (40 seeds unless noted)
+The runner books each next tour the day the wrestler is free, so it never holds a later tour while injured. A severe injury's cancel rule (below) does not move these numbers.
+
+On the earlier one-show-a-week build the same runner measured chained against balanced at 1.30x to 1.11x (Rookie) and 1.16x to 0.95x (Pro). Those runs start from different saved states (the titles build plays the first 150 and 700 days differently), so the cells do not compare one for one.
+
+### How the injury tuning was chosen (40 seeds unless noted, on the one-show-a-week build)
 
 - **Forced rest recovers no fatigue.** In a first build, an injured day recovered fatigue like the Rest action. Injuries then raised chained gains, at every chance tried: Pro chained went from +269 with no rolls to +312 at 3% and +373 at 20%. The rest pulled a wrestler stuck at 100 fatigue (30% efficiency) back to where tour days pay well. An injured wrestler is now laid up. They do nothing, and their fatigue stays where it was.
 - **Durations and chance.** These are the ratios of chained Strong Style to balanced, Rookie / Pro.
@@ -106,6 +110,6 @@ The chosen values are 7 and 28 days at 4%. At 3%, Rookie chained still beat bala
 2. **Fatigue per tour day: +3.**
 3. **Move: rolled.** Each tour carries a `move_chance` (Strong Style and Lucha 50%, Dojo Camp 0%). Later, stat values, the tour's style and the species will move the odds, and other move sources may come (for example beating an opponent who used the move).
 4. **Tour fame is cut below what shows pay:** Strong Style 6 to 2, Lucha 4 to 2, Dojo Camp 2 to 0. Tours are for stats and moves; shows are how a wrestler rises.
-5. **Fatigue gets teeth:** at 80+ fatigue, tour days and matches roll for injury (issue #8). Built at 4% a roll, with a quarter of injuries severe. A minor injury lays the wrestler up for 7 days and a severe one for 28, with no fatigue recovery. A severe injury also cancels the rest of the tour and its completion reward. See the back-to-back section above.
+5. **Fatigue gets teeth:** at 80+ fatigue, tour days and matches roll for injury (issue #8). Built at 4% a roll, with a quarter of injuries severe. A minor injury lays the wrestler up for 7 days and a severe one for 28, with no fatigue recovery. A severe injury also cancels the rest of the tour and its completion reward, and any later tour with a day inside the injury. A tour that starts after the wrestler heals stays booked. See the back-to-back section above.
 
 The per-tour tables at the top were run with the old fame values, a guaranteed move and no injury rolls. Their Fame and Moves columns, and `data/tour_payoff.md`, are not current. The back-to-back tables are.
