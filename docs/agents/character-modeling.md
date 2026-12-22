@@ -1,0 +1,53 @@
+# Character modeling in Ringcycle
+
+## Assign one result per agent
+
+Give each agent a separate job name, a single form, a baseline and one review question. Start parallel worktrees from the same commit containing the inputs. Check that the named baseline actually exists there. Keep two alternatives for one form independent. For sequential refinement, start the next pass from the selected result.
+
+Copy this assignment into an agent thread and replace the second line with one command from the examples.
+
+```text
+Follow docs/agents/character-modeling.md through handoff. Work only in the candidate printed by start.
+python scripts/character_pass.py start cubbyte Cubbyte wrist-a --base 10-rigged --focus "Check wrist volume during a forward reach" --keep "Eyes 08, snouts 09, connected fingers 10, feet, proportions and rig hierarchy"
+Return a comparison, the package path, validation evidence and remaining differences. Leave current and archive untouched.
+```
+
+Two independent first builds can use these assignments.
+
+```sh
+python scripts/character_pass.py start cubbyte Bearrate first-a --base new --focus "Reconstruct Bearrate from both references" --keep "Reference proportions, markings, palette and family resemblance"
+python scripts/character_pass.py start cubbyte Bearchive first-b --base new --focus "Reconstruct Bearchive from both references" --keep "Reference proportions, markings, palette and family resemblance"
+```
+
+Run from the repository root with Python 3.10+. Blender's bundled Python works. Only the comparison helper needs Pillow 10.1+. Use the interpreter and environment that have the dependency. Locate Blender and Godot locally. The examples use the v2 pair in `art/<family>/current/<Form>`. Set `--official` and `--concept` independently for other versions. Add a new family's original PNGs using the same naming pattern before starting a job.
+
+## Build in the printed package
+
+1. Read `pass.json`. It records the review question, protected features and input hashes. If the job exists, resume only your own assignment. Use another name for an alternative. The candidate directory itself reserves the name within a checkout. Use unique names across worktrees too.
+2. Inspect the PS1 concept first, then the official illustration. Measure silhouette, relative scale, face landmarks, limb reach, pivots, appendages and accessories. Record ratios, inferred depth and uncertainties in `references/construction/measurements.md`. Use original PS1 models as technical references only. For ambiguous views, generate individual turnaround and construction sheets in `references/orthographic`. Include front/rear A-pose, profiles, three-quarters, overhead head and facial and extremity studies. Reject invented details against the original art.
+3. For a revision, inspect the prior model and its validation images. The starter copies scripts and preview sources only. Bring forward valid construction notes, supplementary sheets and any hand-authored source assets from that form. For manual Blender work, save a separate copy and relink or pack textures locally. For a first build, use Cubbyte 10 as a packaging example. Design the geometry, skeleton, camera, tests and preview for the actual anatomy. Cubbyte's two rigs, part sizes, hard-coded labels and pose frames are specific to Cubbyte.
+4. Keep all writes inside your job, including temporary renders and engine caches. Use a unique temporary directory per run. Inspect inherited scripts for relative paths, shared logs, output names, version labels, dependencies and machine-specific GPU assumptions. Never run a generator against the baseline. Leave family READMEs, archives, gameplay and sibling jobs to the coordinator.
+5. Make a focused change. Render the matched pose and inspect front, profile, reverse and a close-up that exposes the failure. For hands inspect the palm, side, back and extended wrist. For eyes inspect both obliques and a straight-on gaze. Compare every protected feature against the baseline. Repeat until the change helps in motion and rotation. Record regressions and reject weaker attempts. Keep the original baseline available even when a newer pass exists.
+
+## Shared art and validation criteria
+
+- Build original full-depth low-poly volumes in a neutral A-pose. Use coherent connections, real pivots and appropriate rigid or blended weights. Check untextured recognition. Aim for 800–2,000 triangles per body, documenting justified exceptions. Preserve character-specific digit counts and markings.
+- Use original nearest-filtered albedo atlases. Start at 128² per body or 256² shared. Keep expressions editable. Exclude baked light, shadows, emission, billboards, projected concept art and borrowed meshes. Use conventional lit materials.
+- Save editable Blender source and textures. Export a clean skinned GLB with animation, no studio or shadow geometry. Keep the preview as a separate Godot project with orbit, light and pose controls. Test the installed engine, hierarchy, independent controls for multi-body characters, clip playback, filtering and two light directions.
+- Render the actual geometry for all validation. Match scale, camera and placement before comparing. Retain the native concept canvas. Include both reference poses, seven rest views, clay, wire, checker, atlas, full rotation, proof triptych and direct pair. Generated art stays in references. Test head turns and tilt, overhead reach, forward reach, flex, stride, deep crouch and guard. Inspect contact, clipping, normals, UV stretch, attachments and silhouette. Adapt the contact checks to the anatomy. Fix and repeat failed cases. Record any inapplicable test and its substitute explicitly.
+- Use the file names in `scripts/character_pass.py check` and the Cubbyte package. Run `python scripts/character_pass.py compare PACKAGE` after rendering `validation/comparisons/Concept.png`. It writes the reference pair on a first build or baseline / concept / candidate on a revision. Include a direct pair on revisions too. Add same-scale detail crops for the review question.
+- Run `python scripts/character_pass.py check PACKAGE` last. It checks required files, pinned reference bytes and basic GLB structure. It cannot judge likeness, detect stale renders, verify actual engine behavior or approve a design. Report missing evidence even when the command passes.
+
+## Handoff and selection
+
+Write the package README with the following headings. Return the comparison first, then the candidate path and any branch or commit needed to retrieve it. Include the complete candidate in a worktree handoff.
+
+| Heading | Evidence |
+| --- | --- |
+| Decision requested | One question, baseline, focus and links to matched comparison and close-ups |
+| Changes | Specific geometry, UV, rig, pose and camera changes. Name protected features and how each was checked |
+| Asset | Per-body triangles, atlases, materials, rig hierarchy, export settings and expression controls |
+| Verification | Rebuild commands, tool versions, animation frames, inspection views, contact checks and Godot captures. Distinguish passed, failed and untested |
+| Remaining differences | Largest mismatch, motion limits, budget exceptions and next useful experiment |
+
+The coordinator compares alternatives at the same scale, records the user's selection and carries approved features into the next brief. A completed test run alone does not imply artistic approval. For a selected revision, confirm current still matches its baseline. Reconcile any concurrent changes before promotion. Only the coordinator moves the selected job directory, including its .gdignore, to the next free `current/<Form>/NN-rigged` within that family. Preserve the previous numbered package under `archive/models/<Form>/` to avoid collisions between forms. Leave legacy Cubbyte archives in place. Update the family README once, verify links and rerun the package check. Keep rejected alternatives out of current.
