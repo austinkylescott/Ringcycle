@@ -17,3 +17,4 @@ Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agen
 - If I don't yet know what I want: grill-with-docs
 - If the task is clear: implement. For a hard bug: diagnosing-bugs
 - Use pstack only when I type /pstack:poteto-mode, and during that run use its skills, not the Matt Pocock versions.
+  In T3 Code, read `~/.cursor/rules/pstack-models.mdc` if present before assigning roles in that run and follow its model and effort settings.
