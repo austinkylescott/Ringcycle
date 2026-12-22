@@ -14,6 +14,8 @@ Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agen
 
 ## Which skills to use
 
+- Character art: before starting, revising, reviewing or promoting a Blender/Godot monster, follow [the character workflow](docs/agents/character-modeling.md). Parallel agents own separate candidates.
+
 - If I don't yet know what I want: grill-with-docs
 - If the task is clear: implement. For a hard bug: diagnosing-bugs
 - Use pstack only when I type /pstack:poteto-mode, and during that run use its skills, not the Matt Pocock versions.
