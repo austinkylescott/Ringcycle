@@ -9,10 +9,10 @@ import numpy as np
 import geometry as G, markings as K
 
 SIZE = 128
-COLOUR = dict(red=(194, 32, 40), cream=(228, 198, 154), white=(246, 240, 236), ink=(42, 36, 37), trim=(92, 84, 88), steel=(200, 189, 177), green=(112, 194, 50), claw=(240, 219, 172),
-              gum=(112, 26, 34), tongue=(244, 78, 90), tooth=(240, 236, 230), gloss=(62, 56, 62), lid=(150, 24, 31), hurt=(120, 18, 26), pad=(120, 21, 28))
+COLOUR = dict(red=(194, 32, 40), cream=(228, 198, 154), white=(246, 240, 236), ink=(42, 36, 37), trim=(92, 84, 88), steel=(200, 189, 177), green=(112, 194, 50), shade=(62, 128, 34), claw=(240, 219, 172),
+              gum=(112, 26, 34), tongue=(244, 78, 90), tooth=(240, 236, 230), gloss=(62, 56, 62), lid=(150, 24, 31), pad=(120, 21, 28))
 # chart -> texels per unit of body height
-DENSITY = dict(forehead=92, faceL=60, faceR=60, eyeL=150, eyeR=150, cheekL=108, cheekR=108, snout=80, bridge=90, earL=52, earR=52, nose=48, chest=60, belt=100, cuffL=60, cuffR=60, glyph=64)
+DENSITY = dict(forehead=92, faceL=60, faceR=60, eyeL=104, eyeR=104, cheekL=100, cheekR=100, snout=80, bridge=90, earL=52, earR=52, nose=48, chest=60, belt=100, cuffL=60, cuffR=60, glyph=64)
 CELLS = ["pad", "claw", "gum", "tongue", "tooth", "ink"]           # flat 6 x 6 patches
 FUR = 26                                                    # shared fur tile, texels
 
@@ -90,6 +90,13 @@ def layout(b):
                     n = b.pose[seg][0].T @ -G.VIEW[2]
                 elif name in ("bridge", "chest", "glyph"):  # half way, so the sides that camera never sees keep usable texels
                     n = n + b.pose[seg][0].T @ -G.VIEW[2]; n /= np.linalg.norm(n)
+                if name[:-1] == "eye":                      # rows and columns lie between level from the front and level in the concept, nearer the concept
+                    n = sum(np.cross(P[b.f[i][1]] - P[b.f[i][0]], P[b.f[i][2]] - P[b.f[i][0]]) for i in faces); n /= np.linalg.norm(n)
+                    V = b.pose[seg][0].T @ G.VIEW.T * (np.array([[-1], [1], [1]]) if name[-1] != G.NEAR[b.j] else 1); side = np.sign(V[0, 0])
+                    on = lambda a, ray: (a - ray * (a @ n) / (ray @ n)) / np.linalg.norm(a - ray * (a @ n) / (ray @ n))      # slide along the sight line onto the plate
+                    front = np.array([0, 1., 0]); across = on(np.array([1., 0, 0]), front) + 2 * on(V[:, 0] * side, V[:, 2]); climb = on(np.array([0, 0, 1.]), front) + 2 * on(-V[:, 1], V[:, 2])
+                    M = np.linalg.pinv(np.stack([across / np.linalg.norm(across), climb / np.linalg.norm(climb)], 1))
+                    flat[name] = {i: np.array([M @ P[v] * [d, -d] for v in b.f[i]]) for i in faces}; continue
                 right = right - n * (right @ n); right /= np.linalg.norm(right); up = np.cross(n, right)
                 flat[name] = {i: np.array([[P[v] @ right * d, -P[v] @ up * d] for v in b.f[i]]) for i in faces}
     return charts, flat
@@ -150,11 +157,7 @@ def rules(b, chart, face, local, names, expression):
         here = local * [1, 1, 1]; far = local[..., 0] * sign < 0
         seen = local.copy(); seen[..., 0] = np.abs(local[..., 0]) * sign
         px = pixels(seen); entries = K.FACE_SEEN[j]
-        if expression != "Base":
-            entries = [e for e in entries if e[0] not in ("green", "white")]
         stamp(names, px, entries); one = names.copy(); stamp(one, px, K.FACE_ONE_SIDE[j]); stamp_far = names.copy(); stamp(stamp_far, px, K.FACE_FAR[j]); names[far] = stamp_far[far]; names[~far] = one[~far]
-        if expression != "Base":
-            eye(names, px, j, expression)
     elif chart == "forehead":
         stamp(names, pixels(local), K.FOREHEAD[j])
     elif chart in ("earL", "earR"):
@@ -177,16 +180,16 @@ def rules(b, chart, face, local, names, expression):
                 names[mine & (np.linalg.norm(local - P.mean(0), axis=-1) < .027 * k)] = "steel"
 
 
-def eye(names, px, j, expression):
-    """Eye variants, drawn inside the same black mask."""
-    cx, cy, flip = ((360, 336, 1), (890, 407, -1))[j]
-    q = (px - [cx, cy]) * [flip, 1]; x, y = q[..., 0], q[..., 1]
-    if expression == "Blink":
-        names[(np.abs(x) < 22) & (np.abs(y - 2 + .25 * x) < 3)] = "lid"
-    if expression == "Angry":
-        names[(np.abs(x) < 18) & (y > -2 - .35 * x) & (y < 11)] = "white"; names[(np.abs(x + 2) < 8) & (y > -1 - .35 * x) & (y < 11)] = "green"; names[(np.abs(x + 2) < 3.5) & (y > 0 - .35 * x) & (y < 9)] = "ink"
-    if expression == "Hurt":
-        names[(x > -16) & (x < 17) & (np.abs(np.abs(y) - (x + 16) * .32) < 3.2)] = "white"
+def eye(names, local, b, side, expression):
+    """Set the eye's texel grid into the mask. names and local hold 4 x 4 samples per texel."""
+    j = b.j; art = K.EYES[j][expression]; h, w = names.shape[0] // 4, names.shape[1] // 4; sign = 1 if side == "L" else -1
+    x, z = np.array(K.EYE_AT[j]) * b.k; middle = local[1::4, 1::4]
+    row, col = np.unravel_index(np.argmin((middle[..., 0] * sign - x) ** 2 + (middle[..., 2] - z) ** 2), (h, w))
+    for r, line in enumerate(art):
+        for c, mark in enumerate(line):
+            y, q = row + r - len(art) // 2, col + sign * (c - len(line) // 2)
+            if mark != "." and 0 <= y < h and 0 <= q < w:
+                names[y * 4:y * 4 + 4, q * 4:q * 4 + 4] = dict(k="ink", d="shade", g="green", w="white", r="lid")[mark]
 
 
 def write(b, folder):
@@ -230,6 +233,10 @@ def write(b, folder):
                 row = (gy < 2) & (names == "ink"); names[row] = "trim"
             if n == "nose":
                 up = np.array([np.cross(*(np.array(b.v[b.f[i][q]]) - b.v[b.f[i][0]] for q in (1, 2)))[2] > .5 * np.linalg.norm(np.cross(*(np.array(b.v[b.f[i][q]]) - b.v[b.f[i][0]] for q in (1, 2)))) for i in range(len(b.f))]); names[up[face]] = "gloss"
+            if n[:-1] in ("eye", "cheek"):                  # an eye is a few texels across: averaged ones turn its pupil grey
+                names = names[1::4, 1::4].repeat(4, 0).repeat(4, 1)
+            if n[:-1] == "eye":
+                eye(names, local, b, n[-1], expression)
             blocks = names.reshape(h, 4, w, 4).transpose(0, 2, 1, 3).reshape(h, w, 16)
             for y in range(h):
                 for x in range(w):

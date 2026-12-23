@@ -207,9 +207,11 @@ CUFFED = [dict(a4=(192, 530), a3=(212, 550)), dict(c4=(1172, 508), c3=(1153, 556
 # raised palm, rotation and origin in the scene. Rows of claws and knuckles give its axes, the outline of the fist its last turn (fit/fist.py)
 FISTS = [([[.3688, -.5459, .7523], [-.7677, .2773, .5776], [-.524, -.7906, -.3168]], [-.819, -.464, .9344]),
          ([[.1629, .8448, -.5096], [.8275, .1643, .5369], [.5373, -.5091, -.6723]], [.9331, -.1742, 1.1842])]
-THICK = [(.1, .07), (.09, .07)]                                          # how far the palm side of the finger tips lies behind the back of the hand. The younger folds them flat on the palm
+THICK = [(.13, .12), (.12, .11)]                                          # how far the palm side of the finger tips lies behind the back of the hand. The younger folds them flat on the palm
+WIDER = .16                                                 # broader claw roots than traced on each side: the illustration's claws are thick
 PAD = [.09, .06]                                            # how far the heel of the palm stands out
 BULK = [dict(UpArm=1.1, Fore=1.1, Shin=1.14), dict(Shin=1.12)]   # the illustration's mass, on top of the solved widths
+GRIN, BROW = .05, .04                                      # the younger's laugh, see head()
 SLIDE = [.06, .11]                                          # how far the thick deltoid is pushed into the chest
 LIFT = [(0, -.5, 1), (0, -.87, .5)]                          # which way the front of the raised arm faces, in the torso frame
 
@@ -297,8 +299,8 @@ def head(b):
                   ["BrM", "I+", "B+", "T+"], ["T+", "F+", "B+"], ["F+", "L+", "MC+", "B+"], ["L+", "Ct+", "MC+"], ["Ct+", "Cb+", "J0+", "MC+"],
                   ["Cb+", "J0+", "NK"], ["J0+", "J1+", "JB+", "NK"], ["JB+", "BL", "NK"]])
     skull += [["BrM", "T+", "T-"], ["T+", "T-", "F-", "F+"], ["F+", "F-", "L-", "L+"], ["L+", "L-", "Ct-", "Ct+"], ["Ct+", "Ct-", "Cb-", "Cb+"], ["Cb+", "Cb-", "NK"]]
-    if b.j:                                                 # the mouth corner lies deeper on the same sight line, so the grin opens in profile too
-        r, _ = b.pose["Head"]; p["MC-"] = p["MC-"] + .07 * k * (r.T @ VIEW[2]); p["MC+"] = p["MC-"] * [-1, 1, 1]
+    if b.j:                                                 # the mouth corner lies deeper on the same sight line, so the grin opens in profile too. The corners turn up and the brow sits flatter than traced: the illustration laughs, the concept snarls
+        r, _ = b.pose["Head"]; p["MC-"] = p["MC-"] + .07 * k * (r.T @ VIEW[2]) + A(0, 0, GRIN) * k; p["BrM"] = p["BrM"] + A(0, 0, BROW) * k; p["MC+"] = p["MC-"] * [-1, 1, 1]
     if b.j:                                                 # the younger laughs: cut the mouth open and give it a hollow
         lips = ["MC+", "L+", "L-", "MC-", "Ct-", "Ct+"]
         skull = [f for f in skull if set(f) not in ({"L+", "Ct+", "MC+"}, {"L-", "Ct-", "MC-"}, {"L+", "L-", "Ct-", "Ct+"})]
@@ -349,7 +351,6 @@ def head(b):
         between = lambda m, n, t: depth(m) * (1 - t) + depth(n) * t
         lower, upper = depth("Ct-") + .015, between("MC-", "L-", .7) + .015
         tooth((931, 449), (950, 446), (940, 468), upper, .02); tooth((983, 443), (999, 441), (990, 462), depth("L+") + .02, .015)
-        tooth((957, 445), (965, 444), (961, 456), depth("L-") + .02, .01); tooth((969, 443), (977, 442), (973, 454), depth("L-") + .03, .01)
         tooth((931, 510), (944, 510), (939, 489), lower, .015); tooth((965, 509), (975, 509), (970, 489), depth("Ct+") + .015, .015)
         c, w, back = (p["Ct+"] + p["Ct-"]) / 2, abs(p["Ct+"][0] - p["Ct-"][0]) * .42, p["gCt+"][1]
         T = {}
@@ -432,20 +433,14 @@ def sink(points, names, out, scale, move, k):
     return list(new)
 
 
-def digit(b, seg, bone, root, side, tip, base, tag, fat, floor=False):
-    """A finger or toe with its claw. The claw is a leaf shape whose root sits inside the digit, so it can never come off the skin.
-    base: a point inside the paw. root, side, tip: middle and half width of the visible claw base, and its point."""
-    axis = unit(tip - root); long = np.linalg.norm(tip - root); side = side - axis * (side @ axis); r = np.linalg.norm(side); side = side / r; up = np.cross(axis, side)
-    base = root - unit(root - base) * max(np.linalg.norm(root - base), 2.1 * r)      # shorter than this the joint folds through itself
-    along = root - base; along = unit(along - side * (along @ side)); rise = np.cross(along, side); rise = rise * np.sign(rise @ up + 1e-9)
-    ring = lambda name, at, w, h, up_=up: {f"{name}{i}": at + r * (w * np.cos(i * np.pi / 3) * side + h * np.sin(i * np.pi / 3) * up_) for i in range(6)}
-    stand = (lambda pts: {n: v * [1, 1, 0] + [0, 0, max(v[2], 0)] for n, v in pts.items()}) if floor else lambda pts: pts
-    bend = root - along * r * .55 - axis * r * .55           # the last joint: between the finger's direction and the claw's
-    out = along - axis; out = out / max(np.linalg.norm(out), .35); bend = bend + out * r * .28     # the inside of the bend stays open, the knuckle stands out
-    skin = ring("a", base, fat[0], fat[1], rise) | ring("b", bend, fat[0], fat[1] * .82, unit(rise + up)) | ring("c", root + axis * r * .15, 1.14, 1.14)
-    b.solid(seg, stand(skin), loft([[f"{c}{i}" for i in range(6)] for c in "abc"]), tag, bone, "fur")
-    horn = ring("a", root - axis * r * .5, .8, .8) | ring("b", root + axis * long * .28, .93, .93) | dict(tip=tip)
-    b.solid(seg, stand(horn), loft([[f"{c}{i}" for i in range(6)] for c in "ab"], False) + [[f"a{i}" for i in range(6)]] + [["tip", f"b{i}", f"b{(i + 1) % 6}"] for i in range(6)], "toe" if floor else "claw", bone, "claw")
+def claw(b, seg, bone, face, tip, root, tag, k):
+    """A pyramid that stands on the paw's end face, so it cannot come off or break through. face(q, d) is a point of that face:
+    root is a point inside the paw. q runs across the claw from 0 to 1, d from the outer edge of the face to the inner one."""
+    n = {c: face(q, d) for c, q, d in (("a", .24, .1), ("b", .76, .1), ("c", 1, .42), ("d", .74, .88), ("e", .26, .88), ("f", 0, .42))}
+    n = {c: v + unit(root - v) * .012 * k for c, v in n.items()}; c = list(n)
+    if tag == "toe":
+        n = {i: v * [1, 1, 0] + [0, 0, max(v[2], .002 * k)] for i, v in n.items()}
+    b.solid(seg, n | dict(tip=tip), [["tip", c[i], c[(i + 1) % 6]] for i in range(6)] + [c], tag, bone, "claw")
 
 
 def fingers(b, side):
@@ -460,7 +455,10 @@ def fingers(b, side):
     shape = hull(b.j, [n + near for n in HAND])
     heel = top - along * .01 * b.k - back * .004 * b.k
     under = lambda row, thick, narrow: np.array([tuck(v, shape, 20) for v in row.mean(0) + narrow * (row - row.mean(0)) - back * thick * b.k])
-    rows = {"h": heel, "k": mid, "r": tip, "H": under(heel, THICK[b.j][0], .75), "K": under(mid, THICK[b.j][0], .85), "R": under(tip, THICK[b.j][1], .9)}
+    # the end face is square to the claws, so they stand on it whatever way they point
+    d = b.at["Digits." + near]; claws = unit(sum(M["Digits"][:3, :3] @ (d[f"t{i}"] - (d[f"l{i}"] + d[f"r{i}"]) / 2) for i in (1, 2, 3)))
+    toward = -back * 1.0 - along * .5; deep = unit(toward - claws * (toward @ claws)) * THICK[b.j][1] * b.k
+    rows = {"h": heel, "k": mid, "r": tip, "H": under(heel, THICK[b.j][0], .75), "K": under(mid, THICK[b.j][0], .85), "R": tip.mean(0) + .9 * (tip - tip.mean(0)) + deep}
     inv = np.linalg.inv(M["Digits"]); out = {c + r: (inv @ np.append(v, 1))[:3] * [g * h, 1, 1] for r, row in rows.items() for c, v in zip("abc", row)}
     return out | {c + "r": b.at["Digits." + side][c + "r"] for c in "abc"}
 
@@ -500,11 +498,8 @@ def arm(b, side):
         block = shrinkwrap(*b.pose["Digits." + side], block, ["ak", "bk", "ck"], b.j)
     T = np.linalg.inv(b.rest_rel("Palm." + side, "Digits." + side))    # the block starts on the palm's own end corners
     block |= {c + "h": (T @ np.append(pts[c + "1"], 1))[:3] for c in "abc"}
-    if b.j and not near:                                    # close the side of the younger's fist: the inner edge reaches the palm's lower corner
-        block["aH"] = (T @ np.append(pts["f1"], 1))[:3]
-    for c in "abc":                                         # the block stops short of the finger tips, so three fingers show
-        for row, start in (("r", "k"), ("R", "K")):
-            block[c + row] = block[c + row] * .55 + block[c + start] * .45
+    if b.j:                                                 # the younger's heel is set a little wider than the palm on the thumb side, so no gap opens there
+        block["aH"] = block["ah"] + .5 * (block["bH"] - block["bh"]); block["ah"] = block["ah"] + .25 * (block["ah"] - block["bh"])
     ring = lambda r: [c + r for c in "abc"] + [c + r.upper() for c in "cba"]
     b.solid("Digits." + side, block, loft([ring(r) for r in "hkr"]), "paw", lambda n: {"r": finger, "k": knuckle, "h": hand}[n[-1].lower()], lambda f: "pad" if all(n[-1].isupper() for n in f) else "fur")
     # heel of the palm: a pad that fills the hollow behind the curled claws
@@ -517,9 +512,10 @@ def arm(b, side):
     b.solid("Palm." + side, heel, loft([["i" + n for n in q], ["o" + n for n in q]]), "paw", hand, "pad")
     for i in (1, 2, 3):
         l, r, t = d[f"l{i}"], d[f"r{i}"], d[f"t{i}"]
-        s = (0, .5, 1)[i - 1]; across = lambda row: block["a" + row] * (1 - s) + block["c" + row] * s
-        base = across("k") * .6 + across("K") * .4; base = base + .24 * (block["bk"] * .6 + block["bK"] * .4 - base)      # outer fingers start inside the block
-        digit(b, "Digits." + side, finger, (l + r) / 2, (r - l) / 2 * 1.08, t, base, "paw", (1.32, 1.25))
+        row = lambda r_, s: block["a" + r_] + (block["b" + r_] - block["a" + r_]) * 2 * s if s < .5 else block["b" + r_] + (block["c" + r_] - block["b" + r_]) * (2 * s - 1)
+        near_ = lambda v: min(np.linspace(.03, .97, 48), key=lambda s: np.linalg.norm(row("r", s) - v)); s0, s1 = near_(l), near_(r)
+        s0, s1 = np.clip([s0 - WIDER * (s1 - s0), s1 + WIDER * (s1 - s0)], .02, .98)
+        claw(b, "Digits." + side, finger, lambda q, e: row("r", s0 + (s1 - s0) * q) * (1 - e) + row("R", s0 + (s1 - s0) * q) * e, t, sum(block[c] for c in ("ak", "ck", "aK", "cK")) / 4, "claw", k)
 
 
 def leg(b, side):
@@ -537,17 +533,12 @@ def leg(b, side):
         p[n] = p[n] * [1, 1, 0]
     for a, c in (("Ho", "So"), ("Hi", "Si")):               # a plain heel, no step
         p[a] = p[c] * [1, 1, 0] + A(0, -.01, 0) * k
-    front = {n: p[n] for n in ("R2", "R3", "G1", "G4")}     # the toe face the concept shows. The foot stops short of it, so three toes stand out
-    inward = unit(((p["fo0"] + p["fi0"]) / 2 - (p["R2"] + p["R3"]) / 2) * [1, 1, 0])
-    for n in ("R1", "R2", "R3", "R4", "G1", "G4"):
-        p[n] = p[n] + inward * .085 * k - A(0, 0, 0 if n[0] == "G" else .012) * k
     b.solid("Foot." + side, p, [quad(0), ["fo0", "fi0", "R3", "R2"], ["fo0", "R2", "R1"], ["fi0", "R4", "R3"], ["fo0", "R1", "So", "bo0"], ["fi0", "R4", "Si", "bi0"], ["R1", "G1", "Ho", "So"], ["R4", "G4", "Hi", "Si"],
                                 ["bo0", "So", "Si", "bi0"], ["So", "Ho", "Hi", "Si"], ["R1", "R2", "G1"], ["R3", "R4", "G4"], ["R2", "R3", "G4", "G1"], ["G1", "G4", "Hi", "Ho"]], "foot", "Foot." + side, "fur")
     for i, tip in enumerate(tips):                          # roots sit in the toe face, evenly spread between its corners
         t = (.17, .5, .83)[i]
-        top_, low_ = front["R2"] * (1 - t) + front["R3"] * t, front["G1"] * (1 - t) + front["G4"] * t
-        root = top_ * .52 + low_ * .48
-        digit(b, "Foot." + side, "Foot." + side, root, unit(front["G4"] - front["G1"]) * .049 * k, tip * [1, 1, 0], root + inward * .15 * k + A(0, 0, .05) * k, "foot", (1.4, 1.5), True)
+        across = lambda a, c, q: p[a] + (p[c] - p[a]) * (t + (q - .5) * .33)
+        claw(b, "Foot." + side, "Foot." + side, lambda q, e: across("R2", "R3", q) * (.88 - e * .88) + across("G1", "G4", q) * (.12 + e * .88), tip * [1, 1, 0], (p["fo0"] + p["fi0"]) / 2 * [1, 1, .5], "toe", k)
 
 
 # ---------------------------------------------------------------- skeleton: where each segment rests in the A-pose

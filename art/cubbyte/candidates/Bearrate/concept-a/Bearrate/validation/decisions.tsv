@@ -66,3 +66,10 @@ ts	phase	decision	why	evidence	result
 2026-12-23T17:46:06Z	mass	arms 10 percent and shins 12 to 14 percent wider, higher neck and shoulders on the older	illustration wins on mass	blender/geometry.py BULK	kept
 2026-12-23T17:46:06Z	tail	short pointed tail on its own bone	asked for by the user, neither reference shows one	validation/turntable/Spin.mp4	kept, 23 bones
 2026-12-23T17:46:07Z	spin	spin video shows a turn in the concept pose and a turn at rest, 1120 x 720, 10 s	the user judges the model in 3D from it	validation/turntable/Spin.mp4	now required by the skill and the character workflow
+2026-12-23T18:08:16Z	paws	one solid block per paw, claws are six-sided pyramids standing on its end face	the user wants the concept's blocky shapes, separate fingers had too many edges	validation/close	kept, about 520 fewer triangles per bear
+2026-12-23T18:08:17Z	paws	plain cones sunk into the block	simplest claw	poked through the block's back	rejected
+2026-12-23T18:08:17Z	paws	younger's heel row set wider on the thumb side	a slit opened on the back of the open hand	validation/close/Younger-HandOpenBack.png	kept, after five other placements failed to close it
+2026-12-23T18:08:17Z	face	traced concept eyes, lidded eyes and a squint, each projected from the concept camera	the user found the round eyes startled and crazed	variant sheets, not kept	rejected, skewed and grey from the front
+2026-12-23T18:08:18Z	face	eyes placed texel by texel in small grids, one per expression	PS1 faces are hand-placed, and must read from every side	blender/markings.py	kept, no texel averaging on eyes and cheeks
+2026-12-23T18:08:18Z	face	younger: corners of the mouth raised, brow flatter, two middle teeth and the dark cheek mark removed	steep brow and fangs read as a snarl, the mood should be excited	validation/close/Younger-HeadFront.png	kept
+2026-12-23T18:08:19Z	face	older: low lid, white only to the sides, one plain smirk line	the mood should be confident	validation/close/Older-HeadFront.png	kept
