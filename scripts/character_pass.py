@@ -59,10 +59,12 @@ def start(args):
         (package / dest).parent.mkdir(parents=True)
         shutil.copyfile(ref, package / dest)
     if args.base != "new":
-        for pattern in ("blender/*.py", "godot/project.godot", "godot/preview/*"):
+        for pattern in ("blender/*.py", "blender/fit/*", "godot/project.godot", "godot/preview/*"):
             for file in baseline.glob(pattern):
                 if file.is_file():
-                    shutil.copyfile(file, package / file.relative_to(baseline))
+                    dest = package / file.relative_to(baseline)
+                    dest.parent.mkdir(exist_ok=True)
+                    shutil.copyfile(file, dest)
     record = dict(family=args.family, form=args.form, job=args.job, baseline=args.base,
                   focus=args.focus, preserve=args.keep, baseline_render=previous,
                   references={key: digest(value) for key, value in inputs.items()})
@@ -161,6 +163,47 @@ def check(package):
     print("Package inventory and GLB structure passed. Review the renders and engine tests separately.")
 
 
+def promote(package):
+    """Move a selected candidate to current and its baseline to the archive. The user decides when."""
+    check(package)
+    info = json.loads((package / "pass.json").read_text(encoding="utf8"))
+    form, base = name(info["form"]), name(info["baseline"])
+    family = ART / name(info["family"])
+    job = family / "candidates" / form / name(info["job"])
+    if package.parent != job.resolve():
+        raise ValueError(f"Not the candidate recorded in pass.json: {job}")
+    numbered = [p for p in (family / "current" / form).iterdir() if re.match(r"\d+-", p.name)]
+    if [p.name for p in numbered] != ([] if base == "new" else [base]):
+        raise ValueError("Current no longer matches the baseline. Reconcile before promotion")
+    moves = []
+    if base != "new":
+        if digest(numbered[0] / form / "validation/comparisons/Concept.png") != info["baseline_render"]:
+            raise ValueError("Pinned baseline render changed")
+        moves.append((numbered[0], family / "archive/models" / form / base))
+    number = int(base.split("-")[0]) + 1 if base != "new" else 1
+    target = family / "current" / form / f"{number:02}-rigged"
+    moves.append((job, target))
+    for _, dest in moves:
+        if dest.exists():
+            raise ValueError(f"Already exists: {dest}")
+    done = []
+    try:
+        for source, dest in moves:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            source.rename(dest)
+            done.append((source, dest))
+    except OSError as exc:
+        for source, dest in reversed(done):
+            dest.rename(source)
+        raise ValueError(f"Nothing moved. Close programs using the package and retry: {exc}") from exc
+    for source, dest in done:
+        print(source.relative_to(ART), "->", dest.relative_to(ART))
+    for folder in (job.parent, job.parent.parent):
+        if not any(folder.iterdir()):
+            folder.rmdir()
+    print("Update the family README, then check", target / form)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -174,12 +217,15 @@ def main():
         init.add_argument("--" + arg, type=name, default="v2")
     commands.add_parser("check").add_argument("package", type=Path)
     commands.add_parser("compare").add_argument("package", type=Path)
+    commands.add_parser("promote").add_argument("package", type=Path)
     args = parser.parse_args()
     try:
         if args.command == "start":
             start(args)
         elif args.command == "compare":
             compare(args.package.resolve())
+        elif args.command == "promote":
+            promote(args.package.resolve())
         else:
             check(args.package.resolve())
     except (ImportError, OSError, ValueError, KeyError, IndexError, TypeError, struct.error) as exc:

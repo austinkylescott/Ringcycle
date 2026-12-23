@@ -1,0 +1,586 @@
+{
+ "Older": {
+  "points": {
+   "ear1": {
+    "concept": [
+     212.0,
+     124.0
+    ],
+    "v10": 29.3,
+    "revised": 0.0
+   },
+   "ear2": {
+    "concept": [
+     282.0,
+     122.0
+    ],
+    "v10": 13.0,
+    "revised": 0.0
+   },
+   "ear3": {
+    "concept": [
+     162.0,
+     191.0
+    ],
+    "v10": 13.2,
+    "revised": 0.0
+   },
+   "farear1": {
+    "concept": [
+     556.0,
+     216.0
+    ],
+    "v10": 61.7,
+    "revised": 0.0
+   },
+   "farear2": {
+    "concept": [
+     617.0,
+     227.0
+    ],
+    "v10": 72.6,
+    "revised": 0.0
+   },
+   "farear3": {
+    "concept": [
+     644.0,
+     289.0
+    ],
+    "v10": 28.6,
+    "revised": 0.0
+   },
+   "tuft": {
+    "concept": [
+     163.0,
+     404.0
+    ],
+    "v10": 12.6,
+    "revised": 0.0
+   },
+   "noseN": {
+    "concept": [
+     490.0,
+     423.0
+    ],
+    "v10": 11.7,
+    "revised": 1.5
+   },
+   "noseF": {
+    "concept": [
+     546.0,
+     435.0
+    ],
+    "v10": 17.3,
+    "revised": 1.4
+   },
+   "muzzleTop": {
+    "concept": [
+     319.0,
+     438.0
+    ],
+    "v10": 12.4,
+    "revised": 0.0
+   },
+   "muzzleLow": {
+    "concept": [
+     325.0,
+     502.0
+    ],
+    "v10": 10.2,
+    "revised": 0.0
+   },
+   "muzzleFar": {
+    "concept": [
+     562.0,
+     464.0
+    ],
+    "v10": 11.4,
+    "revised": 0.0
+   },
+   "chin": {
+    "concept": [
+     425.0,
+     558.0
+    ],
+    "v10": 15.1,
+    "revised": 0.3
+   },
+   "hair1": {
+    "concept": [
+     488.0,
+     116.0
+    ],
+    "v10": 24.6,
+    "revised": 0.0
+   },
+   "notch": {
+    "concept": [
+     473.0,
+     190.0
+    ],
+    "v10": 36.2,
+    "revised": 0.0
+   },
+   "hair2": {
+    "concept": [
+     527.0,
+     181.0
+    ],
+    "v10": 42.0,
+    "revised": 0.0
+   },
+   "handR1": {
+    "concept": [
+     146.0,
+     666.0
+    ],
+    "v10": 27.1,
+    "revised": 0.0
+   },
+   "footR1": {
+    "concept": [
+     111.0,
+     1081.0
+    ],
+    "v10": 12.0,
+    "revised": 0.0
+   },
+   "handR2": {
+    "concept": [
+     192.0,
+     649.0
+    ],
+    "v10": 20.2,
+    "revised": 0.0
+   },
+   "footR2": {
+    "concept": [
+     158.0,
+     1094.0
+    ],
+    "v10": 11.2,
+    "revised": 0.0
+   },
+   "handR3": {
+    "concept": [
+     236.0,
+     633.0
+    ],
+    "v10": 22.8,
+    "revised": 0.0
+   },
+   "footR3": {
+    "concept": [
+     230.0,
+     1100.0
+    ],
+    "v10": 10.0,
+    "revised": 0.0
+   },
+   "handL1": {
+    "concept": [
+     526.0,
+     830.0
+    ],
+    "v10": 33.9,
+    "revised": 0.0
+   },
+   "footL1": {
+    "concept": [
+     586.0,
+     1053.0
+    ],
+    "v10": 41.8,
+    "revised": 0.0
+   },
+   "handL2": {
+    "concept": [
+     480.0,
+     819.0
+    ],
+    "v10": 29.1,
+    "revised": 0.0
+   },
+   "footL2": {
+    "concept": [
+     543.0,
+     1063.0
+    ],
+    "v10": 36.1,
+    "revised": 0.0
+   },
+   "handL3": {
+    "concept": [
+     438.0,
+     806.0
+    ],
+    "v10": 31.3,
+    "revised": 0.0
+   },
+   "footL3": {
+    "concept": [
+     484.0,
+     1068.0
+    ],
+    "v10": 34.0,
+    "revised": 0.0
+   }
+  },
+  "head": {
+   "v10": 25.7,
+   "revised": 0.2
+  },
+  "hands": {
+   "v10": 27.4,
+   "revised": 0.0
+  },
+  "feet": {
+   "v10": 24.2,
+   "revised": 0.0
+  },
+  "angles": {
+   "nose line tilt": {
+    "concept": 12.1,
+    "v10": 5.7,
+    "revised": 12.1,
+    "v10_error": 6.4,
+    "revised_error": 0.0
+   },
+   "jaw line, tuft to chin": {
+    "concept": 30.4,
+    "v10": 29.0,
+    "revised": 30.4,
+    "v10_error": 1.5,
+    "revised_error": 0.0
+   },
+   "ear top edge": {
+    "concept": -1.6,
+    "v10": 7.5,
+    "revised": -1.6,
+    "v10_error": 9.2,
+    "revised_error": 0.0
+   },
+   "muzzle back edge": {
+    "concept": 84.6,
+    "v10": 88.6,
+    "revised": 84.6,
+    "v10_error": 4.0,
+    "revised_error": 0.0
+   }
+  },
+  "ratios": {
+   "nose / muzzle width": [
+    0.234,
+    0.2,
+    0.223
+   ],
+   "muzzle / face width (tuft to far muzzle)": [
+    0.606,
+    0.589,
+    0.606
+   ],
+   "muzzle back height / width": [
+    0.263,
+    0.167,
+    0.263
+   ],
+   "claw row / foot (R)": [
+    0.253,
+    0.267,
+    0.253
+   ]
+  }
+ },
+ "Younger": {
+  "points": {
+   "ear1": {
+    "concept": [
+     1131.0,
+     424.0
+    ],
+    "v10": 32.2,
+    "revised": 0.0
+   },
+   "ear2": {
+    "concept": [
+     1067.0,
+     406.0
+    ],
+    "v10": 9.4,
+    "revised": 0.0
+   },
+   "ear3": {
+    "concept": [
+     1153.0,
+     497.0
+    ],
+    "v10": 20.2,
+    "revised": 0.0
+   },
+   "farear1": {
+    "concept": [
+     809.0,
+     371.0
+    ],
+    "v10": 25.0,
+    "revised": 0.0
+   },
+   "farear2": {
+    "concept": [
+     864.0,
+     382.0
+    ],
+    "v10": 17.1,
+    "revised": 0.0
+   },
+   "farear3": {
+    "concept": [
+     758.0,
+     422.0
+    ],
+    "v10": 12.1,
+    "revised": 0.0
+   },
+   "tuft": {
+    "concept": [
+     1074.0,
+     655.0
+    ],
+    "v10": 33.6,
+    "revised": 0.0
+   },
+   "noseN": {
+    "concept": [
+     848.0,
+     546.0
+    ],
+    "v10": 15.1,
+    "revised": 1.1
+   },
+   "noseF": {
+    "concept": [
+     807.0,
+     539.0
+    ],
+    "v10": 19.0,
+    "revised": 1.0
+   },
+   "muzzleTop": {
+    "concept": [
+     959.0,
+     606.0
+    ],
+    "v10": 2.2,
+    "revised": 0.0
+   },
+   "muzzleLow": {
+    "concept": [
+     933.0,
+     670.0
+    ],
+    "v10": 21.6,
+    "revised": 0.0
+   },
+   "muzzleFar": {
+    "concept": [
+     760.0,
+     582.0
+    ],
+    "v10": 13.2,
+    "revised": 0.0
+   },
+   "chin": {
+    "concept": [
+     835.0,
+     677.0
+    ],
+    "v10": 15.1,
+    "revised": 0.1
+   },
+   "hair1": {
+    "concept": [
+     1004.0,
+     355.0
+    ],
+    "v10": 22.4,
+    "revised": 0.0
+   },
+   "notch": {
+    "concept": [
+     959.0,
+     406.0
+    ],
+    "v10": 30.6,
+    "revised": 0.0
+   },
+   "hair2": {
+    "concept": [
+     1010.0,
+     398.0
+    ],
+    "v10": 34.1,
+    "revised": 0.0
+   },
+   "handR1": {
+    "concept": [
+     676.0,
+     763.0
+    ],
+    "v10": 4.0,
+    "revised": 0.0
+   },
+   "footR1": {
+    "concept": [
+     693.0,
+     1067.0
+    ],
+    "v10": 30.4,
+    "revised": 0.0
+   },
+   "handR2": {
+    "concept": [
+     714.0,
+     768.0
+    ],
+    "v10": 8.1,
+    "revised": 0.0
+   },
+   "footR2": {
+    "concept": [
+     727.0,
+     1077.0
+    ],
+    "v10": 35.4,
+    "revised": 0.0
+   },
+   "handR3": {
+    "concept": [
+     754.0,
+     772.0
+    ],
+    "v10": 4.1,
+    "revised": 0.0
+   },
+   "footR3": {
+    "concept": [
+     772.0,
+     1084.0
+    ],
+    "v10": 41.2,
+    "revised": 0.0
+   },
+   "handL1": {
+    "concept": [
+     1155.0,
+     805.0
+    ],
+    "v10": 49.7,
+    "revised": 0.0
+   },
+   "footL1": {
+    "concept": [
+     1091.0,
+     1089.0
+    ],
+    "v10": 7.0,
+    "revised": 0.0
+   },
+   "handL2": {
+    "concept": [
+     1115.0,
+     810.0
+    ],
+    "v10": 45.3,
+    "revised": 0.0
+   },
+   "footL2": {
+    "concept": [
+     1054.0,
+     1098.0
+    ],
+    "v10": 13.6,
+    "revised": 0.0
+   },
+   "handL3": {
+    "concept": [
+     1073.0,
+     814.0
+    ],
+    "v10": 46.6,
+    "revised": 0.0
+   },
+   "footL3": {
+    "concept": [
+     996.0,
+     1103.0
+    ],
+    "v10": 12.7,
+    "revised": 0.0
+   }
+  },
+  "head": {
+   "v10": 20.2,
+   "revised": 0.1
+  },
+  "hands": {
+   "v10": 26.3,
+   "revised": 0.0
+  },
+  "feet": {
+   "v10": 23.4,
+   "revised": 0.0
+  },
+  "angles": {
+   "nose line tilt": {
+    "concept": -170.3,
+    "v10": -175.5,
+    "revised": -170.3,
+    "v10_error": 5.2,
+    "revised_error": 0.0
+   },
+   "jaw line, tuft to chin": {
+    "concept": 174.7,
+    "v10": 169.1,
+    "revised": 174.8,
+    "v10_error": 5.6,
+    "revised_error": 0.0
+   },
+   "ear top edge": {
+    "concept": -164.3,
+    "v10": -167.3,
+    "revised": -164.3,
+    "v10_error": 3.0,
+    "revised_error": 0.0
+   },
+   "muzzle back edge": {
+    "concept": 112.1,
+    "v10": 104.3,
+    "revised": 112.1,
+    "v10_error": 7.8,
+    "revised_error": 0.0
+   }
+  },
+  "ratios": {
+   "nose / muzzle width": [
+    0.208,
+    0.205,
+    0.197
+   ],
+   "muzzle / face width (tuft to far muzzle)": [
+    0.622,
+    0.572,
+    0.622
+   ],
+   "muzzle back height / width": [
+    0.345,
+    0.261,
+    0.345
+   ],
+   "claw row / foot (R)": [
+    0.203,
+    0.265,
+    0.203
+   ]
+  }
+ }
+}

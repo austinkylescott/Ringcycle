@@ -1,0 +1,13 @@
+{
+  "family": "cubbyte",
+  "form": "Cubbyte",
+  "job": "ps1-fidelity",
+  "baseline": "10-rigged",
+  "focus": "Reconstruct head, muzzle, hands and feet of both brothers so the model reads as the source of the PS1 concept v2 render",
+  "preserve": "Torso, bib, collar and ring, arm and leg placement, 18-bone hierarchies, clip layout, expression swaps, eye work from 08, three claws per extremity",
+  "baseline_render": "6b5acac33de085213125ac837d95058fda35dac746c3afd4ef458256fe0bc9ce",
+  "references": {
+    "references/ps1-concept/Cubbyte-PS1-v2.png": "d2951ce6206a864439cc60bd9856d713c59c70527e61180d042b5cc8791c846f",
+    "references/official-art/Cubbyte-Official-Art-v2.png": "ac52f8e3e26e80f2a612346a78b7674c023aa7453d1787f4ba2740c41586bf75"
+  }
+}

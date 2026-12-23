@@ -1,0 +1,27 @@
+pass Older: closed, every edge shared by two faces
+pass Older: no degenerate triangle
+pass Older: three claws on every hand and foot
+pass Older: 1604 triangles, 37 solid parts
+pass Older: 18 bones
+pass Older: skin weights sum to one
+texels per unit {'head': [34.0, 40.0, 81.0], 'muzzle': [73.0, 82.0, 143.0], 'ear': [33.0, 37.0, 80.0], 'limb': [31.0, 37.0, 41.0], 'fist': [34.0, 38.0, 41.0], 'foot': [28.0, 40.0, 41.0]}
+pass Older: every solid part is seated in a neighbour at rest
+self-crossing inside one skin none
+pass Older: claws, nose, ears and hair stay seated through all 157 frames[]
+other rest contacts that open {('metal:Chest', 'fist:Hand.L'): '41 frames from 24', ('metal:Chest', 'fist:Hand.R'): '41 frames from 81'}
+new contacts at key poses {'Illustration': [('head:Head', 'metal:Chest')], 'Left': [('head:Head', 'metal:Chest')], 'Right': [('head:Head', 'metal:Chest')], 'Up': [('head:Head', 'metal:Chest')], 'Down': [('head:Head', 'metal:Chest')], 'Raise': [('ear:Head', 'fist:Hand.L'), ('ear:Head', 'fist:Hand.R'), ('fist:Hand.L', 'head:Head'), ('fist:Hand.L', 'metal:Chest'), ('fist:Hand.R', 'head:Head'), ('fist:Hand.R', 'metal:Chest')], 'Reach': [('fist:Hand.L', 'metal:Chest'), ('fist:Hand.R', 'metal:Chest')], 'Crouch': [('head:Head', 'metal:Chest')], 'Guard': [('head:Head', 'metal:Chest')], 'Overhead': [('ear:Head', 'fist:Hand.L'), ('ear:Head', 'fist:Hand.R'), ('fist:Hand.L', 'head:Head'), ('fist:Hand.L', 'metal:Chest'), ('fist:Hand.R', 'head:Head'), ('fist:Hand.R', 'metal:Chest')]}
+lowest point {'Rest': -0.0, 'Concept': -0.0, 'Illustration': -0.0, 'Left': -0.0, 'Right': -0.0, 'Up': -0.0, 'Down': -0.0, 'Raise': -0.0, 'Reach': -0.0, 'Flex': -0.0, 'Stride': -0.0, 'Crouch': 0.0, 'Guard': 0.0, 'Overhead': -0.0}
+pass Younger: closed, every edge shared by two faces
+pass Younger: no degenerate triangle
+pass Younger: three claws on every hand and foot
+pass Younger: 1608 triangles, 37 solid parts
+pass Younger: 18 bones
+pass Younger: skin weights sum to one
+texels per unit {'head': [28.0, 33.0, 68.0], 'muzzle': [54.0, 65.0, 127.0], 'ear': [28.0, 30.0, 67.0], 'limb': [27.0, 31.0, 34.0], 'fist': [28.0, 31.0, 34.0], 'foot': [28.0, 33.0, 34.0]}
+pass Younger: every solid part is seated in a neighbour at rest
+self-crossing inside one skin {('fist', 'Hand.L', 'limb', 'fist'): "14 frames, worst 7 pairs at frame 20, poses ['Concept', 'Illustration']", ('fist', 'Hand.R', 'limb', 'fist'): "13 frames, worst 9 pairs at frame 20, poses ['Concept', 'Illustration']"}
+pass Younger: claws, nose, ears and hair stay seated through all 157 frames[]
+other rest contacts that open {('head:Head', 'metal:Chest'): '6 frames from 10', ('metal:Chest', 'fist:Hand.L'): '36 frames from 81', ('metal:Chest', 'fist:Hand.R'): '41 frames from 81'}
+new contacts at key poses {'Illustration': [('fist:Hand.L', 'head:Head'), ('head:Head', 'metal:Chest')], 'Left': [('head:Head', 'metal:Chest')], 'Right': [('head:Head', 'metal:Chest')], 'Up': [('head:Head', 'metal:Chest')], 'Down': [('head:Head', 'metal:Chest')], 'Raise': [('fist:Hand.L', 'head:Head'), ('fist:Hand.L', 'metal:Chest'), ('fist:Hand.R', 'head:Head'), ('fist:Hand.R', 'metal:Chest')], 'Reach': [('fist:Hand.L', 'metal:Chest'), ('fist:Hand.R', 'metal:Chest')], 'Crouch': [('head:Head', 'metal:Chest')], 'Guard': [('head:Head', 'metal:Chest')], 'Overhead': [('fist:Hand.L', 'head:Head'), ('fist:Hand.L', 'metal:Chest'), ('fist:Hand.R', 'head:Head'), ('fist:Hand.R', 'metal:Chest')]}
+lowest point {'Rest': -0.0, 'Concept': -0.0, 'Illustration': 0.0, 'Left': -0.0, 'Right': -0.0, 'Up': -0.0, 'Down': -0.0, 'Raise': -0.0, 'Reach': -0.0, 'Flex': -0.0, 'Stride': 0.0, 'Crouch': 0.0, 'Guard': -0.0, 'Overhead': -0.0}
+CHECK PASSED
