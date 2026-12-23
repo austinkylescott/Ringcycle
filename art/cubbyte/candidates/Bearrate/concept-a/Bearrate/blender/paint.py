@@ -12,7 +12,7 @@ SIZE = 128
 COLOUR = dict(red=(194, 32, 40), cream=(228, 198, 154), white=(246, 240, 236), ink=(42, 36, 37), trim=(92, 84, 88), steel=(200, 189, 177), green=(112, 194, 50), claw=(240, 219, 172),
               gum=(112, 26, 34), tongue=(244, 78, 90), tooth=(240, 236, 230), gloss=(62, 56, 62), lid=(150, 24, 31), hurt=(120, 18, 26), pad=(120, 21, 28))
 # chart -> texels per unit of body height
-DENSITY = dict(forehead=92, faceL=84, faceR=84, snout=74, bridge=64, earL=52, earR=52, nose=48, chest=60, belt=100, cuffL=60, cuffR=60, glyph=64)
+DENSITY = dict(forehead=92, faceL=60, faceR=60, eyeL=150, eyeR=150, cheekL=108, cheekR=108, snout=80, bridge=90, earL=52, earR=52, nose=48, chest=60, belt=100, cuffL=60, cuffR=60, glyph=64)
 CELLS = ["pad", "claw", "gum", "tongue", "tooth", "ink"]           # flat 6 x 6 patches
 FUR = 26                                                    # shared fur tile, texels
 
@@ -83,7 +83,7 @@ def layout(b):
             else:
                 n = sum(np.cross(P[b.f[i][1]] - P[b.f[i][0]], P[b.f[i][2]] - P[b.f[i][0]]) for i in faces); n = n / np.linalg.norm(n)
                 seg = b.seg[b.f[faces[0]][0]]; right = b.pose[seg][0].T @ G.VIEW[0]     # texel rows follow the concept's own screen rows
-                if name in ("faceL", "faceR"):
+                if name[:-1] in ("face", "eye", "cheek"):
                     look = b.pose[seg][0].T @ -G.VIEW[2]; flip = [-1, 1, 1] if name[-1] != G.NEAR[b.j] else [1, 1, 1]
                     right = right * flip; n = n + look * flip; n /= np.linalg.norm(n)
                 if name in ("forehead", "snout"):           # steep to the concept camera: lay the chart square to it, so texels read as squares there
@@ -145,7 +145,7 @@ def rules(b, chart, face, local, names, expression):
         fit = np.linalg.lstsq(M[good], px.reshape(-1, 2)[good], rcond=None)[0]
         return px + turnaway[..., None] * ((M @ fit).reshape(h, w, 2) - px)
     j, k = b.j, b.k
-    if chart in ("faceL", "faceR", "bridge", "snout"):
+    if chart[:-1] in ("face", "eye", "cheek") or chart in ("bridge", "snout"):
         near = G.NEAR[j]; sign = 1 if near == "L" else -1
         here = local * [1, 1, 1]; far = local[..., 0] * sign < 0
         seen = local.copy(); seen[..., 0] = np.abs(local[..., 0]) * sign
@@ -236,7 +236,7 @@ def write(b, folder):
                     image[y0 + y, x0 + x] = np.mean([COLOUR[str(c)] for c in blocks[y, x]], 0)    # edge texels take the tone between, like the concept
         image = np.clip(image * (1 + .05 * noise[..., None]), 0, 255).round().astype(np.uint8)
         name = b.name + ("" if expression == "Base" else expression) + ".png"; png(folder / name, image); out[expression] = str(folder / name)
-    print(b.name, "atlas scale", round(scale, 2), "texels per unit on the face", round(DENSITY["faceL"] * scale))
+    print(b.name, "atlas scale", round(scale, 2), "texels per unit on the eyes", round(DENSITY["eyeL"] * scale))
     return out
 
 

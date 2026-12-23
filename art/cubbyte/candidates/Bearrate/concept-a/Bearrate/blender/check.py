@@ -8,7 +8,7 @@ from mathutils.bvhtree import BVHTree
 sys.path.insert(0, str(Path(__file__).resolve().parent)); sys.dont_write_bytecode = True
 
 LABELS = "Rest Concept Illustration Left Right Up Down Raise Reach Flex Stride Crouch Guard Overhead".split()
-SMALL = {"claw", "toe", "nose", "ear", "tooth", "tongue", "spike"}     # these must never come loose
+SMALL = {"claw", "toe", "nose", "ear", "tooth", "tongue", "spike", "tail"}     # these must never come loose
 scene = bpy.context.scene; bad = []
 
 
@@ -51,7 +51,7 @@ for name in ("Older", "Younger"):
     claws = Counter(title(c) for c in range(count) if kind[c] in ("claw", "toe"))
     need(claws == {"claw:Fingers.L": 3, "claw:Fingers.R": 3, "toe:Foot.L": 3, "toe:Foot.R": 3}, f"{name}: three claws on every hand and foot")
     need(800 <= len(faces) <= 2000, f"{name}: {len(faces)} triangles in {count} closed solids, budget 800 to 2,000")
-    need(len(rig.data.bones) == 22, f"{name}: 22 bones")
+    need(len(rig.data.bones) == 23, f"{name}: 23 bones")
     volume = Counter()
     for f in faces:
         a, b, c = (mesh.vertices[v].co for v in f); volume[part[f[0]]] += a.dot(b.cross(c)) / 6

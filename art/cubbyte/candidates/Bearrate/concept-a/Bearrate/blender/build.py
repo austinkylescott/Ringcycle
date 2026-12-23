@@ -18,7 +18,7 @@ if not GREY:
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 STEP = 12                                                   # frames between key poses
-CREASE = dict(head=50, nose=30, ear=40, body=48, belt=38, spike=25, limb=18, cuff=30, paw=36, claw=75, foot=20, toe=75, tooth=20, tongue=60)   # degrees kept smooth
+CREASE = dict(head=50, nose=30, ear=40, body=48, belt=38, spike=25, limb=18, cuff=30, paw=36, claw=75, foot=20, toe=75, tooth=20, tongue=60, tail=40)   # degrees kept smooth
 
 
 def link(name, data=None, parent=None):
@@ -69,7 +69,7 @@ for j, name in enumerate(G.NAMES):
             y = {"Neck": -.02}.get(bone, 0) * k
             e.head, e.tail = (0, y, trunk[bone][0] * k), (0, y, trunk[bone][1] * k)
         else:
-            m = rest[seg]; long = {"Head": -.3, "UpperArm": .2, "Forearm": .38, "Hand": .1, "Knuckles": .07, "Fingers": .16, "Thigh": .29, "Shin": .26, "Foot": .15}[bone.split(".")[0]] * k
+            m = rest[seg]; long = {"Head": -.3, "UpperArm": .2, "Forearm": .38, "Hand": .1, "Knuckles": .07, "Fingers": .16, "Thigh": .29, "Shin": .26, "Foot": .15, "Tail": .16}[bone.split(".")[0]] * k
             e.head = m[:3, 3]; e.tail = m[:3, 3] - m[:3, 2] * long; e.align_roll(Vector(-m[:3, 1]))
         if parent:
             e.parent = rig.data.edit_bones[parent]
@@ -84,7 +84,7 @@ for j, name in enumerate(G.NAMES):
         mesh.materials.append(material(name, None, .9))
     else:
         files = paint.write(b, ROOT / "blender/textures")
-        for title, rough in (("", .85), ("Gloss", .38)):
+        for title, rough in (("", .85), ("Gloss", .55)):
             mesh.materials.append(material(name + title, files["Base"], rough))
         layer = mesh.uv_layers.new(name="UVMap")
         for f, (i, tri) in zip(mesh.polygons, tris):

@@ -115,4 +115,8 @@ def frames(b):
     out["Guard"] = chain(j, chest=(10, 0, 0), headturn=(-8, 0, 0), UpArm=((.62, -.6, -.72), (-.2, -.8, .6)), Fore=((.02, -.8, .62), (-1, -.3, .3)), Palm=((.0, -.72, .78), (-1, -.3, .3)), hand=FIST,
                          Thigh=((.4, -.55, -.85), (.25, -.8, .5)), Shin=((.0, .22, -1), (.3, -1, -.1)))
     out["Overhead"] = chain(j, chest=(-4, 0, 0), UpArm=((.85, -.2, .75), (-.1, -1, -.2)), Fore=((.3, -.2, 1), (-1, -.3, 0)), Palm=((.2, -.4, 1), (-1, -.3, 0)), hand=FIST)
+    sway = dict(Left=(0, 0, 25), Right=(0, 0, -25), Up=(18, 0, 0), Stride=(0, 0, -20), Crouch=(-12, 0, 0), Raise=(12, 0, 0), Overhead=(18, 0, 0))
+    for n in out:
+        if n not in ("Rest", "Concept"):
+            out[n]["Tail"] = out[n]["Torso"] @ G.TAIL(j, rot(*sway.get(n, (0, 0, 0))))
     return {n: (ground(b, m) if n not in ("Rest", "Concept", "Illustration") else m) for n, m in out.items()}

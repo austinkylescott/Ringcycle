@@ -39,7 +39,7 @@ Units are body units. One unit covers about 520 px on the older and 508 px on th
 | Raised arm | Hand, cuff, part of the forearm | Same blocks as the hanging arm, mirrored. Upper arm posed by search |
 | Palms | Dark hollow behind the claws | Heel pad and its colour |
 | Legs, feet | Front and one side of each | Back, flat sole |
-| Tail | Not shown in either image | None modelled |
+| Tail | Not shown in either image | Short pointed stub, asked for by the user |
 
 ## Crisp corners more than 6 px from their trace
 

@@ -1,16 +1,16 @@
 # What each reference says about Bearrate
 
-`Rel`: **agree**, the concept is **coarser**, or they **contradict**. The concept decides form, the illustration decides character.
+`Rel`: **agree**, the concept is **coarser**, or they **contradict**. The concept decides form, the illustration decides character. After the first pass the user chose the illustration wherever they differ, except for the single red.
 "Older" is on screen left. Left and right are the bear's own.
 
 ## Older
 
 | Trait | Illustration | PS1 concept | Rel | Model | At normal viewing size |
 | --- | --- | --- | --- | --- | --- |
-| Expression | Smug and dangerous: heavy brow, half-lidded eye, toothy one-sided smirk | Stern, neutral | coarser | Recover the smirk with the mouth line and teeth, keep the lid angle | weaker, the hook and tusk read as a smirk to me, the third reviewer still saw a stern bear |
+| Expression | Smug and dangerous: heavy brow, half-lidded eye, toothy one-sided smirk | Stern, neutral | coarser | Recover the smirk with the mouth line and teeth, keep the lid angle | weaker, the hook and tusk read as a smirk to me, the third reviewer saw a stern bear in the first pass. Hook raised and widened since |
 | Mouth line | Runs low along the muzzle, then climbs steeply behind the tusk to a hooked corner high on the cheek | Straight dark band, slightly rising, ends below the tusk | coarser | Same start and same tusk, but the line climbs behind the tusk to a hooked corner inside the cream | reads, hook climbs behind the tusk |
 | Teeth | One big tusk rising from the lower jaw, small teeth on both sides of it | Tusk only, with a dark wedge at its foot | coarser | Tusk at the concept's place and size, one small tooth on each side | reads, tusk at once, side teeth only close up |
-| Eyes | Green iris, white sclera, big highlight, black mask that sweeps back and up to the temple | Same in about 10 texels | agree | Black mask, cut by the brow. Far eye barely visible | weaker, green eye reads but the highlight is a pale texel |
+| Eyes | Green iris, white sclera, big highlight, black mask that sweeps back and up to the temple | Same in about 10 texels | agree | Black mask, cut by the brow. Far eye barely visible | reads, round green eye with white and highlight |
 | Brow | Thick furrowed ridge that overhangs the muzzle bridge | Overhanging brow plane | agree | Modelled brow edge above a recessed eye plane | reads |
 | Muzzle | Long, blunt, cream, chin lower and set back, cream sweeps up the cheek | Same as a box with a stepped cream edge | agree | Box muzzle, lip overhang, painted cream edge | reads |
 | Nose | Large glossy black wedge on the tip | Black block with a grey top | agree | Modelled block | reads |
@@ -33,7 +33,7 @@
 | --- | --- | --- | --- | --- | --- |
 | Expression | Gleeful, cocky laugh: open mouth whose corners pull up | Corner pulled down-flat, long fangs, reads as a snarl | coarser | Lift the mouth corner, round the lower lip, big tongue, shorter side fangs | weaker, open laugh reads, but the concept's fangs and flat brow keep some snarl |
 | Mouth and teeth | Upper lip curves up to a corner tick on the cheek. Two upper fangs, two small teeth between them, two lower fangs, large tongue | Trapezoid mouth, two upper and two lower fangs, dark red tongue | coarser | Keep the opening, add the smile corner, the small teeth and a brighter tongue | reads, corner tick, small teeth and tongue added |
-| Eyes | Wide green eye, white shows all round, mask thinner than the older's | Same, flatter brow | agree | Slightly more open eye than the older's | weaker, green eye reads, white is only at its ends |
+| Eyes | Wide green eye, white shows all round, mask thinner than the older's | Same, flatter brow | agree | Slightly more open eye than the older's | reads, white on both sides, brow cuts the top |
 | Head | Rounder, shorter muzzle, tilted up a little | Same | agree | Own head mesh | reads |
 | Ears | Large and round, black hollow | Six-sided dish, black hollow | coarser | Six-sided dish with a rim | reads |
 | Nose | Small glossy black wedge | Black block | agree | Modelled block | reads |
@@ -50,4 +50,4 @@
 
 ## Hidden in both
 
-Backs, soles, palms, the outer side of each raised arm, and any tail. The model has a plain back, no tail and no second glyph.
+Backs, soles, palms, the outer side of each raised arm, and any tail. The model has a plain back and no second glyph. The user asked for a short tail.

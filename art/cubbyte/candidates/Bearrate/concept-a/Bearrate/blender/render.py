@@ -57,11 +57,12 @@ if "spin" in groups:
     sys.path += os.environ.get("PYTHONPATH", "").split(os.pathsep)      # Blender ignores the variable by itself
     import imageio_ffmpeg
     import numpy as np
-    gpu(10); light("inspect"); (V / "turntable").mkdir(parents=True, exist_ok=True)
-    out = imageio_ffmpeg.write_frames(str(V / "turntable/Spin.mp4"), (640, 640), fps=24, quality=8); out.send(None)
-    scene.render.film_transparent = False; shot = Path(tempfile.gettempdir()) / "bearrate-spin.png"
-    for i in range(96):
-        ortho(shot, a=3.75 * i, e=10, size=640, span=3.25, spread=.8)
-        image = bpy.data.images.load(str(shot)); p = np.empty(len(image.pixels), np.float32); image.pixels.foreach_get(p)
-        out.send((p.reshape(640, 640, 4)[::-1, :, :3] * 255).round().astype(np.uint8).tobytes()); bpy.data.images.remove(image)
+    gpu(14); light("inspect"); (V / "turntable").mkdir(parents=True, exist_ok=True); TURN, W, H = 120, 1120, 720       # one turn in the concept pose, one at rest, 5 seconds each
+    out = imageio_ffmpeg.write_frames(str(V / "turntable/Spin.mp4"), (W, H), fps=24, quality=6); out.send(None)
+    r = scene.render; r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = 0, 1, .5 - H / W / 2, .5 + H / W / 2
+    r.film_transparent = False; shot = Path(tempfile.gettempdir()) / f"bearrate-spin-{os.getpid()}.png"
+    for i in range(2 * TURN):
+        ortho(shot, 1 - i // TURN, a=360 / TURN * i, e=10, size=W, span=3.62, target=(0, 0, .88), spread=.95)
+        image = bpy.data.images.load(str(shot)); p = np.empty(len(image.pixels), np.float32); image.pixels.foreach_get(p); have = len(p) // 4 // W
+        out.send((p.reshape(have, W, 4)[::-1][:H, :, :3] * 255).round().astype(np.uint8).tobytes()); bpy.data.images.remove(image)
     out.close(); shot.unlink()

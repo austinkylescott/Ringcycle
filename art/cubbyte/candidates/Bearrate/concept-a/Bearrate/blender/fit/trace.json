@@ -5074,16 +5074,11 @@
  ],
  "accept": {
   "Older body shading": "the best of the 92 light mixes tried on the final geometry reaches 0.69, the model scores 0.68. Painting the remaining light into the atlas is excluded",
-  "Older ears white": "at the estimated limit of the 128 px nearest-filtered atlas. The concept against itself, moved half a texel, scores 0.62, the model scores 0.70, the target is 0.8",
-  "Older eye white": "at the estimated limit of the 128 px nearest-filtered atlas. The concept against itself, moved half a texel, scores 0.52, the model scores 0.59, the target is 0.8",
-  "Older eye green": "at the estimated limit of the 128 px nearest-filtered atlas. The concept against itself, moved half a texel, scores 0.65, the model scores 0.75, the target is 0.8",
-  "Older brow bolts white": "at the estimated limit of the 128 px nearest-filtered atlas. The concept against itself, moved half a texel, scores 0.62, the model scores 0.68, the target is 0.8",
-  "Older feet shading": "the best of the 92 light mixes tried on the final geometry reaches 0.60, the model scores 0.60. Painting the remaining light into the atlas is excluded",
-  "Younger head shading": "the best of the 92 light mixes tried on the final geometry reaches 0.63, the model scores 0.62. Painting the remaining light into the atlas is excluded",
-  "Younger muzzle green": "at the estimated limit of the 128 px nearest-filtered atlas. The concept against itself, moved half a texel, scores 0.59, the model scores 0.64, the target is 0.8",
-  "Younger eye green": "at the estimated limit of the 128 px nearest-filtered atlas. The concept against itself, moved half a texel, scores 0.59, the model scores 0.72, the target is 0.8",
-  "Younger brow bolts white": "at the estimated limit of the 128 px nearest-filtered atlas. The concept against itself, moved half a texel, scores 0.75, the model scores 0.75, the target is 0.8",
-  "Younger forearm white": "at the estimated limit of the 128 px nearest-filtered atlas. The concept against itself, moved half a texel, scores 0.71, the model scores 0.77, the target is 0.8",
-  "Younger hands white": "at the estimated limit of the 128 px nearest-filtered atlas. The concept against itself, moved half a texel, scores 0.66, the model scores 0.70, the target is 0.8"
+  "Older ears white": "at the estimated limit of the 128 px nearest-filtered atlas. The concept against itself, moved half a texel, scores 0.62, the model scores 0.72, the target is 0.8",
+  "Older brow bolts white": "at the estimated limit of the 128 px nearest-filtered atlas. The concept against itself, moved half a texel, scores 0.62, the model scores 0.66, the target is 0.8",
+  "Older feet shading": "the best of the 92 light mixes tried on the final geometry reaches 0.62, the model scores 0.62. Painting the remaining light into the atlas is excluded",
+  "Younger head shading": "the best of the 92 light mixes tried on the final geometry reaches 0.63, the model scores 0.61. Painting the remaining light into the atlas is excluded",
+  "Younger forearm white": "at the estimated limit of the 128 px nearest-filtered atlas. The concept against itself, moved half a texel, scores 0.71, the model scores 0.75, the target is 0.8",
+  "Younger cuffs cream": "at the estimated limit of the 128 px nearest-filtered atlas. The concept against itself, moved half a texel, scores 0.51, the model scores 0.53, the target is 0.8"
  }
 }

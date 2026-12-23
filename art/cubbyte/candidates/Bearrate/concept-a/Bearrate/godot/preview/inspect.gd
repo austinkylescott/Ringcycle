@@ -5,7 +5,7 @@ const BODIES := ["Older", "Younger"]
 const POSES := ["Rest", "Concept", "Illustration", "Left", "Right", "Up", "Down", "Raise", "Reach", "Flex", "Stride", "Crouch", "Guard", "Overhead"]
 const FACES := ["Base", "Blink", "Angry", "Hurt"]
 const STEP := 0.5  # seconds between key poses: 12 frames at 24 per second
-const CHAINS := ["Root Pelvis Spine Chest Neck Head", "Chest UpperArm.L Forearm.L Hand.L Knuckles.L Fingers.L", "Chest UpperArm.R Forearm.R Hand.R Knuckles.R Fingers.R",
+const CHAINS := ["Root Pelvis Spine Chest Neck Head", "Pelvis Tail", "Chest UpperArm.L Forearm.L Hand.L Knuckles.L Fingers.L", "Chest UpperArm.R Forearm.R Hand.R Knuckles.R Fingers.R",
 	"Pelvis Thigh.L Shin.L Foot.L", "Pelvis Thigh.R Shin.R Foot.R"]
 
 var model: Node3D = preload("res://Bearrate.glb").instantiate()
@@ -159,7 +159,7 @@ func verify() -> void:
 		var skin: MeshInstance3D = model.find_child(body + "Skin", true, false)
 		var rig: Skeleton3D = skin.get_parent()
 		rigs[body] = rig
-		expect(rig.get_bone_count() == 22, body + ": own skeleton with 22 bones")
+		expect(rig.get_bone_count() == 23, body + ": own skeleton with 23 bones")
 		var linked := true
 		for path: String in CHAINS:
 			var chain := path.split(" ")
