@@ -36,13 +36,14 @@ Run from the repository root with Python 3.10+. Blender's bundled Python works. 
 - Build original full-depth low-poly volumes in a neutral A-pose. Use coherent connections, real pivots and appropriate rigid or blended weights. Check untextured recognition. Aim for 800–2,000 triangles per body, documenting justified exceptions. Preserve character-specific digit counts and markings.
 - Use original nearest-filtered albedo atlases. Start at 128² per body or 256² shared. Keep expressions editable. Exclude baked light, shadows, emission, billboards, projected concept art and borrowed meshes. Use conventional lit materials.
 - Save editable Blender source and textures. Export a clean skinned GLB with animation, no studio or shadow geometry. Keep the preview as a separate Godot project with orbit, light and pose controls. Test the installed engine, hierarchy, independent controls for multi-body characters, clip playback, filtering and two light directions.
+- Render `validation/turntable/Spin.mp4` after the last build, with one full turn in the concept pose and one at rest. Make it at least 720 pixels high and 5 seconds per turn. The user judges the model in 3D from this video, so watch frames from the front, side and back of it before handing off.
 - Render the actual geometry for all validation. Match scale, camera and placement before comparing. Retain the native concept canvas. Include both reference poses, seven rest views, clay, wire, checker, atlas, full rotation, proof triptych and direct pair. Generated art stays in references. Test head turns and tilt, overhead reach, forward reach, flex, stride, deep crouch and guard. Inspect contact, clipping, normals, UV stretch, attachments and silhouette. Adapt the contact checks to the anatomy. Fix and repeat failed cases. Record any inapplicable test and its substitute explicitly.
 - Use the file names in `scripts/character_pass.py check` and the Cubbyte package. Run `python scripts/character_pass.py compare PACKAGE` after rendering `validation/comparisons/Concept.png`. It writes the reference pair on a first build or baseline / concept / candidate on a revision. Include a direct pair on revisions too. Add same-scale detail crops for the review question.
 - Run `python scripts/character_pass.py check PACKAGE` last. It checks required files, pinned reference bytes and basic GLB structure. It cannot judge likeness, detect stale renders, verify actual engine behavior or approve a design. Report missing evidence even when the command passes.
 
 ## Handoff and selection
 
-Write the package README with the following headings. Return the comparison first, then the candidate path and any branch or commit needed to retrieve it. Include the complete candidate in a worktree handoff.
+Write the package README with the following headings. Return the comparison first, then the spin video embedded in the reply (or its absolute path where video cannot play), then the candidate path and any branch or commit needed to retrieve it. Include the complete candidate in a worktree handoff.
 
 | Heading | Evidence |
 | --- | --- |

@@ -66,7 +66,7 @@ Done when every item is either met or listed under `accept` in the trace with a 
 
 Render the illustration's pose at its camera angle and put it beside the illustration, whole and by feature. Go through `character.md` and mark each trait as reading or lost at normal viewing size. A lost trait goes back to step 5.
 
-A model can also match one view and be broken. Render every view, pose and close-up the workflow requires, check geometry through every animation frame, then run the exported GLB in Godot under two light directions. A flaw found here goes back to step 5, and the matched view is scored again after the fix.
+A model can also match one view and be broken. Render every view, pose, close-up and the spin video the workflow requires, check geometry through every animation frame, then run the exported GLB in Godot under two light directions. A flaw found here goes back to step 5, and the matched view is scored again after the fix.
 
 Done when every trait reads or has a stated reason, and each required check is recorded as passed, failed or untested, from renders made after the last build.
 
@@ -80,6 +80,6 @@ Done when each reviewer point is fixed or answered in the README.
 
 ## 8. Hand off
 
-Write the README, run `compare`, then `check`. Reply with the matched comparison first, then the model beside the illustration in its pose, the score table, what was rejected and why, the accepted residuals, the contradictions between the two references, and the choices only the user can make. State plainly that scores come from the view the model was fitted to.
+Write the README, run `compare`, then `check`. Reply with the matched comparison first, then `validation/turntable/Spin.mp4` embedded so it plays in the reply, then the model beside the illustration in its pose, the score table, what was rejected and why, the accepted residuals, the contradictions between the two references, and the choices only the user can make. State plainly that scores come from the view the model was fitted to.
 
 The user decides on promotion. After approval run `python scripts/character_pass.py promote PACKAGE`, update the family README, and rerun `check` in the new location.
