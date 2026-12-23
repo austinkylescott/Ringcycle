@@ -14,11 +14,11 @@ Two references, two jobs:
 - **The PS1 concept decides form:** outline, facets, proportions, palette, and where each marking sits. It is scored in pixels.
 - **The official illustration decides character:** expression, attitude, posture and mass, what a marking depicts, how an accessory is built, and what the concept hides or blurs. It is checked trait by trait, since its proportions and line work differ.
 
-Where the concept is only coarser than the illustration, keep the concept's form and recover the illustration's intent within it. Where they contradict each other, follow the concept and list the choice for the user. An existing model decides nothing except the features the user asked to keep.
+Where the concept is only coarser than the illustration, keep the concept's form and recover the illustration's intent within it. Where they contradict on a detail, follow the concept and list the choice for the user. An existing model decides nothing except the features the user asked to keep.
 
 Read [the character workflow](../../../docs/agents/character-modeling.md) first. It owns the package layout, art rules, required evidence and handoff headings. This skill owns the method. `scripts/concept_fit.py` measures, and [the trace format](../../../docs/agents/concept-trace.md) explains its input.
 
-Run without questions until the handoff. Settle technical doubts by experiment. Stop early only if a reference image is missing, or if the two images contradict each other on something that defines the character.
+Run without questions until the handoff. Settle technical doubts by experiment. Stop early only if a reference image is missing, or if the two images contradict each other so badly that they show different characters.
 
 ## 1. Open the job
 
