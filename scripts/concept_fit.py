@@ -82,6 +82,7 @@ class Solver:
         camera = trace.get("camera", {})
         self.camera0 = np.array([np.log(camera.get("focal", 2.2 * width)), camera.get("elevation", 5.) / 10,
                                  camera.get("height", 1.)])
+        self.spread = np.array(camera.get("spread", [.5, 8., .1]), float) / [1, 10, 1]
         self.parts, self.poses, self.x0, rng = {}, {}, [*self.camera0], np.random.default_rng(seed)
         for key, part in trace["parts"].items():
             template = np.array(list(part["vertices"].values()), float)
@@ -153,7 +154,7 @@ class Solver:
         return self.project(x, self.place(x, pose, points))
 
     def residual(self, x):
-        out = [(x[:3] - self.camera0) / [.5, .8, .1]]
+        out = [(x[:3] - self.camera0) / self.spread]
         for key, part in self.parts.items():
             out.append(x[part["at"]] / part["spread"].ravel())
             if part["like"]:

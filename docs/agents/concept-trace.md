@@ -8,7 +8,7 @@ Pixels are concept pixels, x right and y down. Model space has z up, -y toward t
 | --- | --- |
 | `concept` | Path to the concept, relative to the trace |
 | `pixels_per_unit` | Rough scale at the origin |
-| `camera` | First guess: `focal` in px, `elevation` in degrees, `height` of the aim point |
+| `camera` | First guess: `focal` in px, `elevation` in degrees, `height` of the aim point. Optional `spread`: how far each may move (log focal, degrees, units), default `[.5, 8, .1]`. Tighten it when the elevation jumps between solves |
 | `parts` | One entry per distinct mesh |
 | `poses` | One entry per visible copy of a part |
 | `regions` | Name to a list of boxes `[x0, y0, x1, y1]`. Give the body, the head, each facial feature and each kind of extremity its own region |
@@ -18,7 +18,7 @@ Pixels are concept pixels, x right and y down. Model space has z up, -y toward t
 | `targets` | Optional: `overlap` .96, `outline_px` 1.5, `marking` .8, `shading_r` .7 |
 | `accept` | Item name exactly as `score` prints it, such as `"head ink"`, to the reason it stays open |
 
-**A part** has `vertices` (name to a rough `[x, y, z]`), `spread` (how far a vertex may move, one number or one per axis) and `edges` (`"A-B"`, for the overlay). `symmetric: true` means the list covers one side, and points add `+` or `-` for x above or below zero. `ground` lists vertices that rest on the floor. `like` names a sibling part it should resemble.
+**A part** has `vertices` (name to a rough `[x, y, z]`), `spread` (how far a vertex may move, one number or one per axis) and `edges` (`"A-B"`, for the overlay). `symmetric: true` means the list covers one side, and points add `+` or `-` for x above or below zero. `ground` lists vertices that stay at z = 0 inside the part. Give the pose `at` z = 0 and a `slack` like `[.2, .1, .003]` too, or the whole foot can float. `like` names a sibling part it should resemble.
 
 **A pose** has `part`, `at`, `turn` (degrees about x, y, z) and `points` (vertex name to `[u, v]`, or `[u, v, weight]`). Add `scale`, `mirror: true` for the other hand or foot, `upright: true` for parts that only turn about the vertical, and `slack` for how far `at` may move. Weight 1 is a crisp corner. Below .7 it still guides the fit but leaves the reported error.
 

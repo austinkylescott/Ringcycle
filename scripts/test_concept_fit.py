@@ -65,6 +65,24 @@ class ConceptFitTests(unittest.TestCase):
         self.assertEqual((run.returncode, cv2.imread(str(self.root / "grid.png")).shape), (0, (800, 1600, 3)))
         self.assertTrue((self.root / "overlay.png").stat().st_size)
 
+    def test_camera_spread_holds_the_first_guess(self):
+        self.trace["parts"]["Head"] = dict(symmetric=True, spread=.06, vertices=HEAD)
+        self.trace["poses"]["one"] = dict(part="Head", turn=(0, 0, 25), at=[0, 0, 0], upright=True, slack=.01, points={})
+        solver = concept_fit.Solver(concept_fit.load(self.write()))
+        labels = [k + "+" if v[0] else k for k, v in HEAD.items()]
+        points = np.array([HEAD[k.rstrip("+")] for k in labels])
+        x = solver.x0.copy()
+        x[1] = 1.4                                              # drawn from 14 degrees, guessed at 5
+        seen = solver.project(x, points @ concept_fit.euler((0, 0, 25)).T)
+        self.trace["poses"]["one"]["points"] = {k: p.tolist() for k, p in zip(labels, seen)}
+        found = []
+        for spread in ([.5, 8, .1], [.01, .1, .01]):
+            self.trace["camera"]["spread"] = spread
+            self.cli("solve", "fit.json")
+            found.append(json.loads((self.root / "fit.json").read_text())["camera"]["elevation"])
+        self.assertGreater(found[0], 6)
+        self.assertAlmostEqual(found[1], 5, delta=.5)
+
     def write(self):
         (self.root / "trace.json").write_text(json.dumps(self.trace))
         return self.root / "trace.json"
