@@ -1,0 +1,5 @@
+interface:
+  display_name: "Concept to Model"
+  short_description: "Build a rigged model that matches its PS1 concept"
+policy:
+  allow_implicit_invocation: false

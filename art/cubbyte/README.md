@@ -12,9 +12,9 @@ Open **current** and choose a form. Each folder pairs the official illustration 
 
 ## Current Cubbyte model
 
-![Official art, concept and Blender 10](current/Cubbyte/10-rigged/Cubbyte/validation/comparisons/Triptych.png)
+![Official art, concept and Blender 11](current/Cubbyte/11-rigged/Cubbyte/validation/comparisons/Triptych.png)
 
-[10 rigged package](current/Cubbyte/10-rigged/Cubbyte/) · [Blender](current/Cubbyte/10-rigged/Cubbyte/blender/Cubbyte.blend) · [GLB](current/Cubbyte/10-rigged/Cubbyte/godot/Cubbyte.glb) · [Turntable](current/Cubbyte/10-rigged/Cubbyte/validation/turntable/Spin.mp4)
+[11 rigged package](current/Cubbyte/11-rigged/Cubbyte/) · [Blender](current/Cubbyte/11-rigged/Cubbyte/blender/Cubbyte.blend) · [GLB](current/Cubbyte/11-rigged/Cubbyte/godot/Cubbyte.glb) · [Turntable](current/Cubbyte/11-rigged/Cubbyte/validation/turntable/Spin.mp4)
 
 Cubbyte has two independent rigs beneath one root. The standalone Godot project is isolated from gameplay. See the package notes for pose limits and inspection controls.
 
@@ -36,5 +36,6 @@ Illustration, concept and model numbers advance independently. Both PS1 passes u
 | [07 Rigged](archive/models/07-rigged/Cubbyte/) | Revised muzzle, cheek points and lightning forelock with the 05 eyes. |
 | [08 Rigged](archive/models/08-rigged/Cubbyte/) | Independent eye UVs and revised gaze. |
 | [09 Rigged](archive/models/09-rigged/Cubbyte/) | Rebuilt the muzzle and nose before the hand revision. |
+| [10 Rigged](archive/models/Cubbyte/10-rigged/Cubbyte/) | Connected fingers with dark grooves. Last version before the heads, muzzles, hands and feet were rebuilt from the PS1 concept. |
 
 Keep one current set per form. When replacing a model, move its whole numbered folder to the archive so the GLB, Blender source, atlas and previews stay together. Godot skips the archive and model source folders.

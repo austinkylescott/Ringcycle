@@ -1,9 +1,12 @@
 """Run with python scripts/test_character_pass.py."""
+import json
 from pathlib import Path
+import struct
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import shutil
 
 from PIL import Image
@@ -49,8 +52,11 @@ class CharacterPassTests(unittest.TestCase):
         render = Path("validation/comparisons/Concept.png")
         (current / render).parent.mkdir(parents=True)
         Image.new("RGB", (128, 128), "red").save(current / render)
+        (current / "blender/fit").mkdir(parents=True)
+        (current / "blender/fit/trace.json").write_text("{}")
         package = Path(self.start("One", "01-rigged"))
         self.assertFalse((package / render).exists())
+        self.assertTrue((package / "blender/fit/trace.json").is_file())
         Image.new("RGB", (128, 128), "blue").save(package / render)
         self.cli("compare", package)
         with Image.open(package / render.with_name("Revision.png")) as sheet:
@@ -59,6 +65,60 @@ class CharacterPassTests(unittest.TestCase):
             self.assertEqual(sheet.getpixel((256, 50)), (0, 0, 255))
         Image.new("RGB", (128, 128), "green").save(current / render)
         self.assertIn("baseline render", self.cli("compare", package, ok=False))
+
+    def complete(self, package):
+        """Fill in the inventory that check requires, with a minimal skinned GLB."""
+        import character_pass as tool
+        files = ["README.md", "blender/One.blend", "godot/project.godot", "godot/preview/a.tscn",
+                 "blender/textures/a.png", "references/construction/a.md", "references/orthographic/a.png"]
+        files += ["validation/" + f for f in ("Clay.png", "Atlases.png", "wireframe/Front.png",
+                  "uv-checker/Front.png", "turntable/Spin.mp4", "Godot1.png")]
+        files += [f"validation/a-pose/{v}.png" for v in tool.VIEWS]
+        files += [f"validation/articulation/{v}.png" for v in tool.POSES]
+        files += [f"validation/comparisons/{v}.png" for v in
+                  ("Concept", "Illustration", "Direct", "Triptych", "Revision")]
+        for file in files:
+            (package / file).parent.mkdir(parents=True, exist_ok=True)
+            (package / file).write_bytes(b"x")
+        attrs = dict.fromkeys(("POSITION", "NORMAL", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0"), 0)
+        model = dict(meshes=[dict(primitives=[dict(attributes=attrs)])], accessors=[dict(count=3)],
+                     skins=[dict(joints=[0])], **{k: [{}] for k in ("animations", "materials", "textures", "images")})
+        body = json.dumps(model).encode()
+        head = struct.pack("<4sIII4s", b"glTF", 2, 20 + len(body), len(body), b"JSON")
+        (package / "godot/One.glb").write_bytes(head + body)
+
+    @staticmethod
+    def refuse(locked):
+        real = Path.rename
+
+        def rename(source, dest):
+            if source.name == locked.name and "candidates" in source.parts:
+                raise PermissionError("locked")
+            return real(source, dest)
+        return rename
+
+    def test_promote(self):
+        import character_pass as tool
+        base = self.family / "current/One/09-rigged"
+        render = base / "One/validation/comparisons/Concept.png"
+        render.parent.mkdir(parents=True)
+        render.write_bytes(b"nine")
+        package = Path(self.start("One", "09-rigged"))
+        self.assertIn("Missing or empty", self.cli("promote", package, ok=False))
+        self.complete(package)
+        render.write_bytes(b"edited")
+        self.assertIn("baseline render changed", self.cli("promote", package, ok=False))
+        self.assertTrue(package.is_dir() and base.is_dir())
+        render.write_bytes(b"nine")
+        with mock.patch.object(tool, "ART", self.family.parent), mock.patch.object(Path, "rename", autospec=True,
+                side_effect=self.refuse(package.parent)), self.assertRaisesRegex(ValueError, "Nothing moved"):
+            tool.promote(package.resolve())
+        self.assertTrue(package.is_dir() and base.is_dir() and not (base.parent / "10-rigged").exists())
+        self.cli("promote", package)
+        self.assertEqual((self.family / "archive/models/One/09-rigged/One/validation/comparisons/Concept.png").read_bytes(), b"nine")
+        self.assertTrue((self.family / "current/One/10-rigged/.gdignore").is_file())
+        self.assertFalse(base.exists() or (self.family / "candidates").exists())
+        self.cli("check", self.family / "current/One/10-rigged/One")
 
 
 if __name__ == "__main__":

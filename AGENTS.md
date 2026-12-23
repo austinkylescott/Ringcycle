@@ -14,7 +14,7 @@ Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agen
 
 ## Which skills to use
 
-- Character art: before starting, revising, reviewing or promoting a Blender/Godot monster, follow [the character workflow](docs/agents/character-modeling.md). Parallel agents own separate candidates.
+- Character art: before starting, revising, reviewing or promoting a Blender/Godot monster, follow [the character workflow](docs/agents/character-modeling.md). Parallel agents own separate candidates. I start full builds from concept art with /concept-to-model.
 
 - If I don't yet know what I want: grill-with-docs
 - If the task is clear: implement. For a hard bug: diagnosing-bugs

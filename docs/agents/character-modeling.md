@@ -1,5 +1,7 @@
 # Character modeling in Ringcycle
 
+To build a form from its two reference images, or to correct one until it matches, the user runs `/concept-to-model`. It follows this document and adds the measuring method. This document alone covers small revisions and reviews.
+
 ## Assign one result per agent
 
 Give each agent a separate job name, a single form, a baseline and one review question. Start parallel worktrees from the same commit containing the inputs. Check that the named baseline actually exists there. Keep two alternatives for one form independent. For sequential refinement, start the next pass from the selected result.
@@ -8,7 +10,7 @@ Copy this assignment into an agent thread and replace the second line with one c
 
 ```text
 Follow docs/agents/character-modeling.md through handoff. Work only in the candidate printed by start.
-python scripts/character_pass.py start cubbyte Cubbyte wrist-a --base 10-rigged --focus "Check wrist volume during a forward reach" --keep "Eyes 08, snouts 09, connected fingers 10, feet, proportions and rig hierarchy"
+python scripts/character_pass.py start cubbyte Cubbyte wrist-a --base 11-rigged --focus "Check wrist volume during a forward reach" --keep "Heads, muzzles, eyes and feet of 11, proportions and rig hierarchy"
 Return a comparison, the package path, validation evidence and remaining differences. Leave current and archive untouched.
 ```
 
@@ -25,7 +27,7 @@ Run from the repository root with Python 3.10+. Blender's bundled Python works. 
 
 1. Read `pass.json`. It records the review question, protected features and input hashes. If the job exists, resume only your own assignment. Use another name for an alternative. The candidate directory itself reserves the name within a checkout. Use unique names across worktrees too.
 2. Inspect the PS1 concept first, then the official illustration. Measure silhouette, relative scale, face landmarks, limb reach, pivots, appendages and accessories. Record ratios, inferred depth and uncertainties in `references/construction/measurements.md`. Use original PS1 models as technical references only. For ambiguous views, generate individual turnaround and construction sheets in `references/orthographic`. Include front/rear A-pose, profiles, three-quarters, overhead head and facial and extremity studies. Reject invented details against the original art.
-3. For a revision, inspect the prior model and its validation images. The starter copies scripts and preview sources only. Bring forward valid construction notes, supplementary sheets and any hand-authored source assets from that form. For manual Blender work, save a separate copy and relink or pack textures locally. For a first build, use Cubbyte 10 as a packaging example. Design the geometry, skeleton, camera, tests and preview for the actual anatomy. Cubbyte's two rigs, part sizes, hard-coded labels and pose frames are specific to Cubbyte.
+3. For a revision, inspect the prior model and its validation images. The starter copies scripts, fit data and preview sources only. Bring forward valid construction notes, supplementary sheets and any hand-authored source assets from that form. For manual Blender work, save a separate copy and relink or pack textures locally. For a first build, use Cubbyte 11 as a packaging example. Design the geometry, skeleton, camera, tests and preview for the actual anatomy. Cubbyte's two rigs, part sizes, hard-coded labels and pose frames are specific to Cubbyte.
 4. Keep all writes inside your job, including temporary renders and engine caches. Use a unique temporary directory per run. Inspect inherited scripts for relative paths, shared logs, output names, version labels, dependencies and machine-specific GPU assumptions. Never run a generator against the baseline. Leave family READMEs, archives, gameplay and sibling jobs to the coordinator.
 5. Make a focused change. Render the matched pose and inspect front, profile, reverse and a close-up that exposes the failure. For hands inspect the palm, side, back and extended wrist. For eyes inspect both obliques and a straight-on gaze. Compare every protected feature against the baseline. Repeat until the change helps in motion and rotation. Record regressions and reject weaker attempts. Keep the original baseline available even when a newer pass exists.
 
@@ -50,4 +52,4 @@ Write the package README with the following headings. Return the comparison firs
 | Verification | Rebuild commands, tool versions, animation frames, inspection views, contact checks and Godot captures. Distinguish passed, failed and untested |
 | Remaining differences | Largest mismatch, motion limits, budget exceptions and next useful experiment |
 
-The coordinator compares alternatives at the same scale, records the user's selection and carries approved features into the next brief. A completed test run alone does not imply artistic approval. For a selected revision, confirm current still matches its baseline. Reconcile any concurrent changes before promotion. Only the coordinator moves the selected job directory, including its .gdignore, to the next free `current/<Form>/NN-rigged` within that family. Preserve the previous numbered package under `archive/models/<Form>/` to avoid collisions between forms. Leave legacy Cubbyte archives in place. Update the family README once, verify links and rerun the package check. Keep rejected alternatives out of current.
+The coordinator compares alternatives at the same scale, records the user's selection and carries approved features into the next brief. A completed test run alone does not imply artistic approval. For a selected revision, confirm current still matches its baseline. Reconcile any concurrent changes before promotion. Only the coordinator promotes, with `python scripts/character_pass.py promote PACKAGE`. It moves the previous package to `archive/models/<Form>/` and the job to the next `current/<Form>/NN-rigged`, or moves nothing if something is wrong. Run it from the repository root, since a shell inside the package locks the folder on Windows. Leave legacy Cubbyte archives in place. Then fix paths to the baseline in the package's scripts, update the family README, verify links and rerun the package check. Keep rejected alternatives out of current.

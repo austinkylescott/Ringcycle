@@ -1,0 +1,728 @@
+{
+ "version10": {
+  "Older": {
+   "body": {
+    "iou": 0.844,
+    "contour_mean": 13.329,
+    "contour_p95": 37.15,
+    "shading_r": 0.517
+   },
+   "head": {
+    "iou": 0.859,
+    "contour_mean": 14.69,
+    "contour_p95": 43.788,
+    "aligned_iou": 0.876,
+    "aligned_by": [
+     [
+      9.2,
+      13.0,
+      0.0,
+      0.968
+     ]
+    ],
+    "iou_cream": 0.546,
+    "iou_white": 0.092,
+    "iou_ink": 0.28,
+    "shading_r": 0.534
+   },
+   "muzzle": {
+    "iou": 0.975,
+    "contour_mean": 3.565,
+    "contour_p95": 8.0,
+    "iou_cream": 0.577,
+    "iou_red": 0.36,
+    "iou_ink": 0.299,
+    "cream_ratio": 0.807,
+    "shading_r": 0.66
+   },
+   "eyes": {
+    "iou": 0.966,
+    "contour_mean": 13.562,
+    "contour_p95": 45.978,
+    "iou_white": 0.098,
+    "iou_ink": 0.216,
+    "shading_r": 0.326
+   },
+   "hands": {
+    "iou": 0.786,
+    "contour_mean": 14.119,
+    "contour_p95": 38.994,
+    "aligned_iou": 0.844,
+    "aligned_by": [
+     [
+      -2.9,
+      20.7,
+      -0.0,
+      1.033
+     ],
+     [
+      7.7,
+      10.9,
+      0.0,
+      1.007
+     ]
+    ],
+    "iou_cream": 0.274,
+    "cream_ratio": 1.103,
+    "shading_r": 0.371
+   },
+   "feet": {
+    "iou": 0.777,
+    "contour_mean": 13.821,
+    "contour_p95": 43.976,
+    "aligned_iou": 0.91,
+    "aligned_by": [
+     [
+      5.4,
+      -9.6,
+      0.0,
+      0.994
+     ],
+     [
+      -22.6,
+      -40.2,
+      0.3,
+      1.006
+     ]
+    ],
+    "iou_cream": 0.416,
+    "cream_ratio": 0.733,
+    "shading_r": 0.472
+   }
+  },
+  "Younger": {
+   "body": {
+    "iou": 0.826,
+    "contour_mean": 9.974,
+    "contour_p95": 28.0,
+    "shading_r": 0.662
+   },
+   "head": {
+    "iou": 0.848,
+    "contour_mean": 9.767,
+    "contour_p95": 21.394,
+    "aligned_iou": 0.884,
+    "aligned_by": [
+     [
+      -3.6,
+      10.0,
+      0.0,
+      1.042
+     ]
+    ],
+    "iou_cream": 0.546,
+    "iou_white": 0.445,
+    "iou_ink": 0.295,
+    "shading_r": 0.682
+   },
+   "muzzle": {
+    "iou": 0.916,
+    "contour_mean": 9.276,
+    "contour_p95": 20.0,
+    "iou_cream": 0.546,
+    "iou_red": 0.561,
+    "iou_ink": 0.171,
+    "cream_ratio": 0.668,
+    "shading_r": 0.715
+   },
+   "eyes": {
+    "iou": 0.984,
+    "contour_mean": 10.201,
+    "contour_p95": 21.158,
+    "iou_white": 0.386,
+    "iou_ink": 0.306,
+    "shading_r": 0.537
+   },
+   "hands": {
+    "iou": 0.635,
+    "contour_mean": 16.527,
+    "contour_p95": 30.974,
+    "aligned_iou": 0.872,
+    "aligned_by": [
+     [
+      7.2,
+      2.7,
+      0.0,
+      1.123
+     ],
+     [
+      21.3,
+      37.0,
+      -0.1,
+      1.164
+     ]
+    ],
+    "iou_cream": 0.383,
+    "cream_ratio": 0.892,
+    "shading_r": 0.748
+   },
+   "feet": {
+    "iou": 0.798,
+    "contour_mean": 7.897,
+    "contour_p95": 15.849,
+    "aligned_iou": 0.913,
+    "aligned_by": [
+     [
+      -13.3,
+      -17.1,
+      0.0,
+      0.992
+     ],
+     [
+      6.0,
+      1.7,
+      0.0,
+      0.994
+     ]
+    ],
+    "iou_cream": 0.461,
+    "cream_ratio": 0.741,
+    "shading_r": 0.467
+   }
+  }
+ },
+ "version10_concept_pose": {
+  "Older": {
+   "body": {
+    "iou": 0.882,
+    "contour_mean": 9.118,
+    "contour_p95": 30.757,
+    "shading_r": 0.579
+   },
+   "head": {
+    "iou": 0.866,
+    "contour_mean": 12.872,
+    "contour_p95": 35.984,
+    "aligned_iou": 0.896,
+    "aligned_by": [
+     [
+      -6.2,
+      15.2,
+      0.0,
+      0.97
+     ]
+    ],
+    "iou_cream": 0.387,
+    "iou_white": 0.148,
+    "iou_ink": 0.289,
+    "shading_r": 0.561
+   },
+   "muzzle": {
+    "iou": 0.927,
+    "contour_mean": 13.612,
+    "contour_p95": 19.775,
+    "iou_cream": 0.394,
+    "iou_red": 0.194,
+    "iou_ink": 0.371,
+    "cream_ratio": 0.725,
+    "shading_r": 0.688
+   },
+   "eyes": {
+    "iou": 0.975,
+    "contour_mean": 10.043,
+    "contour_p95": 24.591,
+    "iou_white": 0.17,
+    "iou_ink": 0.258,
+    "shading_r": 0.263
+   },
+   "hands": {
+    "iou": 0.836,
+    "contour_mean": 9.686,
+    "contour_p95": 28.363,
+    "aligned_iou": 0.895,
+    "aligned_by": [
+     [
+      -8.0,
+      7.8,
+      0.0,
+      1.078
+     ],
+     [
+      6.6,
+      15.3,
+      -0.0,
+      1.021
+     ]
+    ],
+    "iou_cream": 0.395,
+    "cream_ratio": 1.086,
+    "shading_r": 0.442
+   },
+   "feet": {
+    "iou": 0.88,
+    "contour_mean": 4.816,
+    "contour_p95": 12.291,
+    "aligned_iou": 0.92,
+    "aligned_by": [
+     [
+      0.6,
+      1.5,
+      0.0,
+      0.972
+     ],
+     [
+      -9.1,
+      -3.0,
+      0.0,
+      1.02
+     ]
+    ],
+    "iou_cream": 0.67,
+    "cream_ratio": 0.859,
+    "shading_r": 0.693
+   }
+  },
+  "Younger": {
+   "body": {
+    "iou": 0.878,
+    "contour_mean": 7.306,
+    "contour_p95": 20.0,
+    "shading_r": 0.624
+   },
+   "head": {
+    "iou": 0.91,
+    "contour_mean": 6.649,
+    "contour_p95": 19.181,
+    "aligned_iou": 0.925,
+    "aligned_by": [
+     [
+      2.6,
+      2.4,
+      0.0,
+      1.021
+     ]
+    ],
+    "iou_cream": 0.628,
+    "iou_white": 0.399,
+    "iou_ink": 0.319,
+    "shading_r": 0.723
+   },
+   "muzzle": {
+    "iou": 0.962,
+    "contour_mean": 4.664,
+    "contour_p95": 17.382,
+    "iou_cream": 0.628,
+    "iou_red": 0.406,
+    "iou_ink": 0.181,
+    "cream_ratio": 0.855,
+    "shading_r": 0.777
+   },
+   "eyes": {
+    "iou": 0.998,
+    "iou_white": 0.195,
+    "iou_ink": 0.187,
+    "shading_r": 0.39
+   },
+   "hands": {
+    "iou": 0.713,
+    "contour_mean": 10.639,
+    "contour_p95": 24.973,
+    "aligned_iou": 0.878,
+    "aligned_by": [
+     [
+      7.9,
+      25.9,
+      0.1,
+      1.174
+     ],
+     [
+      3.4,
+      19.0,
+      -10.2,
+      1.083
+     ]
+    ],
+    "iou_cream": 0.508,
+    "cream_ratio": 1.018,
+    "shading_r": 0.52
+   },
+   "feet": {
+    "iou": 0.87,
+    "contour_mean": 3.848,
+    "contour_p95": 9.0,
+    "aligned_iou": 0.913,
+    "aligned_by": [
+     [
+      2.9,
+      3.4,
+      0.0,
+      0.953
+     ],
+     [
+      2.8,
+      3.7,
+      0.1,
+      0.928
+     ]
+    ],
+    "iou_cream": 0.602,
+    "cream_ratio": 0.823,
+    "shading_r": 0.669
+   }
+  }
+ },
+ "revised": {
+  "Older": {
+   "body": {
+    "iou": 0.976,
+    "contour_mean": 1.375,
+    "contour_p95": 6.394,
+    "shading_r": 0.736
+   },
+   "head": {
+    "iou": 0.98,
+    "contour_mean": 1.303,
+    "contour_p95": 7.0,
+    "aligned_iou": 0.98,
+    "aligned_by": [
+     [
+      0.3,
+      -0.1,
+      0.0,
+      1.002
+     ]
+    ],
+    "iou_cream": 0.814,
+    "iou_white": 0.571,
+    "iou_ink": 0.691,
+    "shading_r": 0.729
+   },
+   "muzzle": {
+    "iou": 0.981,
+    "contour_mean": 2.538,
+    "contour_p95": 8.591,
+    "iou_cream": 0.816,
+    "iou_red": 0.851,
+    "iou_ink": 0.644,
+    "cream_ratio": 0.876,
+    "shading_r": 0.82
+   },
+   "eyes": {
+    "iou": 0.998,
+    "contour_mean": 0.537,
+    "contour_p95": 2.0,
+    "iou_white": 0.594,
+    "iou_ink": 0.631,
+    "shading_r": 0.593
+   },
+   "hands": {
+    "iou": 0.965,
+    "contour_mean": 1.255,
+    "contour_p95": 4.597,
+    "aligned_iou": 0.972,
+    "aligned_by": [
+     [
+      -1.4,
+      -0.7,
+      0.0,
+      1.008
+     ],
+     [
+      0.6,
+      0.2,
+      0.1,
+      1.001
+     ]
+    ],
+    "iou_cream": 0.911,
+    "cream_ratio": 1.004,
+    "shading_r": 0.797
+   },
+   "feet": {
+    "iou": 0.982,
+    "contour_mean": 0.472,
+    "contour_p95": 2.7,
+    "aligned_iou": 0.985,
+    "aligned_by": [
+     [
+      -0.9,
+      0.7,
+      0.0,
+      0.992
+     ],
+     [
+      0.2,
+      0.0,
+      -0.1,
+      0.999
+     ]
+    ],
+    "iou_cream": 0.904,
+    "cream_ratio": 0.968,
+    "shading_r": 0.83
+   }
+  },
+  "Younger": {
+   "body": {
+    "iou": 0.971,
+    "contour_mean": 1.157,
+    "contour_p95": 5.394,
+    "shading_r": 0.782
+   },
+   "head": {
+    "iou": 0.986,
+    "contour_mean": 0.531,
+    "contour_p95": 2.197,
+    "aligned_iou": 0.986,
+    "aligned_by": [
+     [
+      -0.0,
+      0.0,
+      0.0,
+      1.001
+     ]
+    ],
+    "iou_cream": 0.861,
+    "iou_white": 0.809,
+    "iou_ink": 0.694,
+    "shading_r": 0.816
+   },
+   "muzzle": {
+    "iou": 0.991,
+    "contour_mean": 0.767,
+    "contour_p95": 5.0,
+    "iou_cream": 0.861,
+    "iou_red": 0.817,
+    "iou_ink": 0.561,
+    "cream_ratio": 0.931,
+    "shading_r": 0.891
+   },
+   "eyes": {
+    "iou": 0.999,
+    "contour_mean": 0.516,
+    "contour_p95": 1.4,
+    "iou_white": 0.615,
+    "iou_ink": 0.566,
+    "shading_r": 0.604
+   },
+   "hands": {
+    "iou": 0.948,
+    "contour_mean": 1.32,
+    "contour_p95": 6.0,
+    "aligned_iou": 0.958,
+    "aligned_by": [
+     [
+      0.5,
+      0.5,
+      0.0,
+      1.011
+     ],
+     [
+      1.2,
+      0.7,
+      -0.0,
+      1.013
+     ]
+    ],
+    "iou_cream": 0.876,
+    "cream_ratio": 0.984,
+    "shading_r": 0.874
+   },
+   "feet": {
+    "iou": 0.975,
+    "contour_mean": 0.531,
+    "contour_p95": 3.0,
+    "aligned_iou": 0.981,
+    "aligned_by": [
+     [
+      -0.0,
+      -0.1,
+      0.0,
+      0.999
+     ],
+     [
+      1.8,
+      0.8,
+      0.0,
+      0.985
+     ]
+    ],
+    "iou_cream": 0.901,
+    "cream_ratio": 0.954,
+    "shading_r": 0.812
+   }
+  }
+ },
+ "revised_v10_light": {
+  "Older": {
+   "body": {
+    "iou": 0.976,
+    "contour_mean": 1.358,
+    "contour_p95": 6.197,
+    "shading_r": 0.709
+   },
+   "head": {
+    "iou": 0.98,
+    "contour_mean": 1.288,
+    "contour_p95": 7.0,
+    "aligned_iou": 0.981,
+    "aligned_by": [
+     [
+      0.3,
+      -0.1,
+      0.0,
+      1.001
+     ]
+    ],
+    "iou_cream": 0.793,
+    "iou_white": 0.582,
+    "iou_ink": 0.699,
+    "shading_r": 0.629
+   },
+   "muzzle": {
+    "iou": 0.982,
+    "contour_mean": 2.462,
+    "contour_p95": 8.394,
+    "iou_cream": 0.795,
+    "iou_red": 0.853,
+    "iou_ink": 0.665,
+    "cream_ratio": 0.852,
+    "shading_r": 0.767
+   },
+   "eyes": {
+    "iou": 0.999,
+    "contour_mean": 0.306,
+    "contour_p95": 1.0,
+    "iou_white": 0.592,
+    "iou_ink": 0.637,
+    "shading_r": 0.505
+   },
+   "hands": {
+    "iou": 0.966,
+    "contour_mean": 1.225,
+    "contour_p95": 4.597,
+    "aligned_iou": 0.973,
+    "aligned_by": [
+     [
+      -1.4,
+      -1.0,
+      0.0,
+      1.007
+     ],
+     [
+      0.6,
+      0.1,
+      0.1,
+      1.002
+     ]
+    ],
+    "iou_cream": 0.912,
+    "cream_ratio": 1.001,
+    "shading_r": 0.794
+   },
+   "feet": {
+    "iou": 0.982,
+    "contour_mean": 0.457,
+    "contour_p95": 2.52,
+    "aligned_iou": 0.984,
+    "aligned_by": [
+     [
+      -0.8,
+      0.7,
+      0.0,
+      0.992
+     ],
+     [
+      0.1,
+      -0.1,
+      0.0,
+      0.999
+     ]
+    ],
+    "iou_cream": 0.903,
+    "cream_ratio": 0.963,
+    "shading_r": 0.827
+   }
+  },
+  "Younger": {
+   "body": {
+    "iou": 0.972,
+    "contour_mean": 1.144,
+    "contour_p95": 5.394,
+    "shading_r": 0.799
+   },
+   "head": {
+    "iou": 0.986,
+    "contour_mean": 0.529,
+    "contour_p95": 2.197,
+    "aligned_iou": 0.986,
+    "aligned_by": [
+     [
+      -0.1,
+      -0.0,
+      0.0,
+      1.001
+     ]
+    ],
+    "iou_cream": 0.856,
+    "iou_white": 0.808,
+    "iou_ink": 0.654,
+    "shading_r": 0.801
+   },
+   "muzzle": {
+    "iou": 0.991,
+    "contour_mean": 0.774,
+    "contour_p95": 5.0,
+    "iou_cream": 0.856,
+    "iou_red": 0.82,
+    "iou_ink": 0.529,
+    "cream_ratio": 0.922,
+    "shading_r": 0.862
+   },
+   "eyes": {
+    "iou": 0.999,
+    "contour_mean": 0.576,
+    "contour_p95": 2.0,
+    "iou_white": 0.611,
+    "iou_ink": 0.538,
+    "shading_r": 0.591
+   },
+   "hands": {
+    "iou": 0.949,
+    "contour_mean": 1.286,
+    "contour_p95": 5.795,
+    "aligned_iou": 0.958,
+    "aligned_by": [
+     [
+      0.6,
+      0.5,
+      0.0,
+      1.012
+     ],
+     [
+      1.2,
+      0.5,
+      0.0,
+      1.01
+     ]
+    ],
+    "iou_cream": 0.878,
+    "cream_ratio": 0.98,
+    "shading_r": 0.843
+   },
+   "feet": {
+    "iou": 0.975,
+    "contour_mean": 0.531,
+    "contour_p95": 3.0,
+    "aligned_iou": 0.982,
+    "aligned_by": [
+     [
+      -0.0,
+      -0.0,
+      0.0,
+      0.999
+     ],
+     [
+      1.8,
+      0.8,
+      0.0,
+      0.985
+     ]
+    ],
+    "iou_cream": 0.904,
+    "cream_ratio": 0.957,
+    "shading_r": 0.85
+   }
+  }
+ }
+}
