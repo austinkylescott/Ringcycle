@@ -9,12 +9,14 @@ disable-model-invocation: true
 
 Reconstruct the actual 3D model that could have produced the PS1 concept. Work it as a **residual** loop: measure what differs, name the cause, fix it, measure again.
 
+The target style is a Digimon as the PS1 rendered it in Digimon World 1 and Digital Card Battle: few, large, readable facets and small hand-placed textures.
+
 Two references, two jobs:
 
-- **The PS1 concept decides form:** outline, facets, proportions, palette, and where each marking sits. It is scored in pixels.
+- **The PS1 concept decides construction:** facets, proportions, palette, and where each marking sits. It also sets how simple a part is. It is scored in pixels.
 - **The official illustration decides character:** expression, attitude, posture and mass, what a marking depicts, how an accessory is built, and what the concept hides or blurs. It is checked trait by trait, since its proportions and line work differ.
 
-Where the concept is only coarser than the illustration, keep the concept's form and recover the illustration's intent within it. Where they contradict on a detail, follow the concept and list the choice for the user. An existing model decides nothing except the features the user asked to keep.
+**Where the two differ, the illustration wins,** built with the concept's simplicity. Take the look, mood and mass from the illustration and the number of parts from the concept. A paw the concept draws as one block with three claws stays one block with three claws, however many fingers the illustration shows. Following the illustration can cost points in the matched view. Keep the target, leave the item open, and name the trait that overruled it. An existing model decides nothing except the features the user asked to keep.
 
 Read [the character workflow](../../../docs/agents/character-modeling.md) first. It owns the package layout, art rules, required evidence and handoff headings. This skill owns the method. `scripts/concept_fit.py` measures, and [the trace format](../../../docs/agents/concept-trace.md) explains its input.
 
@@ -28,7 +30,7 @@ Done when both references and `pass.json` are in the package and you have looked
 
 ## 2. Read both references, then trace
 
-First write `references/construction/character.md`, one row per trait: what the illustration shows, what the concept shows, whether they **agree**, the concept is **coarser**, or they **contradict**, and what the model will do. Cover, for each body, the expression, eyes, mouth and teeth, posture, mass and muscle, hair, every marking, every accessory and the claw counts. Compare enlarged crops of the same feature side by side. Traits that make the character likeable or menacing matter most, because no score protects them.
+First write `references/construction/character.md`, one row per trait: what the illustration shows, what the concept shows, whether they **agree**, the concept is **coarser**, or they **contradict**, and what the model will do. Cover, for each body, the expression, eyes, mouth and teeth, posture, mass and muscle, hair, every marking, every accessory and the claw counts. Compare enlarged crops of the same feature side by side. Traits that make the character likeable or menacing matter most, because no score protects them. Name each face's mood in one word, such as confident or excited, and hold every later face to that word.
 
 Then trace the concept. Read positions from `concept_fit.py grid`, which enlarges a crop and adds pixel rulers. Write `blender/fit/trace.json`: every visible polygon corner, a rough template for each part, a region box around each thing worth scoring, and the colour classes. Mark blurred or partly hidden corners with a lower weight. List what is **observed** and what is **inferred** in `references/construction/measurements.md`.
 
@@ -60,11 +62,13 @@ Add markings, normals and lights. Fit the lights with `light`. Then repeat round
 
 `score` says when the loop has **stalled**. Then change the construction, not the numbers.
 
-Done when every item is either met or listed under `accept` in the trace with a reason a reviewer could check, two consecutive rounds found no new visible flaw, and the ledger shows the rounds. "Close enough" is not a reason. An excluded technique, a hidden surface or a contradiction inside the concept is.
+Done when every item is either met or listed under `accept` in the trace with a reason a reviewer could check, two consecutive rounds found no new visible flaw, and the ledger shows the rounds. "Close enough" is not a reason. An excluded technique, a hidden surface or a contradiction inside the concept is. An item that lost to the illustration may stay open if the handoff names its row in `character.md`.
 
 ## 6. Hold it against the illustration, turn it, move it
 
 Render the illustration's pose at its camera angle and put it beside the illustration, whole and by feature. Go through `character.md` and mark each trait as reading or lost at normal viewing size. A lost trait goes back to step 5.
+
+Judge the faces first, from the front, both three-quarter views and the matched view, at normal viewing size. Ask what mood a stranger would name. White showing all round an iris reads as startled or crazed, so let the brow or lid cut the iris and keep white to the sides. Place eyes texel by texel, level with the face. Eyes projected from the concept camera turn skewed and grey from the front. When a mood is off, render two or three designs side by side and pick by eye.
 
 A model can also match one view and be broken. Render every view, pose, close-up and the spin video the workflow requires, check geometry through every animation frame, then run the exported GLB in Godot under two light directions. A flaw found here goes back to step 5, and the matched view is scored again after the fix.
 
