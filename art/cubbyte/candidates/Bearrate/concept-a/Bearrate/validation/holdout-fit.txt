@@ -1,0 +1,36 @@
+focal 1839 px, view 37.7 deg, elevation 2.2 deg
+corner error 1.15 px, hidden corners median 15.52 px over 17
+  Y.Palm.R: 26.9 px, worst a1 61.2, c1 24.3, a0 0.1
+  O.Fore.R: 24.53 px, worst a2 85.0, a1 9.7, d2 0.4
+  O.Knuck.R: 22.46 px, worst ak 38.9, bk 0.1, ck 0.1
+  Y.Fore.L: 10.24 px, worst a1 39.6, a3 0.8, a2 0.4
+  Y.Digits.R: 5.53 px, worst r3 18.1, l2 2.3, t1 1.0
+  Y.Head: 5.05 px, worst Ct+ 25.5, E4- 18.7, U3+ 15.5
+  Y.Digits.L: 4.2 px, worst cr 13.6, l2 2.4, r1 1.0
+  O.Head: 4.05 px, worst E4+ 16.4, Br+ 15.9, E1- 14.4
+  O.Digits.R: 3.73 px, worst r3 11.1, l2 3.1, r2 2.6
+  O.Palm.L: 3.07 px, worst a1 7.5, a0 0.1, c0 0.1
+  O.Torso: 2.86 px, worst n1+ 11.2, t1+ 9.9, p1+ 2.7
+  O.Foot.R: 2.43 px, worst fi0 10.7, R4 6.5, fo0 6.2
+  O.Digits.L: 2.36 px, worst br 12.6, l2 6.1, r2 2.8
+  Y.Foot.R: 1.81 px, worst G4 10.3, R2 4.4, fi0 3.9
+  Y.Torso: 1.62 px, worst t1- 6.3, p2 0.7, b1- 0.1
+  O.Foot.L: 1.35 px, worst fi0 9.5, R3 6.8, fo0 6.4
+  Y.Foot.L: 1.21 px, worst fi0 4.1, fo0 3.7, R3 2.3
+  Y.Palm.L: 0.26 px, worst a0 0.4, a1 0.2, d0 0.1
+  Y.Fore.R: 0.23 px, worst a3 0.7, a2 0.4, a4 0.3
+  Y.Shin.L: 0.22 px, worst fo0 0.4, fi0 0.2, fo1 0.2
+  Y.Shin.R: 0.18 px, worst fo0 0.2, fo1 0.2, fi1 0.2
+  O.Palm.R: 0.16 px, worst b1 0.9, d1 0.2, c1 0.1
+  O.Shin.R: 0.15 px, worst fo0 0.3, fo1 0.2, fi0 0.1
+  O.Shin.L: 0.14 px, worst fo1 0.2, fi1 0.2, fo0 0.1
+  Y.UpArm.R: 0.13 px, worst a1 0.2, f1 0.2, f2 0.2
+  O.Thigh.R: 0.12 px, worst bi2 0.3, fo0 0.1, fi0 0.1
+  Y.Thigh.L: 0.12 px, worst fi0 0.2, fi2 0.2, fo1 0.1
+  O.UpArm.L: 0.11 px, worst a3 0.6, b1 0.2, f2 0.2
+  Y.Knuck.L: 0.11 px, worst bk 0.2, ak 0.1, ck 0.0
+  O.Fore.L: 0.1 px, worst c3 0.3, a0 0.1, b0 0.1
+  Y.Knuck.R: 0.03 px, worst ak 0.0, bk 0.0, ck 0.0
+  Y.Thigh.R: 0.03 px, worst fo2 0.1, bo2 0.0
+  O.Knuck.L: 0.02 px, worst ak 0.0, bk 0.0, ck 0.0
+  O.Thigh.L: 0.0 px, worst fo2 0.0, bo2 0.0

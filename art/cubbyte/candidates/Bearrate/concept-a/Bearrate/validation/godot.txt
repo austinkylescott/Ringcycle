@@ -1,0 +1,11 @@
+pass Older: own skeleton with 22 bones
+pass Older: bone hierarchy as in Blender
+pass Older: 128 x 128 atlas, nearest filter, lit, no emission
+pass Older: 1144 triangles
+pass Younger: own skeleton with 22 bones
+pass Younger: bone hierarchy as in Blender
+pass Younger: 128 x 128 atlas, nearest filter, lit, no emission
+pass Younger: 1188 triangles
+pass Older: plays without moving the other
+pass Younger: plays without moving the other
+VERIFY PASSED

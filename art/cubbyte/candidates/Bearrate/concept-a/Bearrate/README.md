@@ -1,0 +1,168 @@
+# Bearrate, candidate concept-a
+
+## Decision requested
+
+**Should this candidate become the current Bearrate model?** It has no baseline to beat, because Bearrate has no earlier model. It is not promoted.
+
+Focus: rebuild the 3D model behind the PS1 concept and keep the character of the official illustration.
+
+- [Matched comparison](validation/comparisons/Direct.png), concept beside model
+- [Model beside the illustration, in its pose](validation/comparisons/Character.png)
+- [Faces](validation/comparisons/Faces.png), [hands and feet](validation/comparisons/Hands-feet.png), [chests](validation/comparisons/Chests.png)
+- [Older close-ups](validation/Closeups-Older.png), [younger close-ups](validation/Closeups-Younger.png), [all views](validation/Views.png), [all poses](validation/Poses.png)
+
+**This candidate is not complete by the skill's own rules.** 107 of 199 measured items are still open, seven of them met their target earlier in the run, and there were no two clean rounds in a row. The third reviewer also still finds the smirk, the grin, the eyes and the older bear's mass too weak.
+
+## Changes
+
+Everything is new. The concept decided form and the illustration decided character. [character.md](references/construction/character.md) compares the two trait by trait.
+
+| Area | What was built | How it was checked |
+| --- | --- | --- |
+| Heads | Two separate heads. The older has a box muzzle and brow ridge. The younger has a modelled mouth with teeth and tongue | Matched view, seven head close-ups per bear |
+| Older smirk | The mouth line climbs behind the tusk to a hooked corner. One small tooth on each side of the tusk | [Faces beside the illustration](validation/comparisons/Character-faces.png) |
+| Younger grin | Lifted mouth corner, two small upper teeth and a brighter tongue | Same sheet |
+| Older mass | Hump behind the neck, head carried in front of the chest, wide neck slope | Side and rear views |
+| Hands | Palm block, one finger block, three claws. Open hand and fist are poses of the same mesh | Six hand close-ups per bear, 157 frames |
+| Markings | Painted on one 128 px atlas per bear from hand-traced outlines | Region sheets in `validation/comparisons/sheets` |
+| UV | Face charts face the concept camera so the bolts and lips stay sharp | [UV checker](validation/uv-checker/Front.png), [atlases](validation/Atlases.png) |
+| Rig | 22 bones per bear with its own clip | Frame check and Godot playback |
+| Camera | Solved from the trace, 36.5 degree view, 2.8 degrees down | [measurements.md](references/construction/measurements.md) |
+
+Protected features were three claws on every hand and foot, one tusk, one shoulder glyph per bear on opposite shoulders, two forehead bolts on the older and one on the younger. All are present in the final renders.
+
+## Asset
+
+| | Older | Younger |
+| --- | --- | --- |
+| Triangles, budget 800 to 2,000 | 1,144 | 1,188 |
+| Closed solids | 47 | 53 |
+| Bones | 22 | 22 |
+| Atlas | 128 x 128, nearest filter | 128 x 128, nearest filter |
+| Materials | Matte and gloss, sharing one atlas | Matte and gloss, sharing one atlas |
+
+- **Rig:** Root, Pelvis, Spine, Chest, Neck, Head. Each arm has UpperArm, Forearm, Hand, Knuckles, Fingers. Each leg has Thigh, Shin, Foot.
+- **Export:** one GLB, Y up, sampled animation, one clip per bear (`Older`, `Younger`), no cameras or lights.
+- **Expressions:** Base, Blink, Angry and Hurt swap the atlas. In Blender set the rig property `expression` from 0 to 3. In Godot use the images in `godot/faces`. The mouth shape does not change.
+
+## Verification
+
+Scores come from the one view the model was fitted to. They do not measure the back, the sides or the hidden depth.
+
+| Region | Overlap, target .96 | Outline px, target 1.5 | Shading, target .7 |
+| --- | --- | --- | --- |
+| Older body | 0.975 | 1.64 | 0.68 |
+| Older head | 0.983 | 1.19 | 0.80 |
+| Older ears | 0.963 | 1.12 | 0.86 |
+| Older muzzle | 0.985 | 1.52 | 0.82 |
+| Older eye | 1.000 | not measured | 0.41 |
+| Older brow bolts | 0.998 | 4.64 | 0.80 |
+| Older mane | 0.946 | 1.65 | 0.54 |
+| Older chest | 0.992 | 3.32 | 0.57 |
+| Older belt | 0.997 | 0.61 | 0.34 |
+| Older shoulder | 0.989 | 1.32 | 0.47 |
+| Older forearm | 0.998 | 0.12 | 0.77 |
+| Older raised arm | 0.950 | 2.65 | 0.71 |
+| Older cuffs | 0.981 | 2.09 | 0.62 |
+| Older hands | 0.963 | 2.84 | 0.69 |
+| Older legs | 0.978 | 1.0 | 0.76 |
+| Older feet | 0.955 | 1.57 | 0.60 |
+| Younger body | 0.969 | 1.67 | 0.61 |
+| Younger head | 0.974 | 1.45 | 0.62 |
+| Younger ears | 0.951 | 1.45 | 0.79 |
+| Younger muzzle | 0.977 | 1.74 | 0.34 |
+| Younger eye | 1.000 | not measured | 0.75 |
+| Younger brow bolts | 0.998 | 0.97 | 0.82 |
+| Younger mane | 0.924 | 1.47 | -0.28 |
+| Younger chest | 0.994 | 1.19 | 0.60 |
+| Younger belt | 0.996 | 0.36 | 0.40 |
+| Younger shoulder | 0.983 | 1.98 | 0.57 |
+| Younger forearm | 0.991 | 0.51 | 0.76 |
+| Younger raised arm | 0.944 | 3.36 | 0.40 |
+| Younger cuffs | 0.981 | 1.76 | 0.47 |
+| Younger hands | 0.955 | 2.53 | 0.71 |
+| Younger legs | 0.977 | 1.73 | 0.54 |
+| Younger feet | 0.947 | 1.42 | 0.47 |
+
+| Items | Met | Accepted with a reason | Open |
+| --- | --- | --- | --- |
+| Overlap | 24 | 0 | 8 |
+| Outline | 14 | 0 | 16 |
+| Marking colours, target .8 | 30 | 9 | 66 |
+| Shading | 12 | 3 | 17 |
+
+**Reading the ledger.** The gap column is not comparable across the whole run. It drops at round 40, when a first accept list left most items out of the sum, and rises at round 63, when that list was rejected and rebuilt. Counted over all items throughout, the gap went from 26.10 in round 1 to 20.96 at the end. Targets never changed.
+
+**Accepted items** have a reason in `blender/fit/trace.json`, written by `blender/fit/accept.py` from two tests. A marking colour is accepted when the concept moved by half a texel already misses the target against itself, and the model scores at least as well as that. Shading is accepted when none of 92 light mixes on the final geometry reaches the target and the model is within .02 of the best. Both tests are estimates, not proofs. An earlier, looser rule accepted 68 items.
+
+| Check | Result |
+| --- | --- |
+| Closed, outward, no degenerate triangles, weights sum to one | Passed, [check.txt](validation/check.txt) |
+| Claws, nose, ears, teeth, tongue and mane stay attached, 157 frames | Passed |
+| Lowest point within .02 of the floor in every key pose | Passed |
+| Hand skin does not cross itself | **Not met.** All four paws overlap themselves, in 49 and 40 frames on the older and 60 and 157 on the younger. Listed as a note, not a failure |
+| Body parts do not touch in key poses | **Not met.** Hanging and crouched hands touch the thighs, forearms touch the chest, and the younger's tongue touches the chest when the head turns or drops. I saw no clear break in the pose sheet, but close views of each contact were not made. Unresolved |
+| Godot import, nearest filter, both clips, each bear plays alone | Passed, [godot.txt](validation/godot.txt) |
+| Godot under two light directions | Rendered, [light 25](validation/Godot-light25.png), [light -120](validation/Godot-light-120.png) |
+| Nothing that met its target reopened | **Not met.** Older body and feet outline, younger eye cream, forearm ink, raised arm overlap, cuffs outline and hands overlap |
+| One change per round | **Not met** in rounds 18, 19, 21, 27, 30, 37, 38, 48 and 58 |
+| Two rounds in a row with no new visible flaw | **Not met.** The last rounds only tested and undid small changes |
+| Phone or in-game size, other engines, retargeted animation | Untested |
+
+Rebuild from the repo root with Blender 5.3.1 and Godot 4.8 stable. Python needs numpy, scipy, opencv-python-headless and Pillow. P is this folder.
+
+```
+blender -b --python-exit-code 1 -P P/blender/build.py
+blender -b P/blender/Bearrate.blend --python-exit-code 1 -P P/blender/render.py -- match      (also views, proof, poses, close, spin)
+blender -b P/blender/Bearrate.blend --python-exit-code 1 -P P/blender/check.py
+python P/blender/proofs.py
+godot --headless --path P/godot --import
+godot --path P/godot -- --verify
+python scripts/concept_fit.py score P/blender/fit/trace.json P/validation/ledger.json P/validation/comparisons/Concept.png
+```
+
+The reasons for each round, including rejected ones, are in [decisions.tsv](validation/decisions.tsv). Rows for rounds 1 to 33 were written together after round 33.
+
+## Remaining differences
+
+**Largest mismatch.** The paws. The older's raised arm outline is 2.65 px off and the younger's 3.36 px. Hands are 2.84 and 2.53 px off. Left and right limbs share one mirrored shape, and freeing them gave mangled arms at rest.
+
+**Open items by group**
+
+- Overlap: older mane, raised arm and feet. Younger ears, mane, raised arm, hands and feet. All lie between .924 and .955.
+- Outline: 16 regions. The worst are the older brow bolts at 4.64 px and chest bolt at 3.32 px, where one texel is about 7 px wide.
+- Shading: 17 regions, worst on the younger mane, muzzle and raised arm. No light mix tried meets more than 14 of the 32 regions.
+- Colours: 66 marking classes. Many are thin edges that cover little area. `concept_fit.py score` lists each one.
+
+**Reviewers.** Three new read-only reviewers saw only images. Their full reports are in [validation/reviews](validation/reviews), with a fourth that audited this README and the log. The first found critical faults in the fists, raised claws and crouched hands, which were rebuilt. The next two found nothing critical.
+
+| Point | Answer |
+| --- | --- |
+| Crushed fists, claws in the ears, hands lost in the knees | Rebuilt. New hand blocks and wider poses. Later reviewers found no critical fault, smaller contacts remain |
+| Porcupine mane, then a smooth hood from behind | Fixed. Shorter blades, laid down the nape |
+| Younger's mouth vanishes in profile | Improved. The corner was moved back. The lower jaw still recedes, because the concept's chin pixels and symmetry fix it there |
+| Flat shading compared with the concept | Open. Part of it is probably painted in the concept, and baked light is excluded |
+| Forearm sits behind the shoulder block | Fixed. The forearm moved toward the viewer |
+| Seams in the paws, notch in the younger's fist | Fixed |
+| Belt corners stand off the body | Open. Moving the side plates out made it worse |
+| Narrow, angular eyes | Open. Two redraws made no visible difference at normal size. The eye needs more texels |
+| Boxy older muzzle, stern look | Partly open. The box is the concept's shape. The smirk is painted and small |
+| Extra teeth on the younger | Kept. They come from the illustration |
+| Thin younger muzzle, dark mouth, hostile look | Open. Tongue and corner were changed, some snarl remains |
+| Flat hanging paws, deep recesses in raised fists | Open |
+| Cream slivers above the older's claws | Open. Hiding the roots fully pulled the claws off the concept. A small shift was kept |
+| Knee shelves, thin shins, overhang in bent knees | Partly fixed. A fuller knee closed the slits, the step remains |
+| Folded wrists in Guard | Improved. The wrists now follow the forearm, the cuffs still wedge |
+| White markings wash out in Godot | Improved. The preview light is lower, whites are still very bright at light 25 |
+| Slot above the mane from behind | Improved. Smaller, not gone |
+| Plain soles, stepped heels, bulbous toe claws | Open. Soles and heels are hidden in both references |
+| Blunt chest bolts, thick forehead bolts, turned glyphs | Open. Limited by texel size |
+| Inner paws overlap in the rear view | Not a fault. The bears stand close together |
+
+**Contradictions between the references.** The illustration makes the older bear crimson and the younger scarlet. The concept uses one red, and the model follows it. The straight mouth on the older and the missing small teeth on the younger count as coarser drawing, not contradiction. There the model adds the illustration's detail.
+
+**Invented parts.** The back, the lack of a tail, the dark palm pads and the soles are guesses. Corners hidden in the concept were off by a median of 15.5 px in a hold-out test.
+
+**Motion limits.** Fists, cuffs and strongly bent knees show overlapping blocks. The expressions change eyes and brows, not the jaw.
+
+**Next useful experiment.** Give the eyes and mouth more of the atlas, since those traits carry the character and are the ones reviewers still miss.
