@@ -44,6 +44,7 @@ class ConceptFitTests(unittest.TestCase):
         rng = np.random.default_rng(3)
         truth = {k: np.array(v) + rng.normal(0, .03, 3) * [v[0] != 0, 1, 1] for k, v in HEAD.items()}
         self.trace["parts"]["Head"] = dict(symmetric=True, spread=.06, vertices=HEAD, edges=["Brow-Cheek"])
+        self.trace["poses"]["hidden"] = dict(part="Head", at=[0, 1, 0], points={})
         poses = dict(one=((0, 0, 25), (4, -6, 32), [-.6, 0, 0]), two=((0, 0, -25), (-3, 5, -30), [.6, 0, 0]))
         for key, (guess, _, at) in poses.items():
             self.trace["poses"][key] = dict(part="Head", turn=guess, at=at, points={})
@@ -104,6 +105,14 @@ class ConceptFitTests(unittest.TestCase):
         self.assertIn("concept canvas", self.cli("score", "ledger.json", "small.png", ok=False))
         self.cli("sheets", "sheets", "off=off.png")
         self.assertTrue((self.root / "sheets/body.png").is_file())
+
+    def test_region_that_grazes_the_silhouette(self):
+        self.canvas(self.root / "off.png", shift=4)             # the box holds a sliver of background only in the render
+        self.trace["regions"] = dict(inner=[[101, 150, 200, 250]])
+        self.trace["colours"] = {}
+        self.cli("score", "ledger.json", "off.png")
+        found = json.loads((self.root / "ledger.json").read_text())[0]["regions"]["inner"]["outline_px"]
+        self.assertLess(found, 6)
 
     def test_dark_character_needs_outline(self):
         dark = np.full((400, 400, 3), (72, 48, 36), np.uint8)

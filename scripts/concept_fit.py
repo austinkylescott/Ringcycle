@@ -96,7 +96,7 @@ class Solver:
                                    symmetric=bool(part.get("symmetric")), at=self.reserve(template.size))
         for key, pose in trace["poses"].items():
             part = self.parts[pose["part"]]
-            index, flip, seen, weight = [], [], [], []
+            index, flip, seen, weight = [], [], [], []      # no points: the pose stays at its first guess
             for label, (u, v, *w) in pose["points"].items():
                 side = label[-1] if part["symmetric"] and label[-1] in "+-" else ""
                 index.append(part["names"].index(label[:-1] if side else label))
@@ -104,8 +104,8 @@ class Solver:
                 seen.append((u, v))
                 weight.append(w[0] if w else 1.)
             weight = np.array(weight)
-            self.poses[key] = dict(part=pose["part"], labels=list(pose["points"]), index=index, seen=np.array(seen, float),
-                                   flip=np.stack([flip, np.ones(len(flip)), np.ones(len(flip))], 1), weight=weight,
+            self.poses[key] = dict(part=pose["part"], labels=list(pose["points"]), index=index, seen=np.array(seen, float).reshape(-1, 2),
+                                   flip=np.stack([flip, np.ones(len(flip)), np.ones(len(flip))], 1).astype(float), weight=weight,
                                    held=np.zeros(len(weight), bool), turn=euler(pose.get("turn", (0, 0, 0))), place=np.array(pose["at"], float),
                                    scale=pose.get("scale", 1.), mirror=np.array([-1. if pose.get("mirror") else 1., 1., 1.]),
                                    upright=pose.get("upright", False), at=self.reserve(6),
@@ -150,7 +150,7 @@ class Solver:
         return self.centre + focal * local[:, :2] / local[:, 2:]
 
     def predict(self, x, pose):
-        points = self.vertices(x, pose["part"])[pose["index"]] * pose["flip"]
+        points = self.vertices(x, pose["part"])[np.array(pose["index"], int)] * pose["flip"]
         return self.project(x, self.place(x, pose, points))
 
     def residual(self, x):
@@ -291,25 +291,28 @@ def overlap(a, b):
     return float((a & b).sum() / max(1, (a | b).sum()))
 
 
-def outline(a, b):
-    """Mean distance between two outlines, both ways, in pixels."""
-    edges = [cv2.morphologyEx(m, cv2.MORPH_GRADIENT, np.ones((3, 3)))[2:-2, 2:-2] > 0 for m in (a, b)]
-    if not edges[0].any() and not edges[1].any():
-        return None
-    if not edges[0].any() or not edges[1].any():
-        return float(max(a.shape))
-    far = [cv2.distanceTransform((~e).astype(np.uint8), cv2.DIST_L2, 5) for e in edges]
-    return float(np.concatenate([far[1][edges[0]], far[0][edges[1]]]).mean())
+def outlines(a, b):
+    """Edge pixels of both masks, each holding its distance to the other outline. Taken over the whole canvas, so a
+    region that only grazes the silhouette still finds the edge it should be compared with."""
+    edges = [cv2.morphologyEx(np.pad(m, 1, mode="edge"), cv2.MORPH_GRADIENT, np.ones((3, 3)))[1:-1, 1:-1] > 0 for m in (a, b)]
+    far = [cv2.distanceTransform((~e).astype(np.uint8), cv2.DIST_L2, 5) if e.any() else np.full(e.shape, float(max(e.shape))) for e in edges]
+    return [(edges[0], far[1]), (edges[1], far[0])]
+
+
+def outline(pairs, cut=np.s_[:, :]):
+    """Mean distance between the two outlines inside one box, both ways, in pixels."""
+    values = np.concatenate([far[cut][edge[cut]] for edge, far in pairs])
+    return float(values.mean()) if len(values) else None
 
 
 def region(concept, render, boxes):
     """Boxes are fixed on the concept, so a part in the wrong place costs overlap."""
     parts, shade = [], ([], [])
-    colours = {}
+    colours, lines = {}, concept["lines"]
     for x0, y0, x1, y1 in boxes:
         cut = np.s_[y0:y1, x0:x1]
         a, b = concept["front"][cut], render["front"][cut]
-        parts.append((overlap(a, b), outline(a, b)))
+        parts.append((overlap(a, b), outline(lines, cut)))
         for key in concept["classes"]:
             p, q = concept["classes"][key][cut] > 0, render["classes"][key][cut] > 0
             both = p & q
@@ -319,9 +322,9 @@ def region(concept, render, boxes):
                 for store, source in zip(shade, (concept, render)):
                     store.append(source["grey"][cut][both] - source["grey"][cut][both].mean())
     out = dict(overlap=round(float(np.mean([p[0] for p in parts])), 3))
-    lines = [p[1] for p in parts if p[1] is not None]
-    if lines:
-        out["outline_px"] = round(float(np.mean(lines)), 2)
+    found = [p[1] for p in parts if p[1] is not None]
+    if found:
+        out["outline_px"] = round(float(np.mean(found)), 2)
     if shade[0]:
         a, b = map(np.concatenate, shade)
         out["shading_r"] = round(float(np.corrcoef(a, b)[0, 1]), 3) if a.std() and b.std() else 0.
@@ -336,6 +339,7 @@ def compare(trace, path):
     concept, front = painted(trace)
     render, cover = rendered(trace, path)
     concept, render = segment(concept, trace, front), segment(render, trace, cover)
+    concept["lines"] = outlines(concept["front"], render["front"])
     return {key: region(concept, render, boxes) for key, boxes in trace["regions"].items()}
 
 
