@@ -13,6 +13,7 @@ Learned while rebuilding Cubbyte 11. Find the symptom, confirm the cause with th
 | Small spike beside a claw or tooth | Its hidden root breaks the surface | Close-up from three sides | Shrink and sink the root |
 | Marking too wide | Half-covered texels look full once lit | Compare at one texel | Trace slightly inside the outline |
 | Region is flat, too yellow or too dark | Base colour, not light | `colour shift` in `score` | Shift the swatch by the measured difference |
+| Scores well but lost its personality | The concept simplified a trait | Same feature beside the illustration | Recover the intent within the concept's outline, usually with the mouth line, lid angle or a posture bone |
 | Shading pattern reversed | Light direction | `light` | Use its key direction for the matched render |
 
 ## Construction
