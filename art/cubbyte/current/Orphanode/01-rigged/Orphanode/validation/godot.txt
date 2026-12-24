@@ -1,0 +1,12 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+pass one skeleton with 27 bones
+pass bone hierarchy as in Blender
+pass 128 x 128 atlases, nearest filter, lit, no emission
+pass 1172 triangles in 8 meshes
+pass one clip of 6.50 seconds
+pass scythe hangs on the grip bone as its own object
+pass scythe leaves the hand
+pass scythe returns to the hand
+pass clip plays
+VERIFY PASSED

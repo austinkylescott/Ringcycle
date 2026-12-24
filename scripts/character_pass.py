@@ -115,13 +115,22 @@ def glb_report(path):
             raise ValueError(f"GLB missing {key}")
     if model.get("cameras") or "KHR_lights_punctual" in model.get("extensions", {}):
         raise ValueError("Remove studio cameras and lights")
-    for mesh in model["meshes"]:
+    nodes = model.get("nodes", [])
+    held, queue = set(), [j for s in model["skins"] for j in s["joints"]]
+    while nodes and queue:
+        node = nodes[queue.pop()]
+        queue += node.get("children", [])
+        if "mesh" in node and "skin" not in node:
+            held.add(node["mesh"])
+    for i, mesh in enumerate(model["meshes"]):
+        needed = {"POSITION", "NORMAL", "TEXCOORD_0"}
+        if i not in held:
+            needed |= {"JOINTS_0", "WEIGHTS_0"}
         triangles = 0
         for part in mesh["primitives"]:
             attrs = part["attributes"]
-            if part.get("mode", 4) != 4 or not {"POSITION", "NORMAL", "TEXCOORD_0",
-                                                  "JOINTS_0", "WEIGHTS_0"} <= attrs.keys():
-                raise ValueError("Expected skinned, textured triangles")
+            if part.get("mode", 4) != 4 or not needed <= attrs.keys():
+                raise ValueError("Expected textured triangles, skinned or held by a bone")
             count = model["accessors"][part.get("indices", attrs["POSITION"])]["count"]
             if count <= 0 or count % 3:
                 raise ValueError("Invalid triangle count")

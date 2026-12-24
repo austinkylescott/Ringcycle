@@ -29,6 +29,7 @@ import numpy as np
 VIEWS = [("front", 0, 3), ("left", -90, 3), ("right", 90, 3), ("back", 180, 3),
          ("three-quarter", 40, 10), ("other side", -40, 10), ("back quarter", 145, 12), ("top", 0, 89)]
 BACK = (.15, .19, .24)
+PAINT_EXPOSURE = .85  # Workbench shows white paint as mid grey without it
 
 
 class Stage:
@@ -84,6 +85,7 @@ class Stage:
         r.resolution_percentage = 100
         r.film_transparent = True
         self.scene.view_settings.view_transform = "Standard"
+        self.scene.view_settings.exposure = PAINT_EXPOSURE if self.look == "texture" else 0
         shade.light = "STUDIO"
         shade.color_type = "TEXTURE" if self.look == "texture" else "SINGLE"
         shade.single_color = (.62, .62, .64)
@@ -220,7 +222,7 @@ def spin(out, bodies=None, look="grey", frame=None, size=720, turn=120):
         r = stage.scene.render
         r.film_transparent = False
         world = bpy.data.worlds.new("Views")
-        world.color = tuple(c ** 2.2 for c in BACK)
+        world.color = tuple(c ** 2.2 / 2 ** stage.scene.view_settings.exposure for c in BACK)
         stage.scene.world = world
         r.resolution_x = r.resolution_y = size
         r.fps = 24

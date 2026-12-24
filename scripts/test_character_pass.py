@@ -88,6 +88,25 @@ class CharacterPassTests(unittest.TestCase):
         head = struct.pack("<4sIII4s", b"glTF", 2, 20 + len(body), len(body), b"JSON")
         (package / "godot/One.glb").write_bytes(head + body)
 
+    def test_prop_on_a_bone(self):
+        import character_pass as tool
+        skin = dict.fromkeys(("POSITION", "NORMAL", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0"), 0)
+        prop = dict.fromkeys(("POSITION", "NORMAL", "TEXCOORD_0"), 0)
+        path = self.family / "prop.glb"
+
+        def report(hand):
+            model = dict(meshes=[dict(primitives=[dict(attributes=a)]) for a in (skin, prop)],
+                         accessors=[dict(count=3)], skins=[dict(joints=[0])],
+                         nodes=[hand, dict(mesh=0, skin=0), dict(mesh=1)],
+                         **{k: [{}] for k in ("animations", "materials", "textures", "images")})
+            body = json.dumps(model).encode()
+            path.write_bytes(struct.pack("<4sIII4s", b"glTF", 2, 20 + len(body), len(body), b"JSON") + body)
+            tool.glb_report(path)
+
+        report(dict(children=[2]))
+        with self.assertRaisesRegex(ValueError, "held by a bone"):
+            report({})
+
     @staticmethod
     def refuse(locked):
         real = Path.rename

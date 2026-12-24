@@ -1,0 +1,13 @@
+{
+  "family": "cubbyte",
+  "form": "Orphanode",
+  "job": "live-a",
+  "baseline": "new",
+  "focus": "Is this unmistakably Orphanode from its official art, built as simply as the PS1 concept?",
+  "preserve": "Menacing mood, uneven snarl with tusk, thin limbs with thick knees, the official art's greys, scythe separable",
+  "baseline_render": null,
+  "references": {
+    "references/ps1-concept/Orphanode-PS1-v2.png": "c865243ec773b7300d81864ef2bb6f5d8277b3961b0c645fe39bf1420c104aa5",
+    "references/official-art/Orphanode-Official-Art-v2.png": "47654dc479114866142604e810e4470748e378f687e9dbbaf0c6b18f25ea9826"
+  }
+}

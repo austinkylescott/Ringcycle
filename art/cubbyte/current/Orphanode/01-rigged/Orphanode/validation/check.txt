@@ -1,0 +1,22 @@
+pass Body: closed, no zero-area faces, normals outward, 584 triangles
+pass Body: every corner weighted, at most 2 bones
+pass Hand.L: closed, no zero-area faces, normals outward, 110 triangles
+pass Hand.L: every corner weighted, at most 1 bones
+pass Hand.R: closed, no zero-area faces, normals outward, 86 triangles
+pass Hand.R: every corner weighted, at most 1 bones
+pass Hood: closed, no zero-area faces, normals outward, 94 triangles
+pass Hood: every corner weighted, at most 1 bones
+pass Collar: closed, no zero-area faces, normals outward, 50 triangles
+pass Collar: every corner weighted, at most 2 bones
+pass Cape: closed, no zero-area faces, normals outward, 72 triangles
+pass Cape: every corner weighted, at most 2 bones
+pass Clasp: closed, no zero-area faces, normals outward, 84 triangles
+pass Clasp: every corner weighted, at most 1 bones
+pass Scythe: closed, no zero-area faces, normals outward, 92 triangles
+Triangles 1172
+pass every part stays closed in all 157 frames
+Lowest point, scythe and feet: {'Rest': (-0.153, 0.0), 'Concept': (-0.004, -0.012), 'Illustration': (0.167, -0.009), 'Left': (0.075, 0.0), 'Right': (0.075, 0.0), 'Up': (0.075, 0.0), 'Down': (0.075, 0.0), 'Raise': (0.351, 0.0), 'Reach': (0.248, 0.0), 'Flex': (0.364, 0.0), 'Stride': (0.325, 0.0), 'Crouch': (0.211, 0.0), 'Guard': (0.316, -0.0), 'Overhead': (0.657, -0.0)}
+Parts that cross, key poses by name:
+  Scythe x Body 2 [('Rest', 16)] and 5 frames between
+  Scythe x Hand.L [] and 1 frames between
+CHECK PASSED

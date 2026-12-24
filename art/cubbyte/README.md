@@ -18,8 +18,6 @@ Open **current** and choose a form. Each folder pairs the official illustration 
 
 Cubbyte has two independent rigs beneath one root. The standalone Godot project is isolated from gameplay. See the package notes for pose limits and inspection controls.
 
-Orphanode also has a [draft turnaround](current/Orphanode/Orphanode-Turnaround-v1.png), generated from both references as a modelling guide.
-
 ## Current Bearrate model
 
 ![Official art, concept and Blender 01](current/Bearrate/01-rigged/Bearrate/validation/comparisons/Triptych.png)
@@ -27,6 +25,14 @@ Orphanode also has a [draft turnaround](current/Orphanode/Orphanode-Turnaround-v
 [01 rigged package](current/Bearrate/01-rigged/Bearrate/) · [Blender](current/Bearrate/01-rigged/Bearrate/blender/Bearrate.blend) · [GLB](current/Bearrate/01-rigged/Bearrate/godot/Bearrate.glb) · [Turntable](current/Bearrate/01-rigged/Bearrate/validation/turntable/Spin.mp4)
 
 Two independent rigs. The package notes list the pose limits and known gaps.
+
+## Current Orphanode model
+
+![Official art and Blender 01](current/Orphanode/01-rigged/Orphanode/validation/comparisons/Character.png)
+
+[01 rigged package](current/Orphanode/01-rigged/Orphanode/) · [Blender](current/Orphanode/01-rigged/Orphanode/blender/Orphanode.blend) · [GLB](current/Orphanode/01-rigged/Orphanode/godot/Orphanode.glb) · [Turntable](current/Orphanode/01-rigged/Orphanode/validation/turntable/Spin.mp4) · [Turnaround](current/Orphanode/Orphanode-Turnaround-v1.png)
+
+One rig. The scythe can leave the hand. The colours follow the official art, not the concept. The package notes list the known gaps.
 
 ## Version history
 
