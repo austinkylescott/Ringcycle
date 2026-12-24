@@ -38,6 +38,7 @@ class CharacterPassTests(unittest.TestCase):
 
     def test_isolation(self):
         first = Path(self.start("One"))
+        self.assertTrue((first / "blender/fit").is_dir())
         second = Path(self.start("Two"))
         self.assertNotEqual(first, second)
         self.assertTrue((first.parent / ".gdignore").is_file())

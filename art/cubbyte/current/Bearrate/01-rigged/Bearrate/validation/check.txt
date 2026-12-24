@@ -1,0 +1,27 @@
+pass Older: every edge shared by two faces
+pass Older: no degenerate triangle
+pass Older: three claws on every hand and foot
+pass Older: 1106 triangles in 48 closed solids, budget 800 to 2,000
+pass Older: 23 bones
+pass Older: every solid faces outward
+pass Older: skin weights sum to one
+pass Older: every solid is seated in a neighbour at rest
+pass Older: claws, nose, ears, teeth, tongue and mane stay seated through all 157 frames 
+pass Older: no body part comes loose from all its rest neighbours 
+pass Older: lowest point within .02 of the floor in every key pose {'Rest': -0.0, 'Concept': -0.0, 'Illustration': -0.0, 'Left': 0.0, 'Right': 0.0, 'Up': 0.0, 'Down': 0.0, 'Raise': 0.0, 'Reach': 0.0, 'Flex': 0.0, 'Stride': -0.0, 'Crouch': -0.0, 'Guard': -0.0, 'Overhead': 0.0}
+note one skin crossing itself: {'paw:Hand.R': "49 frames, key poses ['Concept', 'Flex', 'Guard', 'Illustration', 'Overhead', 'Raise']", 'paw:Hand.L': "40 frames, key poses ['Flex', 'Guard', 'Overhead', 'Raise']"}
+note new contacts at key poses: {'Concept': [('body:Chest', 'limb:Forearm.L'), ('claw:Fingers.R', 'paw:Hand.R'), ('cuff:Forearm.L', 'limb:Thigh.L'), ('cuff:Forearm.R', 'paw:Hand.R'), ('head:Head', 'spike:Chest'), ('limb:Forearm.L', 'limb:Thigh.L'), ('limb:Forearm.R', 'paw:Hand.R'), ('limb:Thigh.L', 'paw:Hand.L'), ('paw:Hand.R', 'paw:Hand.R')], 'Illustration': [('belt:Pelvis', 'cuff:Forearm.L'), ('body:Chest', 'limb:Forearm.L'), ('claw:Fingers.R', 'paw:Hand.R'), ('cuff:Forearm.L', 'limb:Thigh.L'), ('cuff:Forearm.R', 'paw:Hand.R'), ('limb:Forearm.L', 'limb:Thigh.L'), ('limb:Forearm.L', 'paw:Hand.L'), ('limb:Forearm.R', 'paw:Hand.R'), ('limb:Shin.L', 'paw:Hand.L'), ('limb:Thigh.L', 'paw:Hand.L'), ('paw:Hand.R', 'paw:Hand.R')], 'Left': [('limb:UpperArm.L', 'tooth:Head')], 'Up': [('belt:Pelvis', 'tail:Tail')], 'Raise': [('belt:Pelvis', 'tail:Tail'), ('body:Chest', 'limb:Forearm.L'), ('claw:Fingers.L', 'paw:Hand.L'), ('claw:Fingers.R', 'paw:Hand.R'), ('limb:Forearm.R', 'paw:Hand.R'), ('paw:Hand.R', 'paw:Hand.R')], 'Reach': [('body:Chest', 'limb:Forearm.L')], 'Flex': [('body:Chest', 'limb:Forearm.L'), ('claw:Fingers.L', 'paw:Hand.L'), ('claw:Fingers.R', 'paw:Hand.R'), ('paw:Hand.R', 'paw:Hand.R')], 'Stride': [('belt:Pelvis', 'limb:Forearm.L'), ('body:Chest', 'limb:Forearm.L')], 'Crouch': [('body:Chest', 'limb:Forearm.L'), ('cuff:Forearm.L', 'limb:Shin.L'), ('cuff:Forearm.L', 'limb:Thigh.L'), ('cuff:Forearm.R', 'limb:Shin.R'), ('cuff:Forearm.R', 'limb:Thigh.R'), ('limb:Forearm.L', 'limb:Shin.L'), ('limb:Forearm.L', 'limb:Thigh.L'), ('limb:Forearm.R', 'limb:Shin.R'), ('limb:Forearm.R', 'limb:Thigh.R')], 'Guard': [('body:Chest', 'limb:Forearm.L'), ('body:Chest', 'limb:Forearm.R'), ('claw:Fingers.L', 'paw:Hand.L'), ('claw:Fingers.R', 'paw:Hand.R'), ('cuff:Forearm.L', 'limb:UpperArm.L'), ('paw:Hand.R', 'paw:Hand.R')], 'Overhead': [('belt:Pelvis', 'tail:Tail'), ('body:Chest', 'limb:Forearm.L'), ('body:Chest', 'limb:Forearm.R'), ('claw:Fingers.L', 'paw:Hand.L'), ('claw:Fingers.R', 'paw:Hand.R'), ('ear:Head', 'paw:Hand.L'), ('ear:Head', 'paw:Hand.R'), ('limb:Forearm.L', 'paw:Hand.L'), ('limb:Forearm.R', 'paw:Hand.R'), ('limb:UpperArm.L', 'limb:UpperArm.R'), ('paw:Hand.R', 'paw:Hand.R')]}
+pass Younger: every edge shared by two faces
+pass Younger: no degenerate triangle
+pass Younger: three claws on every hand and foot
+pass Younger: 1118 triangles in 52 closed solids, budget 800 to 2,000
+pass Younger: 23 bones
+pass Younger: every solid faces outward
+pass Younger: skin weights sum to one
+pass Younger: every solid is seated in a neighbour at rest
+pass Younger: claws, nose, ears, teeth, tongue and mane stay seated through all 157 frames 
+pass Younger: no body part comes loose from all its rest neighbours 
+pass Younger: lowest point within .02 of the floor in every key pose {'Rest': -0.0, 'Concept': -0.0, 'Illustration': -0.0, 'Left': 0.0, 'Right': 0.0, 'Up': 0.0, 'Down': 0.0, 'Raise': 0.0, 'Reach': 0.0, 'Flex': 0.0, 'Stride': -0.0, 'Crouch': -0.0, 'Guard': 0.0, 'Overhead': 0.0}
+note one skin crossing itself: {'paw:Hand.R': "60 frames, key poses ['Flex', 'Guard', 'Overhead', 'Raise']"}
+note new contacts at key poses: {'Concept': [('cuff:Forearm.R', 'paw:Hand.R'), ('foot:Foot.R', 'limb:Thigh.R'), ('limb:Thigh.R', 'paw:Hand.R')], 'Illustration': [('cuff:Forearm.R', 'paw:Hand.R'), ('foot:Foot.R', 'limb:Thigh.R')], 'Left': [('body:Chest', 'tongue:Head'), ('head:Head', 'limb:UpperArm.L')], 'Right': [('body:Chest', 'tongue:Head'), ('head:Head', 'limb:UpperArm.R')], 'Down': [('body:Chest', 'tongue:Head')], 'Reach': [('body:Chest', 'limb:Forearm.R')], 'Flex': [('cuff:Forearm.L', 'paw:Hand.L'), ('cuff:Forearm.R', 'paw:Hand.R')], 'Stride': [('belt:Pelvis', 'limb:Forearm.L'), ('body:Chest', 'limb:Forearm.L'), ('body:Chest', 'limb:Forearm.R')], 'Crouch': [('body:Chest', 'limb:Forearm.R'), ('cuff:Forearm.L', 'limb:Thigh.L'), ('cuff:Forearm.R', 'limb:Thigh.R'), ('limb:Forearm.L', 'limb:Thigh.L'), ('limb:Forearm.R', 'limb:Thigh.R'), ('limb:Thigh.L', 'paw:Hand.L'), ('limb:Thigh.R', 'paw:Hand.R')], 'Guard': [('cuff:Forearm.L', 'paw:Hand.L'), ('cuff:Forearm.R', 'paw:Hand.R')]}
+CHECK PASSED

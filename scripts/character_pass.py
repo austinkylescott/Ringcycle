@@ -50,7 +50,7 @@ def start(args):
     job.mkdir(parents=True, exist_ok=False)
     (job / ".gdignore").touch()
     package = job / args.form
-    for folder in ["blender/textures", "godot/preview", "references/construction",
+    for folder in ["blender/textures", "blender/fit", "godot/preview", "references/construction",
                    "references/orthographic", "validation/a-pose", "validation/articulation",
                    "validation/wireframe", "validation/uv-checker", "validation/comparisons",
                    "validation/turntable"]:

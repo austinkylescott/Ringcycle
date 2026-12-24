@@ -1,0 +1,13 @@
+{
+  "family": "cubbyte",
+  "form": "Bearrate",
+  "job": "concept-a",
+  "baseline": "new",
+  "focus": "Reconstruct the 3D model behind the Bearrate PS1 concept while keeping the character of the official illustration",
+  "preserve": "Toothy smirk, gleeful grin, hunched mass, markings, accessories, claw counts, palette and family resemblance",
+  "baseline_render": null,
+  "references": {
+    "references/ps1-concept/Bearrate-PS1-v2.png": "4ddd599993ad29266dd6a7ce8aaeea642aaab8096d003d78a02c904e1da5abad",
+    "references/official-art/Bearrate-Official-Art-v2.png": "afcfb4116456b1cccd4bbb736cdd2b950f7c1e74452c5ff09cd0e62f2c6229e3"
+  }
+}

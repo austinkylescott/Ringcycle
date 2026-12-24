@@ -44,6 +44,7 @@ class ConceptFitTests(unittest.TestCase):
         rng = np.random.default_rng(3)
         truth = {k: np.array(v) + rng.normal(0, .03, 3) * [v[0] != 0, 1, 1] for k, v in HEAD.items()}
         self.trace["parts"]["Head"] = dict(symmetric=True, spread=.06, vertices=HEAD, edges=["Brow-Cheek"])
+        self.trace["poses"]["hidden"] = dict(part="Head", at=[0, 1, 0], points={})
         poses = dict(one=((0, 0, 25), (4, -6, 32), [-.6, 0, 0]), two=((0, 0, -25), (-3, 5, -30), [.6, 0, 0]))
         for key, (guess, _, at) in poses.items():
             self.trace["poses"][key] = dict(part="Head", turn=guess, at=at, points={})
@@ -64,6 +65,24 @@ class ConceptFitTests(unittest.TestCase):
         run = subprocess.run([sys.executable, "-B", concept_fit.__file__, "grid", "concept.png", "grid.png", "90", "90", "190", "140"], cwd=self.root)
         self.assertEqual((run.returncode, cv2.imread(str(self.root / "grid.png")).shape), (0, (800, 1600, 3)))
         self.assertTrue((self.root / "overlay.png").stat().st_size)
+
+    def test_camera_spread_holds_the_first_guess(self):
+        self.trace["parts"]["Head"] = dict(symmetric=True, spread=.06, vertices=HEAD)
+        self.trace["poses"]["one"] = dict(part="Head", turn=(0, 0, 25), at=[0, 0, 0], upright=True, slack=.01, points={})
+        solver = concept_fit.Solver(concept_fit.load(self.write()))
+        labels = [k + "+" if v[0] else k for k, v in HEAD.items()]
+        points = np.array([HEAD[k.rstrip("+")] for k in labels])
+        x = solver.x0.copy()
+        x[1] = 1.4                                              # drawn from 14 degrees, guessed at 5
+        seen = solver.project(x, points @ concept_fit.euler((0, 0, 25)).T)
+        self.trace["poses"]["one"]["points"] = {k: p.tolist() for k, p in zip(labels, seen)}
+        found = []
+        for spread in ([.5, 8, .1], [.01, .1, .01]):
+            self.trace["camera"]["spread"] = spread
+            self.cli("solve", "fit.json")
+            found.append(json.loads((self.root / "fit.json").read_text())["camera"]["elevation"])
+        self.assertGreater(found[0], 6)
+        self.assertAlmostEqual(found[1], 5, delta=.5)
 
     def write(self):
         (self.root / "trace.json").write_text(json.dumps(self.trace))
@@ -86,6 +105,14 @@ class ConceptFitTests(unittest.TestCase):
         self.assertIn("concept canvas", self.cli("score", "ledger.json", "small.png", ok=False))
         self.cli("sheets", "sheets", "off=off.png")
         self.assertTrue((self.root / "sheets/body.png").is_file())
+
+    def test_region_that_grazes_the_silhouette(self):
+        self.canvas(self.root / "off.png", shift=4)             # the box holds a sliver of background only in the render
+        self.trace["regions"] = dict(inner=[[101, 150, 200, 250]])
+        self.trace["colours"] = {}
+        self.cli("score", "ledger.json", "off.png")
+        found = json.loads((self.root / "ledger.json").read_text())[0]["regions"]["inner"]["outline_px"]
+        self.assertLess(found, 6)
 
     def test_dark_character_needs_outline(self):
         dark = np.full((400, 400, 3), (72, 48, 36), np.uint8)
