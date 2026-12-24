@@ -2,7 +2,7 @@
 
 ## Decision requested
 
-Promote this as `01-rigged`, the first Orphanode model? You approved the grey model at Gate 2 and the painted model at Gate 3. You then asked for the official art's colours, and that repaint is waiting for your eye. The model has not been promoted.
+Approved by the user on 2026-12-24 as `01-rigged`, the first Orphanode model. It was built as candidate `live-a`. After Gate 3 the user had it repainted in the official art's colours.
 
 Baseline: new. Focus: is this unmistakably Orphanode from its official art, built as simply as the PS1 concept?
 
