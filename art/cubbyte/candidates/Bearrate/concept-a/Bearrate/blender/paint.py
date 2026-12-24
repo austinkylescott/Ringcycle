@@ -165,7 +165,8 @@ def rules(b, chart, face, local, names, expression):
     elif chart == "chest":
         stamp(names, spread(pixels(local)), K.CHEST[j])
     elif chart == "glyph":
-        stamp(names, pixels(local), K.GLYPH[j])
+        middle, wider = np.array([575., 535.]), (1.28, 1.)[j]     # the older's grows with the ball-shaped deltoid, as in the illustration
+        stamp(names, middle + (pixels(local) - middle) / wider, K.GLYPH[j])
     elif chart == "nose":
         names[:] = "ink"
     elif chart.startswith(("belt", "cuff")):

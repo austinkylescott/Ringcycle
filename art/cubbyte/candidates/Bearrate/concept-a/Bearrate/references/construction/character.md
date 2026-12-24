@@ -17,7 +17,7 @@
 | Forehead | Two parallel white bolts, both zigzagging the same way | Same | agree | Painted. They are copies, not mirror images | reads |
 | Ears | Round, thick rim, black hollow | Six-sided dish, black hollow | agree | Six-sided dish with a rim | reads |
 | Posture | Hunched: head pushed forward and low, back rises behind it | Head forward, back partly hidden | coarser | Hump behind the neck, head carried in front of the chest. Pose adds the full hunch | reads |
-| Mass | Neck as wide as the head, huge deltoid, thick forearm | Big deltoid and forearm blocks, sloped neck line to the shoulder | coarser | Trapezius volume fills the concept's neck slope. Arms outweigh the legs | weaker, broad from the side and behind, but the concept outline is slimmer than the illustration |
+| Mass | Neck as wide as the head, huge deltoid, thick forearm | Big deltoid and forearm blocks, sloped neck line to the shoulder | coarser | Trapezius volume fills the concept's neck slope. Arms outweigh the legs | reads. The deltoids are balls wider than the concept's, because the illustration wins |
 | Mane | Jagged spikes down the nape | Two spikes beside the head | agree | Spikes down the nape on both sides of the midline | reads |
 | Chest bolt | Off-white fur bolt, broad shoulders, one long tip to the belt | Same with stepped edges | agree | Painted from the traced outline | reads |
 | Shoulder glyph | Black ring with a bent antenna running up and back | Same | agree | Left shoulder only. Neither image shows one on the right arm | reads |

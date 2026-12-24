@@ -73,3 +73,4 @@ ts	phase	decision	why	evidence	result
 2026-12-23T18:08:18Z	face	eyes placed texel by texel in small grids, one per expression	PS1 faces are hand-placed, and must read from every side	blender/markings.py	kept, no texel averaging on eyes and cheeks
 2026-12-23T18:08:18Z	face	younger: corners of the mouth raised, brow flatter, two middle teeth and the dark cheek mark removed	steep brow and fangs read as a snarl, the mood should be excited	validation/close/Younger-HeadFront.png	kept
 2026-12-23T18:08:19Z	face	older: low lid, white only to the sides, one plain smirk line	the mood should be confident	validation/close/Older-HeadFront.png	kept
+2026-12-24T15:18:12Z	form	older: deltoids one ring rounder and a third wider, neck slope wider, glyph scaled 1.28 to match	user asked for bulkier shoulders, the illustration shows a huge ball	validation/comparisons/Character.png	kept, concept gap rises from 26.71 to 30.13 on purpose

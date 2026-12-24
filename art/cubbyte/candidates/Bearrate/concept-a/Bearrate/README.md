@@ -12,9 +12,11 @@ Focus: rebuild the 3D model behind the PS1 concept and keep the character of the
 - [Faces](validation/comparisons/Faces.png), [hands and feet](validation/comparisons/Hands-feet.png), [chests](validation/comparisons/Chests.png)
 - [Older close-ups](validation/Closeups-Older.png), [younger close-ups](validation/Closeups-Younger.png), [all views](validation/Views.png), [all poses](validation/Poses.png)
 
-**This candidate is not complete by the skill's own rules.** 128 of 199 measured items are still open and there were no two clean rounds in a row. Many are open on purpose, because the user chose the illustration over the concept. No independent reviewer has seen the second or third pass.
+**This candidate is not complete by the skill's own rules.** 136 of 199 measured items are still open and there were no two clean rounds in a row. Many are open on purpose, because the user chose the illustration over the concept. No independent reviewer has seen any pass after the first.
 
 ## Changes
+
+**Fourth pass, at the user's request.** The older's shoulders are now big round balls, as in the illustration. Each deltoid has one more ring of corners and is about a third wider at its middle. The neck slope and the shoulder glyph grew to match. This moves the model away from the slimmer concept on purpose.
 
 **Third pass, after the user rejected the second.** The user found the younger startled, the older crazed and the fingers too detailed, and asked for the look of Digimon World 1 and Digital Card Battle.
 
@@ -45,7 +47,7 @@ Protected features were three claws on every hand and foot, one tusk, one should
 
 | | Older | Younger |
 | --- | --- | --- |
-| Triangles, budget 800 to 2,000 | 1,082 | 1,118 |
+| Triangles, budget 800 to 2,000 | 1,106 | 1,118 |
 | Closed solids | 48 | 52 |
 | Bones | 23 | 23 |
 | Atlas | 128 x 128, nearest filter | 128 x 128, nearest filter |
@@ -61,21 +63,21 @@ Scores come from the one view the model was fitted to. They do not measure the b
 
 | Region | Overlap, target .96 | Outline px, target 1.5 | Shading, target .7 |
 | --- | --- | --- | --- |
-| Older body | 0.954 | 3.32 | 0.64 |
-| Older head | 0.980 | 1.47 | 0.79 |
+| Older body | 0.927 | 5.95 | 0.64 |
+| Older head | 0.956 | 3.09 | 0.81 |
 | Older ears | 0.963 | 1.12 | 0.85 |
-| Older muzzle | 0.976 | 2.75 | 0.82 |
-| Older eye | 1.000 | not measured | 0.32 |
+| Older muzzle | 0.915 | 8.85 | 0.82 |
+| Older eye | 1.000 | not measured | 0.29 |
 | Older brow bolts | 0.998 | 4.69 | 0.78 |
-| Older mane | 0.949 | 1.64 | 0.46 |
-| Older chest | 0.990 | 4.35 | 0.57 |
-| Older belt | 0.997 | 0.62 | 0.25 |
-| Older shoulder | 0.966 | 5.13 | 0.49 |
-| Older forearm | 0.951 | 7.9 | 0.70 |
-| Older raised arm | 0.921 | 5.52 | 0.64 |
-| Older cuffs | 0.966 | 5.65 | 0.39 |
-| Older hands | 0.961 | 2.7 | 0.54 |
-| Older legs | 0.920 | 3.77 | 0.73 |
+| Older mane | 0.745 | 17.79 | 0.40 |
+| Older chest | 0.989 | 4.78 | 0.58 |
+| Older belt | 0.996 | 1.23 | 0.25 |
+| Older shoulder | 0.895 | 31.79 | 0.59 |
+| Older forearm | 0.944 | 9.51 | 0.72 |
+| Older raised arm | 0.846 | 16.57 | 0.65 |
+| Older cuffs | 0.965 | 5.8 | 0.38 |
+| Older hands | 0.945 | 3.9 | 0.54 |
+| Older legs | 0.920 | 3.77 | 0.72 |
 | Older feet | 0.902 | 3.41 | 0.45 |
 | Younger body | 0.955 | 2.62 | 0.59 |
 | Younger head | 0.974 | 1.46 | 0.61 |
@@ -96,12 +98,12 @@ Scores come from the one view the model was fitted to. They do not measure the b
 
 | Items | Met | Accepted with a reason | Open |
 | --- | --- | --- | --- |
-| Overlap | 19 | 0 | 13 |
-| Outline | 10 | 0 | 20 |
-| Marking colours, target .8 | 26 | 6 | 73 |
-| Shading | 9 | 1 | 22 |
+| Overlap | 15 | 0 | 17 |
+| Outline | 9 | 0 | 21 |
+| Marking colours, target .8 | 24 | 6 | 75 |
+| Shading | 9 | 0 | 23 |
 
-**Reading the ledger.** The gap column is not comparable across the whole run. It drops at round 40, when a first accept list left most items out of the sum, and rises at round 63, when that list was rejected and rebuilt. Counted over all items throughout, the gap went from 26.10 in round 1 to 20.96 in round 63, the closest match to the concept. It rose to 26.19 in the second pass and 26.71 in the third. Targets never changed.
+**Reading the ledger.** The gap column is not comparable across the whole run. It drops at round 40, when a first accept list left most items out of the sum, and rises at round 63, when that list was rejected and rebuilt. Counted over all items throughout, the gap went from 26.10 in round 1 to 20.96 in round 63, the closest match to the concept. It rose to 26.19 in the second pass and 26.71 in the third, then 30.13 in the fourth. Targets never changed.
 
 **Accepted items** have a reason in `blender/fit/trace.json`, written by `blender/fit/accept.py` from two tests. A marking colour is accepted when the concept moved by half a texel already misses the target against itself, and the model scores at least as well as that. Shading is accepted when none of 92 light mixes on the final geometry reaches the target and the model is within .02 of the best. Both tests are estimates, not proofs. An earlier, looser rule accepted 68 items.
 
@@ -111,10 +113,10 @@ Scores come from the one view the model was fitted to. They do not measure the b
 | Claws, nose, ears, teeth, tongue and mane stay attached, 157 frames | Passed |
 | Lowest point within .02 of the floor in every key pose | Passed |
 | Hand skin does not cross itself | **Not met.** Three of four paws fold into themselves when they close, in 49 and 40 frames on the older and 60 on the younger's right. Listed as a note, not a failure |
-| Body parts do not touch in key poses | **Not met.** Hanging and crouched hands touch the thighs, forearms touch the chest, and the younger's tongue touches the chest when the head turns or drops. I saw no clear break in the pose sheet, but close views of each contact were not made. Unresolved |
+| Body parts do not touch in key poses | **Not met.** Hanging and crouched hands touch the thighs, forearms touch the chest, the older's tusk touches the bigger shoulder when the head turns left, and the younger's tongue touches the chest when the head turns or drops. I saw no clear break in the pose sheet, but close views of each contact were not made. Unresolved |
 | Godot import, nearest filter, both clips, each bear plays alone | Passed, [godot.txt](validation/godot.txt) |
 | Godot under two light directions | Rendered, [light 25](validation/Godot-light25.png), [light -120](validation/Godot-light-120.png) |
-| Nothing that met its target reopened | **Not met.** Against round 63, the closest to the concept: Older body overlap, Older eye red, Older shoulder outline, Older forearm overlap, Older forearm outline, Older raised arm shading, Older legs overlap, Older legs outline, Younger body overlap, Younger eye shading, Younger eye red, Younger hands shading, Younger hands red, Younger legs overlap, Younger feet outline, Younger feet cream |
+| Nothing that met its target reopened | **Not met.** Against round 63, the closest to the concept: Older body overlap, Older head outline, Older head overlap, Older muzzle overlap, Older mane red, Older shoulder outline, Older shoulder overlap, Older shoulder red, Older forearm outline, Older forearm overlap, Older raised arm shading, Older hands overlap, Older hands red, Older legs outline, Older legs overlap, Younger body overlap, Younger eye red, Younger eye shading, Younger hands red, Younger hands shading, Younger legs overlap, Younger feet cream, Younger feet outline |
 | One change per round | **Not met** in rounds 18, 19, 21, 27, 30, 37, 38, 48 and 58 |
 | Two rounds in a row with no new visible flaw | **Not met.** The last rounds only tested and undid small changes |
 | Phone or in-game size, other engines, retargeted animation | Untested |
@@ -135,9 +137,9 @@ The reasons for each round, including rejected ones, are in [decisions.tsv](vali
 
 ## Remaining differences
 
-**Largest mismatch.** Against the concept, the outline of both bodies, 3.32 px on the older and 2.62 px on the younger. Wider limbs reach past the concept's edge. This is a choice, not an error. Against the illustration, the older's shoulders and the round softness of both bodies.
+**Largest mismatch.** Against the concept, the outline of both bodies, 5.95 px on the older and 2.62 px on the younger. Wider limbs reach past the concept's edge. This is a choice, not an error. Against the illustration, the round softness of both bodies.
 
-**Open items.** 128 of 199. Most come from two causes. The model now follows the illustration where the two references differ, and thin painted edges score badly at this texel size. `concept_fit.py score` lists each one.
+**Open items.** 136 of 199. Most come from two causes. The model now follows the illustration where the two references differ, and thin painted edges score badly at this texel size. `concept_fit.py score` lists each one.
 
 **Reviewers of the first pass.** Three new read-only reviewers saw only images. Their full reports are in [validation/reviews](validation/reviews), with a fourth that audited this README and the log. The first found critical faults in the fists, raised claws and crouched hands, which were rebuilt. The next two found nothing critical.
 
@@ -169,5 +171,3 @@ The reasons for each round, including rejected ones, are in [decisions.tsv](vali
 **Invented parts.** The back, the tail, the dark palm pads and the soles are guesses. The user approved the back, pads and soles and asked for the tail. Corners hidden in the concept were off by a median of 15.5 px in a hold-out test.
 
 **Motion limits.** Fists, cuffs and strongly bent knees show overlapping blocks. The expressions change eyes and brows, not the jaw.
-
-**Next useful experiment.** Model the older bear's deltoid as a rounder, separate mass, which is the biggest remaining gap to the illustration.

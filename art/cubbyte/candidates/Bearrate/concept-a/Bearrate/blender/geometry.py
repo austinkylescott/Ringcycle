@@ -211,6 +211,9 @@ THICK = [(.13, .12), (.12, .11)]                                          # how 
 WIDER = .16                                                 # broader claw roots than traced on each side: the illustration's claws are thick
 PAD = [.09, .06]                                            # how far the heel of the palm stands out
 BULK = [dict(UpArm=1.1, Fore=1.1, Shin=1.14), dict(Shin=1.12)]   # the illustration's mass, on top of the solved widths
+# the older's deltoid is a ball, as in the illustration: per ring, how much wider, further out and higher. "m" is an extra ring at its widest
+DELTOID = {"0": (1.22, .02, .06), "1": (1.24, .035, .05), "m": (1.34, .05, 0), "2": (1.14, .02, .0)}
+TRAPS = dict(n2=(.05, 0, .03), n3=(.05, .02, .04), h2=(.03, 0, .02), h3=(.05, .02, .01), c3=(.03, .02, 0))   # and the neck slope that meets it
 GRIN, BROW = .05, .04                                      # the younger's laugh, see head()
 SLIDE = [.06, .11]                                          # how far the thick deltoid is pushed into the chest
 LIFT = [(0, -.5, 1), (0, -.87, .5)]                          # which way the front of the raised arm faces, in the torso frame
@@ -384,6 +387,8 @@ def torso(b):
     k, p = b.k, dict(b.at["Torso"])
     add = dict(w3=(.24, .10, .06), w4=(.11, .16, .06), c3=(.33, .19, .43), c4=(.15, .33, .46), n2=((.36, .35)[b.j], -.03, .56), n3=(.28, .23, .65), n4=(.13, .37, .7),
                h1=(.09, -.17, .6), h2=((.26, .21)[b.j], -.02, (.73, .7)[b.j]), h3=(.19, (.185, .17)[b.j], (.84, .87)[b.j]), h4=(.08, (.24, .21)[b.j], (.91, .95)[b.j]))
+    if b.j == 0:
+        add |= {n: tuple(np.add(add[n], d)) for n, d in TRAPS.items()}
     p |= {n + s: A(v[0] * g, *v[1:]) * k for n, v in add.items() for s, g in (("+", 1), ("-", -1))}
     ring = lambda c: [c + "1+", c + "2+", c + "3+", c + "4+", c + "4-", c + "3-", c + "2-", c + "1-"]
     for n in ("w1", "w2"):                                  # tuck the waist under the belt
@@ -467,13 +472,20 @@ def arm(b, side):
     k, g = b.k, 1 if side == "L" else -1
     near = side == NEAR[b.j]
     six = lambda r: [c + str(r) for c in "abcdef"]
-    p = dict(b.at["UpArm." + side])
-    for r in range(4):                                      # flat inner side: never seen, and it must not cover the chest
+    p, rows = dict(b.at["UpArm." + side]), "0123"
+    if b.j == 0:
+        rows = "01m23"
+        p |= {c + "m": (p[c + "1"] + p[c + "2"]) / 2 for c in "abcdef"}
+        for q, (wide, out, up) in DELTOID.items():
+            mid = np.mean([p[n] for n in six(q)], 0)
+            for n in six(q):
+                p[n] = mid + (p[n] - mid) * [wide, wide, 1] + A(out * g, 0, up) * k
+    for r in rows:                                          # flat inner side: never seen, and it must not cover the chest
         for c in "def" if near else "":
             p[c + str(r)] = p[c + str(r)] * [INNER, 1, 1]
     top = sink(p, six(0), "x", .6, (-(.05 if near else .13) * g, 0, .03), k)
-    glyph = lambda f: "glyph" if near and len(f) == 4 and {n[-1] for n in f} in ({"1", "2"}, {"0", "1"}) and {n[0] for n in f} in ({"a", "b"}, {"b", "c"}, {"a", "f"}) else "fur"
-    b.solid("UpArm." + side, p, loft([top] + [six(r) for r in range(4)]), "limb", "UpperArm." + side, glyph)
+    glyph = lambda f: "glyph" if near and len(f) == 4 and {n[-1] for n in f} in ({"1", "2"}, {"1", "m"}, {"m", "2"}, {"0", "1"}) and {n[0] for n in f} in ({"a", "b"}, {"b", "c"}, {"a", "f"}) else "fur"
+    b.solid("UpArm." + side, p, loft([top] + [six(r) for r in rows]), "limb", "UpperArm." + side, glyph)
     p = dict(b.at["Fore." + side])
     arm_ = {n: p[n] for r in (0, 1, 2) for n in six(r)}
     if not near:                                            # the raised elbow is hidden: close it just behind the last seen ring
