@@ -2,7 +2,7 @@
 
 ## Decision requested
 
-**Should this candidate become Bearchive `01-rigged`?** The user approved the painted model at Gate 3 on 2026-12-24, with one correction to the flask paw, which is done.
+Approved by the user on 2026-12-24 as `01-rigged`, the first Bearchive model. It was built as candidate `live-a`. At Gate 3 the user had both heads and faces rebuilt to match the official art, and the flask paw turned outward.
 
 Baseline: new. Focus: are these unmistakably the two bears of the official art, built as simply as the PS1 concept?
 

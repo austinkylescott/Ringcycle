@@ -1,15 +1,15 @@
 Goal: a turnaround that settles how two bear characters look from the front, side and back, so they can be modelled for a PS1-style game.
 
 Use your image generation tool to draw THREE sheets and save each as a PNG. Do the drawing yourself, start no subagents, and change no files except these three:
-- C:/Users/austi/.t3/worktrees/Ringcycle/t3-3fb11e05-1326f37d04e4d19e/art/cubbyte/candidates/Bearchive/live-a/Bearchive/references/construction/Archer-Sheet.png
-- C:/Users/austi/.t3/worktrees/Ringcycle/t3-3fb11e05-1326f37d04e4d19e/art/cubbyte/candidates/Bearchive/live-a/Bearchive/references/construction/Herbalist-Sheet.png
-- C:/Users/austi/.t3/worktrees/Ringcycle/t3-3fb11e05-1326f37d04e4d19e/art/cubbyte/candidates/Bearchive/live-a/Bearchive/references/construction/Bow-Sheet.png
+- references/construction/Archer-Sheet.png
+- references/construction/Herbalist-Sheet.png
+- references/construction/Bow-Sheet.png
 
 Look at both references first. Each shows the same two bears. The big bear on the image's left is the ARCHER, the hooded one on the right is the HERBALIST.
-1. C:/Users/austi/.t3/worktrees/Ringcycle/t3-3fb11e05-1326f37d04e4d19e/art/cubbyte/candidates/Bearchive/live-a/Bearchive/references/official-art/Bearchive-Official-Art-v2.png decides the design AND the colours: face, mood, build, markings, accessories.
-2. C:/Users/austi/.t3/worktrees/Ringcycle/t3-3fb11e05-1326f37d04e4d19e/art/cubbyte/candidates/Bearchive/live-a/Bearchive/references/ps1-concept/Bearchive-PS1-v2.png decides only how simply each part is built: few large flat facets, blocky paws. Its tan claws, its olive hood and its angry small bear are wrong. Follow the official art there.
-An example of the wanted layout and style (another character, take nothing else from it): C:/Users/austi/.t3/worktrees/Ringcycle/t3-3fb11e05-1326f37d04e4d19e/art/cubbyte/current/Orphanode/Orphanode-Turnaround-v1.png
-Every trait is listed in C:/Users/austi/.t3/worktrees/Ringcycle/t3-3fb11e05-1326f37d04e4d19e/art/cubbyte/candidates/Bearchive/live-a/Bearchive/references/construction/character.md
+1. references/official-art/Bearchive-Official-Art-v2.png decides the design AND the colours: face, mood, build, markings, accessories.
+2. references/ps1-concept/Bearchive-PS1-v2.png decides only how simply each part is built: few large flat facets, blocky paws. Its tan claws, its olive hood and its angry small bear are wrong. Follow the official art there.
+An example of the wanted layout and style (another character, take nothing else from it): art/cubbyte/current/Orphanode/Orphanode-Turnaround-v1.png
+Every trait is listed in references/construction/character.md
 
 "Left" and "right" always mean the BEAR'S OWN left and right. In a front view the bear's left is on the image's right. In a back view the bear's left is on the image's left.
 
