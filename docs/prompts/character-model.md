@@ -1,49 +1,55 @@
 # Character model
 
-Starts one character in a new thread. Merge the workflow to `main` first, then start the thread in its own worktree. Replace the form, the notes and the branch for other characters.
+Starts one form in a new thread, in its own worktree off `main`. Look at both references enlarged, fill every bracket, and delete the lines that do not apply.
 
 ```text
 /pstack:poteto-mode
 
-Goal: a rigged Orphanode model for Godot that is unmistakably the character in its official art, built as simply as its PS1 concept, and sound from every side. It should look like a Digimon in Digimon World 1 or Digital Card Battle.
+Goal: a rigged [FORM] model for Godot that is unmistakably the character in its official art, built as simply as its PS1 concept, and sound from every side. It should look like a Digimon in Digimon World 1 or Digital Card Battle.
 
-Read .agents/skills/concept-to-model/SKILL.md in full and follow it for the form Orphanode with baseline "new". It is the method, and its seven steps are your todo list in place of a poteto playbook.
+Read .agents/skills/concept-to-model/SKILL.md in full and follow it for the form [FORM] with baseline "[new, or the current numbered folder]". It is the method, and its seven steps are your todo list in place of a poteto playbook.
 
-Check first that docs/agents/blender-live.md and art/cubbyte/current/Bearrate/01-rigged exist, and that you have the mcp__blender__ tools. If not, stop and tell me.
+Check first that docs/agents/blender-live.md, [BASE BODY FOLDER] and [NEWEST FINISHED PACKAGE] exist, and that you have the mcp__blender__ tools. If not, stop and tell me.
 
 Where the skill and poteto mode disagree, the skill wins:
-- Gate 1 is done, see below. Stop at Gate 2 (grey model) and at Gate 3 (painted model). End your turn there and wait for my answer. "Never block on the human" does not apply at a gate. Between gates, do not ask me anything.
-- Look, model and judge yourself in this thread. Delegate only the one review before Gate 2, to codex gpt-6.3-astra at medium.
-- Three rounds per part at most. Then list the flaw and move on. My eye decides, not a score.
+- Stop at Gate 1 (turnaround), Gate 2 (grey model) and Gate 3 (painted model). End your turn there and wait for my answer. "Never block on the human" does not apply at a gate. Between gates, do not ask me anything.
+- Look, model and judge yourself in this thread. Delegate only the turnaround drawing and the one review before Gate 2, both to codex gpt-6.3-astra at medium.
+- Three rounds per part at most. Fix the flaws you can see before the gate. List only those that survived three rounds or need my choice. My eye decides, not a score.
 
-Turnaround: I approve art/cubbyte/current/Orphanode/Orphanode-Turnaround-v1.png for the back, the hood, the cloak and where things sit in height. The official art overrules it here:
-- Thinner arms and legs, with the knees as the thickest point.
-- A bared, uneven snarl with the tusk, not a closed mouth with one tooth.
-- Four or five big torn teeth on the cloak, not many small ones.
-- Three claws on each foot from every side.
+Turnaround: there is none yet. Draw one sheet per body, plus [HELD PROP] front and edge-on. Settle what the references hide: [HIDDEN PARTS].
 
-What I see in the references:
-- Mood: menacing. A small bear who means it, not a cute one in a costume.
-- Build: big hooded head, thin torso with a small round belly, thin limbs with thick knees, oversized paws and feet. Closest to Cubbyte's build, not Bearrate's.
-- The concept shows this character's open hand as three short thick claw-tipped digits. Build it that way. The gripping hand is one block with three claws.
-- Colour: the concept's dusky purple, not the illustration's grey. The illustration is black and white line work.
-- The scythe is a separate object that can be taken out of the hand. The cloak is simple closed geometry. Leave out the loose pixels that break off it.
+The official art decides design and colour. The concept decides only how simply each part is built. Left and right below are the character's own.
 
-There is no base body yet. Make art/bases/Bear first, as BASE-BODY.md describes. Bearchive will reuse it, so keep it plain. Show it to me with Gate 2.
+[BODY NAME]:
+- Mood: [ONE WORD]. [ONE SENTENCE ON HOW IT COMES ACROSS]
+- Build: [HEAD, TORSO, LIMBS, PAWS]. Closest to [EXISTING MODEL]'s build.
+- Colour and markings: [FUR, MARKINGS AND THEIR SIDE]
+- Pose and gear: [WHAT EACH HAND DOES, WHAT IS WORN AND ON WHICH SIDE]
+- Hands and feet: [DIGITS OR ONE BLOCK], [CLAW COUNT] claws on each, from every side.
+- Where the two images disagree: [WHAT DIFFERS, AND WHICH ONE TO FOLLOW]
+
+[HELD PROPS] are separate objects that can be taken out of the hand. [WORN ITEMS] stay on the body. Leave out [DETAILS TOO SMALL TO BUILD].
+
+Start from [BASE BODY FOLDER]. It needs [CHANGES TO THE BUILD]. Leave the base itself unchanged.
+
+Watch for:
+- Plan a rest pose that keeps held props clear of the body and the floor. Check the frames between the key poses too.
+- Before Gate 3, look at the model in Godot at the preview light and in the combat sandbox scene. Pale parts must stay distinct in both. Do not change the sandbox. If its light is the problem, show me.
 
 Boundaries:
-- Leave current/ and archive/ untouched. Do not promote. I decide that.
+- Leave current/ and archive/ untouched. The turnaround stays in the package too. Do not promote. I decide that.
 - I may move things in the Blender window. Read the scene before each edit and keep my changes.
-- Commit the base body on its own, then the package once at the handoff. Fixes to the skill or scripts get their own small commits, with a test for scripts.
+- Commit the package once, at the handoff. Fixes to the skill or scripts get their own small commits, with a test for scripts.
 - At the handoff, open a draft PR against main.
 
-At every gate, lead with the images, embed the spin video from Gate 2 on, list the flaws you see yourself, and ask one question. Keep it short.
+At every gate, lead with the images, embed the spin video from Gate 2 on, and ask one question. Keep it short.
 ```
 
-## Adapting it
+## Filling it
 
-- **What I see in the references** matters most. Give the mood in one word, the build in one line, and anything where the two images disagree. Leave out what the skill already says.
-- No turnaround yet: replace that paragraph with "Draw the turnaround and stop at Gate 1", and allow Codex to generate the image.
-- Two bodies: name the mood and build of each.
-- Once `art/bases/Bear` exists, replace that paragraph with "Start from art/bases/Bear".
-- Logibear needs its own base body.
+- **The body section matters most.** Leave out what the skill already says.
+- **Approved turnaround:** replace the turnaround paragraph with its path and the points where the official art overrules it. Remove Gate 1 and the turnaround drawing from the lines above it.
+- **Colours from the concept:** say so in place of "design and colour". The skill uses the concept's colours unless told otherwise.
+- **Two bodies:** repeat the body section for each. Ask for two independent rigs beneath one root, as in Bearrate 01, and for both bodies to be shown together at each gate. Give their relative height.
+- **Base body:** `art/bases/Bear` suits upright bears. Wider builds such as Bearrate's need broader shoulders and thicker limbs. Logibear needs its own.
+- **No base body fits:** replace that paragraph with "Make art/bases/[NAME] first, as BASE-BODY.md describes. Keep it plain, commit it on its own, and show it to me with Gate 2." Drop the base from the opening check.
