@@ -3,7 +3,8 @@
 Runs inside Blender on the open Orphanode.blend:
   exec(compile(open(r"PACKAGE/blender/paint.py").read(), "paint", "exec"))
 Body.png holds fur, face, muzzle and claws. Gear.png holds the cloth, the clasp and the scythe.
-The face and the muzzle are unrolled and painted texel by texel in the grids below. Every other face takes a patch of a small tile."""
+The face and the muzzle are unrolled and painted texel by texel in the grids below. Every other face takes a patch of a small tile.
+The colours are the greys of the official illustration."""
 import bpy
 import numpy as np
 from pathlib import Path
@@ -12,9 +13,9 @@ from mathutils import Vector
 HERE = Path(bpy.data.filepath).parent
 SIZE, D = 128, 88                                   # atlas size, texels per unit
 C = {k: tuple(int(v[i:i + 2], 16) for i in (0, 2, 4)) for k, v in dict(
-    fur="98819e", light="bca4b6", fold="69566f", bone="f3d8c6", line="8f7272", ink="1b1520", dark="2a2030", nose="2b2230", gloss="7d6f86",
-    iris="c3b8d0", irisdark="7d6f90", lid="3a2c45", white="fff8f4", sclera="ddd3de", tooth="f7efe6", gum="4b2434", cloth="674a72", under="4d3759", inside="2b1f35",
-    bolt="f3e8ee", steel="cbbfcc", glint="efe2d8", bevel="93868f", pole="5c4654", iron="6f5868", metal="dccbc4", metaldark="6f6068", metalmid="b09f9d").items()}
+    fur="929292", light="b6b6b6", fold="585858", bone="f6f4f0", line="6e6c6a", ink="0c0c0c", dark="0e0e0e", nose="161616", gloss="b8b8b8",
+    iris="b4b4b4", irisdark="6c6c6c", lid="2e2e2e", white="ffffff", sclera="dcdcdc", tooth="ffffff", gum="262626", cloth="4c4c4c", under="363636", inside="0e0e0e",
+    bolt="ffffff", steel="dedede", glint="ffffff", bevel="8a8a8a", pole="383838", iron="7e7e7e", metal="d2d0d0", metaldark="565656", metalmid="969696").items()}
 KEY = dict(K="ink", I="iris", D="irisdark", P="ink", W="white", w="sclera", T="tooth", G="gum", F="fold", S="lid")
 
 # The character's left eye, seen from the front, inner corner on the left. EYE_AT is its first column and row in the face chart.

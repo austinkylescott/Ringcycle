@@ -2,7 +2,7 @@
 
 Mood in one word: **menacing**.
 
-The illustration decides what a part is. The concept decides how simply it is built, and the colour. The approved turnaround decides the back, the hood, the cloak and the heights. Left and right are the character's own.
+The illustration decides what a part is. The concept decides how simply it is built. The illustration also decides the colour, by the user's choice after Gate 3. The approved turnaround decides the back, the hood, the cloak and the heights. Left and right are the character's own.
 
 | Trait | Illustration | Concept | Model |
 | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ The illustration decides what a part is. The concept decides how simply it is bu
 | Loose pixels | Four squares off the cloak | None | Left out, as agreed |
 | Scythe | Black pole, round ferrule with two rivets, long curved blade with a grey bevel | Six-sided pole, square ferrule, two rivets, blade in five segments | Concept's build, blade length and curve of the illustration |
 | Tail | Not visible | Not visible | None |
-| Colour | Black and white | Dusky purple fur, dark violet cloth, bone claws and muzzle | Concept |
+| Colour | Black and white | Dusky purple fur, dark violet cloth, bone claws and muzzle | Illustration. Grey fur, charcoal cloth, white claws, muzzle and bolt |
 
 ## Proportions
 

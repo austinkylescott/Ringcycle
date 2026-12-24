@@ -2,7 +2,7 @@
 
 ## Decision requested
 
-Promote this as `01-rigged`, the first Orphanode model? You approved the grey model at Gate 2 and the painted model at Gate 3. The model has not been promoted.
+Promote this as `01-rigged`, the first Orphanode model? You approved the grey model at Gate 2 and the painted model at Gate 3. You then asked for the official art's colours, and that repaint is waiting for your eye. The model has not been promoted.
 
 Baseline: new. Focus: is this unmistakably Orphanode from its official art, built as simply as the PS1 concept?
 
@@ -13,8 +13,9 @@ Baseline: new. Focus: is this unmistakably Orphanode from its official art, buil
 
 ## Changes
 
-Everything is new. The body started from `art/bases/Bear`. The illustration decided character, the concept decided construction and colour, and the approved turnaround decided the back, the hood, the cloak and the heights. [character.md](references/construction/character.md) lists each trait.
+Everything is new. The body started from `art/bases/Bear`. The illustration decided character and colour, the concept decided construction, and the approved turnaround decided the back, the hood, the cloak and the heights. [character.md](references/construction/character.md) lists each trait.
 
+- **Colour:** the greys of the official art, at the user's request after Gate 3. Grey fur, charcoal cloth and pole, white muzzle, claws and bolt, steel blade. It replaces the concept's dusky purple. Only the colours changed, not the shapes, UVs or drawn faces.
 - **Mood:** menacing. Steep brow, pale eyes, a one-sided snarl with a tusk.
 - **Build:** big hooded head, thin torso with a small belly, thin limbs with thick knees, oversized paws and feet.
 - **Hands:** the open hand has three thick digits with claws. The gripping hand is one block with three claws.
@@ -62,14 +63,16 @@ godot --path godot -- --verify
 | Contact within one part, such as arm against belly | Untested by script, no clear break seen in the pose sheet |
 | Godot import, hierarchy, filter, clip, scythe out and back | Passed, [godot.txt](validation/godot.txt) |
 | Godot under two light directions | Rendered, [light 25](validation/Godot-light25.png), [light -120](validation/Godot-light-120.png) |
-| Godot at light energy 1.0, as in `CombatSandbox.tscn` | **Too bright.** Bone and blade turn white and the fur turns lilac, [image](validation/Godot-sandboxEnergy.png). It uses the preview's ambient light, not the sandbox scene itself |
+| Godot at light energy 1.0, as in `CombatSandbox.tscn` | **Too bright.** Muzzle, claws, blade and belly run together as white and the grey fur turns pale, [image](validation/Godot-sandboxEnergy.png). It uses the preview's ambient light, not the sandbox scene itself |
 | In-game size, the sandbox scene itself, retargeted animation | Untested |
 
 One reviewer saw the grey model before Gate 2. Nobody but the user has reviewed the painted model.
 
 ## Remaining differences
 
-**Largest mismatch.** Both eyes show in the concept pose. In both references the far eye is almost hidden behind the muzzle and brow.
+**Against the concept,** the colours differ on purpose.
+
+**Largest mismatch in shape.** Both eyes show in the concept pose. In both references the far eye is almost hidden behind the muzzle and brow.
 
 - The ears sit slightly higher and wider than in the illustration.
 - In the illustration's pose the left foot is lower and larger, and the top claw of the gripping hand covers part of the muzzle.
