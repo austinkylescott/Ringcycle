@@ -1,40 +1,44 @@
-# Naming and fixing a residual
+# Craft
 
-Learned while rebuilding Cubbyte 11. Find the symptom, confirm the cause with the test, then apply the fix.
+Learned on Cubbyte 11 and Bearrate. Find the symptom, confirm the cause, then apply the fix.
 
 | Symptom | Likely cause | Test | Fix |
 | --- | --- | --- | --- |
-| Everything shifts or scales together | Camera | Score the old model in the solved camera | Solve again. One picture barely fixes the lens, so keep the prior |
-| One part is off, but its shape is right | Pose | Move the part in 2D until it fits | Bone pose, not vertices |
-| Outline off by several px after posing | Shape | Same part, clay render | Move corners. Rebuild the part if its planes differ |
-| Outline fits, facets look wrong | Normals or triangulation | Edges drawn over the concept | Flip the diagonal, or set the crease angle per part |
-| Dark V or streak on a smooth surface | Vertex normals split where a steep neighbour meets it | Clay render, close | One smoothing group across that corner |
+| Everything shifts or scales together in `match` | Camera | Compare the head and the feet. Both are off the same way | Move the `Match` camera, not the model |
+| One part is off, but its shape is right | Pose | Turn the bone until it fits | Bone pose, not vertices |
+| Outline off after posing | Shape | Same part on the grey sheet | Move whole rings. Rebuild the part if its planes differ |
+| Outline fits, facets look wrong | Normals or triangulation | Edges drawn over the grey render | Flip the diagonal, or set the crease angle per part |
+| Dark V or streak on a smooth surface | Vertex normals split where a steep neighbour meets it | Grey render, close | One smoothing group across that corner |
 | Dark band under hair or a fold | An underside faces the camera | Turn the head up | Stand the fold upright and make it thin |
 | Small spike beside a claw or tooth | Its hidden root breaks the surface | Close-up from three sides | Shrink and sink the root |
-| Marking too wide | Half-covered texels look full once lit | Compare at one texel | Trace slightly inside the outline |
-| Region is flat, too yellow or too dark | Base colour, not light | `colour shift` in `score` | Shift the swatch by the measured difference |
-| Scores well but lost its personality | The concept simplified a trait | Same feature beside the illustration | Recover the intent within the concept's outline, usually with the mouth line, lid angle or a posture bone |
-| Shading pattern reversed | Light direction | `light` | Use its key direction for the matched render |
+| Marking too wide | Half-covered texels look full once lit | Compare at one texel | Paint slightly inside the outline |
+| Matches the concept but lost its personality | The concept simplified a trait | Same feature beside the illustration | Follow the illustration, with the mouth line, lid angle or posture first |
+| Looks thin or boxy beside the illustration | Mass was taken from the concept | Compare shoulder, chest and wrist widths as a share of the head | Widen the ring at the middle of the mass. One extra ring makes a ball |
+| Many small creases on a limb | Corners were moved one by one | Grey sheet | Rebuild the limb from even rings |
 
 ## Construction
 
-- Characters in this style use few, large planes. Rings of evenly spaced faces read as a modern model.
-- Bilateral symmetry supplies the second view of a head. The other hand supplies the second view of a hand. Test how much parts can share before giving each its own mesh.
-- A mirrored eye usually shares its lid with the other eye. Only the gaze differs.
+- Characters in this style use few, large planes. Rings of evenly spaced faces read as a modern model, so vary their spacing.
 - Seat every attached part inside its neighbour, and check that through all animation frames.
 - Claws and digits: count them on the concept and check the count on the exported mesh.
-- Paint small markings from outlines projected onto the solved mesh. Only outlines cross over, never pixels.
+- A claw is a pyramid that stands on the flat end face of its paw.
+- Cloth is a thin closed solid with a few large folds. Torn edges are cut into the mesh as a few big teeth.
 - The concept may paint what looks modelled. If no edge or parallax follows a feature, try paint first.
 
-## Reading the numbers
+## Faces
 
-- Overlap saturates. Several constructions will tie on it, so use shading, close-ups and other angles to choose.
-- Snapping corners to the trace drives corner error to zero and proves nothing. Report the error before snapping and the hidden-corner figure.
-- Thin markings score low on overlap even when they look right. Cubbyte 11 reached about .6 on eyes, and .8 to .9 on muzzle, mouth and claws.
-- Score the old model in the new camera and pose once. It shows how much of its error was shape.
+- Judge the face first, from the front, both three-quarter views and the matched view, at normal viewing size. Ask what mood a stranger would name.
+- Place eyes texel by texel in a small grid, level with the face. Eyes projected from the concept's camera turn skewed and grey from the front. Sample eye and cheek texels without averaging.
+- White all round an iris reads as startled or crazed. Let the brow or lid cut the iris, and keep white to the sides.
+- Confident: low lids, a flat brow, one plain smirk line. Excited: raised mouth corners, a flatter brow, large eyes with a bright highlight, few teeth. Many teeth under a steep brow read as a snarl.
+- Heads are symmetrical. A mirrored eye usually shares its lid with the other. Only the gaze differs.
+
+## When eye and overlay disagree
+
+`scripts/concept_fit.py` can solve the concept's camera from traced corners and measure outlines, see [the trace format](../../../docs/agents/concept-trace.md). Use it to answer one question, such as whether the camera or the model is wrong. It is not a target. Bearrate spent about 70 scored rounds on it, and the best-scoring version was not the one the user wanted.
 
 ## Working
 
-- Builds that write the same texture files must run one after another. Renders from the saved .blend can run at the same time.
+- The .blend is the source of the shape. Scripts paint the atlas, render, check and export it.
 - Never rerun a baseline's own scripts. Open its .blend from your own script and do not save.
-- Keep a build plus check under about 15 seconds, so that a round stays cheap.
+- Renders from the saved .blend can run at the same time. Builds that write the same texture files cannot.

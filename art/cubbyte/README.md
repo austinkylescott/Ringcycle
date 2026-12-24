@@ -18,6 +18,8 @@ Open **current** and choose a form. Each folder pairs the official illustration 
 
 Cubbyte has two independent rigs beneath one root. The standalone Godot project is isolated from gameplay. See the package notes for pose limits and inspection controls.
 
+Orphanode also has a [draft turnaround](current/Orphanode/Orphanode-Turnaround-v1.png), generated from both references as a modelling guide.
+
 ## Current Bearrate model
 
 ![Official art, concept and Blender 01](current/Bearrate/01-rigged/Bearrate/validation/comparisons/Triptych.png)

@@ -1,89 +1,94 @@
 ---
 name: concept-to-model
-description: Turn a form's official art and PS1 concept into a rigged Blender model for Godot, and keep correcting it until it matches.
+description: Turn a form's official art and PS1 concept into a rigged Blender model for Godot, in a live Blender session with user approval at each gate.
 argument-hint: "<Form> [baseline, e.g. 11-rigged] [what to focus on or keep]"
 disable-model-invocation: true
 ---
 
 # Concept to model
 
-Reconstruct the actual 3D model that could have produced the PS1 concept. Work it as a **residual** loop: measure what differs, name the cause, fix it, measure again.
+Reshape a rigged base body into the character, by eye, in a Blender window the user can also see. The user judges it three times, at **gates**, while changes are still cheap.
 
 The target style is a Digimon as the PS1 rendered it in Digimon World 1 and Digital Card Battle: few, large, readable facets and small hand-placed textures.
 
-Two references, two jobs:
+**The illustration wins.** The official art decides the look: face, mood, posture, mass, markings, accessories, and anything the concept hides. The PS1 concept decides how simply each part is built, and the colours. A paw the concept draws as one block with three claws is one block with three claws, however many fingers the illustration shows. The turnaround ranks below both. An existing model decides nothing except what the user asked to keep.
 
-- **The PS1 concept decides construction:** facets, proportions, palette, and where each marking sits. It also sets how simple a part is. It is scored in pixels.
-- **The official illustration decides character:** expression, attitude, posture and mass, what a marking depicts, how an accessory is built, and what the concept hides or blurs. It is checked trait by trait, since its proportions and line work differ.
+Read these first:
 
-**Where the two differ, the illustration wins,** built with the concept's simplicity. Take the look, mood and mass from the illustration and the number of parts from the concept. A paw the concept draws as one block with three claws stays one block with three claws, however many fingers the illustration shows. Following the illustration can cost points in the matched view. Keep the target, leave the item open, and name the trait that overruled it. An existing model decides nothing except the features the user asked to keep.
+- [The character workflow](../../../docs/agents/character-modeling.md): package layout, art rules, required evidence and handoff headings.
+- [Live Blender](../../../docs/agents/blender-live.md): how to open the window, look at the model and save safely.
+- [CRAFT.md](CRAFT.md): construction, faces, and how to name what is wrong.
 
-Read [the character workflow](../../../docs/agents/character-modeling.md) first. It owns the package layout, art rules, required evidence and handoff headings. This skill owns the method. `scripts/concept_fit.py` measures, and [the trace format](../../../docs/agents/concept-trace.md) explains its input.
+## Working rules
 
-Run without questions until the handoff. Settle technical doubts by experiment. Stop early only if a reference image is missing, or if the two images contradict each other so badly that they show different characters.
+- **A round** is one named flaw, one change, one look at the new sheet beside the references. Undo a change that did not help.
+- **Three rounds per part, then move on** and list the flaw for the gate. More rounds of judging your own renders rarely improve them. The user's eye does.
+- **Biggest first:** silhouette, then masses, then facets, then small parts.
+- **At a gate, stop.** Send the images and video, your own list of flaws and one question, then end the turn. Continue only on the user's answer. A gate overrides any instruction to keep going without questions.
+- Between gates, settle doubts by experiment instead of asking.
 
 ## 1. Open the job
 
-Run `python scripts/character_pass.py start` with `--base new`, or with the current numbered folder. Do all work in the package it prints.
+Run `character_pass.py start`, with `--base new` or the current numbered folder. Work only in the package it prints. Copy the closest base body, or the closest current model if there is no base, to `blender/<Form>.blend` in the package. Open that copy in live Blender. If Blender's tools are missing, stop and say so, since the rest depends on them.
 
-Done when both references and `pass.json` are in the package and you have looked at each reference enlarged, region by region.
+Done when the references are in the package, you have looked at each one enlarged, region by region, and a sheet rendered from the live window is on screen.
 
-## 2. Read both references, then trace
+## 2. Read the character
 
-First write `references/construction/character.md`, one row per trait: what the illustration shows, what the concept shows, whether they **agree**, the concept is **coarser**, or they **contradict**, and what the model will do. Cover, for each body, the expression, eyes, mouth and teeth, posture, mass and muscle, hair, every marking, every accessory and the claw counts. Compare enlarged crops of the same feature side by side. Traits that make the character likeable or menacing matter most, because no score protects them. Name each face's mood in one word, such as confident or excited, and hold every later face to that word.
+Write `references/construction/character.md`, one row per trait: what the illustration shows, what the concept shows, and what the model will do. Cover the expression, eyes, mouth and teeth, posture, mass, hair, every marking and which side it is on, every accessory, and the claw counts. Add the proportions measured from the illustration: heads tall, and the widths of the shoulders, chest, belly, wrists and feet as a share of the head.
 
-Then trace the concept. Read positions from `concept_fit.py grid`, which enlarges a crop and adds pixel rulers. Write `blender/fit/trace.json`: every visible polygon corner, a rough template for each part, a region box around each thing worth scoring, and the colour classes. Mark blurred or partly hidden corners with a lower weight. List what is **observed** and what is **inferred** in `references/construction/measurements.md`.
+Name the mood of each face in one word, such as confident or excited. Every later face answers to that word.
 
-Then run `mask` and look at it. Dark characters merge with the background and need a hand-traced outline.
+Where the references contradict each other on something the user would notice, such as the colour, pick one and raise it at Gate 1.
 
-Done when every visible feature of both references has a row, the mask matches the character by eye, each colour panel shows the right pixels, and every region of the character is inside a box.
+Done when every visible feature of both references has a row.
 
-## 3. Solve
+## 3. Draw the turnaround, then Gate 1
 
-Run `solve`, once plainly and once with `--holdout 0.2`. Look at `overlay`. Fix mistraced corners before blaming the template.
+Follow [TURNAROUND.md](TURNAROUND.md).
 
-Done when the drawn edges lie on the concept's edges and each remaining corner error above 6 px has a stated reason. Record the hidden-corner figure. It is the honest measure of how much one picture determines, since the ordinary corner error only shows fit.
+**Gate 1.** Show the sheet beside both references. Ask: is this the character, including the back? Include the contradictions you settled and the parts you invented.
 
-## 4. Build the grey model
+Done when the user has approved a sheet, or told you which parts of it to ignore.
 
-Build closed volumes from the solved vertices, in a neutral A-pose, with the rig, the solved concept pose and the illustration's pose. Where one picture leaves depth open, use the illustration as a loose second view for mass, posture and how parts attach. Use the solved camera for the matched render. Save that render with transparency so its own alpha gives the outline.
+## 4. Shape the grey model, then Gate 2
 
-Done when the untextured model meets the overlap and outline targets in every region, and front, side, back, top and underside all look like one designed object.
+Start from a clean base body with the closest build in `art/bases`. If none is close, make one first with [BASE-BODY.md](BASE-BODY.md) and keep it for later characters.
 
-## 5. Close the residuals
+Put `Front.png`, `Side.png` and `Back.png` in the scene as reference images, scaled to the model. Then edit the mesh itself, with the mirror on:
 
-Add markings, normals and lights. Fit the lights with `light`. Then repeat rounds:
+1. Move whole rings and parts until the front and side silhouettes fit. Move the joints with them.
+2. Match the big masses. Then place the few facets that carry the form.
+3. Build the head around the face: muzzle, brow, eye plates, mouth.
+4. Add hair, clothing, accessories and props as closed parts, each seated in its neighbour.
+5. Fit the rig, pose the concept's pose, and place a camera named `Match` until the model sits over the concept. Use `match` to see both overlaid. Check the pose of the illustration too.
 
-1. `score` into `validation/ledger.json`, with a note of what changed.
-2. `sheets`, and look at every region at full size beside the concept. Note visible flaws the numbers miss.
-3. Take the worst residual, by number or by eye. Name its cause with [CRAFT.md](CRAFT.md): trace, camera, pose, shape, normals, marking, colour or light.
-4. Fix that cause. A fix that costs a trait in `character.md` is a regression, even if the score improves. When two constructions could explain the residual, build both and score them under the same camera, pose and light. Keep the losers' evidence.
-5. Rebuild, and check that nothing which was met has reopened.
+Look at the grey sheet after every round. Paint hides bad form, so work without textures.
 
-`score` says when the loop has **stalled**. Then change the construction, not the numbers.
+Before the gate, give one new reviewer the references, the approved turnaround, the grey sheet and the match image, as paths only. Ask for the eight most visible problems, ranked. Use another provider if you can. Fix what you agree with, once.
 
-Done when every item is either met or listed under `accept` in the trace with a reason a reviewer could check, two consecutive rounds found no new visible flaw, and the ledger shows the rounds. "Close enough" is not a reason. An excluded technique, a hidden surface or a contradiction inside the concept is. An item that lost to the illustration may stay open if the handoff names its row in `character.md`.
+**Gate 2.** Show the match image, the grey sheet with references, and a grey spin video in the concept pose. Ask: is this the right body? This is the go or no-go for the model.
 
-## 6. Hold it against the illustration, turn it, move it
+Done when the silhouette reads as the character from the front, side, back and three-quarter view without texture, the triangle budget holds, and the user has approved it.
 
-Render the illustration's pose at its camera angle and put it beside the illustration, whole and by feature. Go through `character.md` and mark each trait as reading or lost at normal viewing size. A lost trait goes back to step 5.
+## 5. Paint it, face first, then Gate 3
 
-Judge the faces first, from the front, both three-quarter views and the matched view, at normal viewing size. Ask what mood a stranger would name. White showing all round an iris reads as startled or crazed, so let the brow or lid cut the iris and keep white to the sides. Place eyes texel by texel, level with the face. Eyes projected from the concept camera turn skewed and grey from the front. When a mood is off, render two or three designs side by side and pick by eye.
+Lay out the UVs and paint one nearest-filtered atlas per body. Colours come from the concept. Start with the eyes, brow and mouth, placed texel by texel as CRAFT.md describes. When the mood is not clearly the chosen word, render three designs side by side and pick by eye. Then the markings, then the plain areas.
 
-A model can also match one view and be broken. Render every view, pose, close-up and the spin video the workflow requires, check geometry through every animation frame, then run the exported GLB in Godot under two light directions. A flaw found here goes back to step 5, and the matched view is scored again after the fix.
+**Gate 3.** Show close-ups of the face from the front and both three-quarter views, the match image, the model in the illustration's pose beside the illustration, and a textured spin video. Name the mood you were aiming for. Ask: is this the character?
 
-Done when every trait reads or has a stated reason, and each required check is recorded as passed, failed or untested, from renders made after the last build.
+Done when every row of `character.md` reads at normal viewing size or has a stated reason, and the user has approved it.
 
-## 7. Get fresh eyes
+## 6. Finish
 
-Give one new reviewer the two references, the matched render, the illustration-pose render, the sheets and the turned views. Withhold the scores and your own list of flaws. Ask for the ten most visible differences from the concept, ranked, the traits of the illustration that are lost, and anything that looks broken from another angle. Use a subagent. Without one, do the review yourself from the images alone and say so.
+Now do the work the workflow document asks for once: expressions, key poses, geometry checks through every frame, export, Godot under two light directions, and the full set of renders and the spin video. A visible flaw found here gets fixed and checked again. If a fix changes the approved look, show the user.
 
-Fix what is fixable through step 5. Repeat with a new reviewer until the list holds only accepted residuals, at most three times.
+Done when `character_pass.py check` passes and each required check is recorded as passed, failed or untested, from renders made after the last change.
 
-Done when each reviewer point is fixed or answered in the README.
+## 7. Hand off
 
-## 8. Hand off
+Write the README, run `compare`, then `check`. Reply with the matched comparison, then `validation/turntable/Spin.mp4` embedded, then the model beside the illustration in its pose, the remaining flaws, and the choices only the user can make. State which parts were invented.
 
-Write the README, run `compare`, then `check`. Reply with the matched comparison first, then `validation/turntable/Spin.mp4` embedded so it plays in the reply, then the model beside the illustration in its pose, the score table, what was rejected and why, the accepted residuals, the contradictions between the two references, and the choices only the user can make. State plainly that scores come from the view the model was fitted to.
+The user decides on promotion. After approval run `character_pass.py promote PACKAGE`, update the family README, and rerun `check` in the new location.
 
-The user decides on promotion. After approval run `python scripts/character_pass.py promote PACKAGE`, update the family README, and rerun `check` in the new location.
+End with what these instructions got wrong, and fix them in their own commit.
