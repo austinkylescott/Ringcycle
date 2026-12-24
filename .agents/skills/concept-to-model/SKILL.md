@@ -73,9 +73,9 @@ Done when the silhouette reads as the character from the front, side, back and t
 
 ## 5. Paint it, face first, then Gate 3
 
-Lay out the UVs and paint one nearest-filtered atlas per body. Colours come from the concept. Start with the eyes, brow and mouth, placed texel by texel as CRAFT.md describes. When the mood is not clearly the chosen word, render three designs side by side and pick by eye. Then the markings, then the plain areas. Apply the mirror before you paint anything one-sided, such as a snarl or a bolt.
+Lay out the UVs and paint one nearest-filtered atlas per body. Colours come from the concept, unless the user picks the illustration's. Ask at Gate 1 when the two differ. Start with the eyes, brow and mouth, placed texel by texel as CRAFT.md describes. When the mood is not clearly the chosen word, render three designs side by side and pick by eye. Then the markings, then the plain areas. Apply the mirror before you paint anything one-sided, such as a snarl or a bolt.
 
-Export once and look at the colours in Godot before the gate. Blender's preview is darker, and pale paint that looks right there can turn white in the engine.
+Export once and look at the colours in Godot before the gate. The two light the paint differently, and pale paint can turn white in the engine.
 
 **Gate 3.** Show close-ups of the face from the front and both three-quarter views, the match image, the model in the illustration's pose beside the illustration, and a textured spin video. Name the mood you were aiming for. Ask: is this the character?
 
