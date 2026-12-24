@@ -5,7 +5,7 @@ A plain upright bear with a big head, a thin torso, thin limbs and big paws. Cop
 ![Eight views](Sheet.png)
 
 - **Source:** the younger bear of Cubbyte 11. The rig hierarchy and the bone names come from it. The mesh was rebuilt from even rings.
-- **Triangles:** 648 with the mirror applied. That is 48 over the 600 target, all of it in the hidden bases of the claws, which keep every part closed.
+- **Triangles:** 596 with the mirror applied. Every part is closed, claws included.
 - **Suits:** Orphanode and Bearchive. Bearrate's build needs wider shoulders and thicker limbs.
 
 `Body` is the left half with a live mirror modifier. It faces -Y with the feet on z = 0, in an A-pose. Every part is a closed shell seated in its neighbour.
