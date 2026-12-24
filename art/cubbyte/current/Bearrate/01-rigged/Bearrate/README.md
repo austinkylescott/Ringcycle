@@ -1,8 +1,8 @@
-# Bearrate, candidate concept-a
+# Bearrate
 
 ## Decision requested
 
-**Should this candidate become the current Bearrate model?** It has no baseline to beat, because Bearrate has no earlier model. It is not promoted.
+Approved by the user on 2026-12-24 as `01-rigged`, the first Bearrate model. It was built as candidate `concept-a`.
 
 Focus: rebuild the 3D model behind the PS1 concept and keep the character of the official illustration.
 
@@ -12,7 +12,7 @@ Focus: rebuild the 3D model behind the PS1 concept and keep the character of the
 - [Faces](validation/comparisons/Faces.png), [hands and feet](validation/comparisons/Hands-feet.png), [chests](validation/comparisons/Chests.png)
 - [Older close-ups](validation/Closeups-Older.png), [younger close-ups](validation/Closeups-Younger.png), [all views](validation/Views.png), [all poses](validation/Poses.png)
 
-**This candidate is not complete by the skill's own rules.** 136 of 199 measured items are still open and there were no two clean rounds in a row. Many are open on purpose, because the user chose the illustration over the concept. No independent reviewer has seen any pass after the first.
+**It was approved with known gaps.** 136 of 199 measured items are still open and there were no two clean rounds in a row. Many are open on purpose, because the user chose the illustration over the concept. No independent reviewer has seen any pass after the first.
 
 ## Changes
 
