@@ -11,6 +11,8 @@ Learned on Cubbyte 11 and Bearrate. Find the symptom, confirm the cause, then ap
 | Dark V or streak on a smooth surface | Vertex normals split where a steep neighbour meets it | Grey render, close | One smoothing group across that corner |
 | Dark band under hair or a fold | An underside faces the camera | Turn the head up | Stand the fold upright and make it thin |
 | Small spike beside a claw or tooth | Its hidden root breaks the surface | Close-up from three sides | Shrink and sink the root |
+| A held item seems to balance on the fingertips, or the wrist looks twisted | The hand points along the item instead of supporting it | Hide the item and ask what the empty hand is doing | Rebuild the grip: the item rests in the palm, the claws close in front of it, the hand carries on the line of the forearm |
+| Elbow or knee pinches flat when bent | One blended ring at the joint | Bend it 90 degrees on the grey sheet | Two rigid segments that overlap inside the joint |
 | Marking too wide | Half-covered texels look full once lit | Compare at one texel | Paint slightly inside the outline |
 | Matches the concept but lost its personality | The concept simplified a trait | Same feature beside the illustration | Follow the illustration, with the mouth line, lid angle or posture first |
 | Looks thin or boxy beside the illustration | Mass was taken from the concept | Compare shoulder, chest and wrist widths as a share of the head | Widen the ring at the middle of the mass. One extra ring makes a ball |
@@ -21,7 +23,7 @@ Learned on Cubbyte 11 and Bearrate. Find the symptom, confirm the cause, then ap
 - Characters in this style use few, large planes. Rings of evenly spaced faces read as a modern model, so vary their spacing.
 - Seat every attached part inside its neighbour, and check that through all animation frames.
 - Claws and digits: count them on the concept and check the count on the exported mesh.
-- A claw is a pyramid that stands on the flat end face of its paw.
+- A claw is a pyramid that stands on the flat end face of its paw. All its base corners lie inside that face, so give the paw an end wide enough for the outer claws.
 - Cloth is a thin closed solid with a few large folds. Torn edges are cut into the mesh as a few big teeth.
 - The concept may paint what looks modelled. If no edge or parallax follows a feature, try paint first.
 
@@ -41,4 +43,6 @@ Learned on Cubbyte 11 and Bearrate. Find the symptom, confirm the cause, then ap
 
 - The .blend is the source of the shape. Scripts paint the atlas, render, check and export it.
 - Never rerun a baseline's own scripts. Open its .blend from your own script and do not save.
+- Name a bone differently from every object, such as `Grip.R` for the bone that holds `Bow`. Godot renames one of two equal names.
+- With two rigs in one file, Godot imports each clip with tracks for both. Strip the other rig's tracks, as Bearchive's `inspect.gd` does, or a character stands still while its clip plays.
 - Renders from the saved .blend can run at the same time. Builds that write the same texture files cannot.
