@@ -1,0 +1,13 @@
+{
+  "family": "cubbyte",
+  "form": "Bearchive",
+  "job": "live-a",
+  "baseline": "new",
+  "focus": "Are both bears unmistakably Bearchive from its official art, built as simply as the PS1 concept, and sound from every side?",
+  "preserve": "Nothing, there is no earlier model. Official art decides design and colour",
+  "baseline_render": null,
+  "references": {
+    "references/ps1-concept/Bearchive-PS1-v2.png": "4a7c2fbc927fd170e98b71a15457deb63ef472b6fd134ee0c6c615227f520d3e",
+    "references/official-art/Bearchive-Official-Art-v2.png": "88df886bcb3e32c3a6f6f75ed5e1b642428ac3be3dce91819378a68df2126265"
+  }
+}

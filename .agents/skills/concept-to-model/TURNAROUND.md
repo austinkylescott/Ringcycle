@@ -21,7 +21,7 @@ Look at both references first.
 Draw the same character three times in one row on a plain light grey background: front, its left side, back.
 - Orthographic, no perspective. Same height, feet on one line, eyes on one line in the front and side views.
 - Neutral A-pose: standing straight, arms 45 degrees down and away from the body, hands open and empty, legs slightly apart.
-- Look: a PlayStation 1 game model as in Digimon World. Large flat facets and pixelated textures.
+- Look: a PlayStation 1 game model as in Digimon World, about 600 triangles. Limbs have five or six flat sides with hard edges. The outline is made of straight lines with visible corners. No rounded surfaces, no smooth shading, no fine fur.
 - Expression: [ONE WORD], as in the official art.
 - Build: [HEAD TO BODY RATIO, LIMB THICKNESS, CHEST AND BELLY].
 - Must keep: [CLAWS PER HAND AND FOOT, TEETH, MARKINGS WITH THEIR SIDE, ACCESSORIES].
@@ -42,6 +42,6 @@ Hold the sheet beside both references and go through `character.md`:
 - Ears, eyes, shoulders, belt line, knees and feet sit at the same height in all views.
 - The silhouette of the front view has the illustration's build, and the face has its mood.
 
-Expect drift towards a cuter, stockier character: thicker limbs, a snarl reduced to one tooth, torn cloth with many tiny teeth, and a toe claw missing in profile. Name these in the brief when they matter.
+Expect a sheet that is too smooth, with too many facets, and drift towards a cuter, stockier character: a larger head, thicker limbs, a snarl reduced to one tooth, torn cloth with many tiny teeth, and a toe claw missing in profile. Name these in the brief when they matter.
 
 Regenerate up to three times, one correction at a time. Then list what is still wrong and model those parts from the references instead. Cut the sheet into `Front.png`, `Side.png` and `Back.png` at one scale in `references/orthographic`, with the feet on the bottom edge, so they line up as reference images in Blender.

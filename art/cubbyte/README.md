@@ -26,6 +26,14 @@ Cubbyte has two independent rigs beneath one root. The standalone Godot project 
 
 Two independent rigs. The package notes list the pose limits and known gaps.
 
+## Current Bearchive model
+
+![Official art and Blender 01](current/Bearchive/01-rigged/Bearchive/validation/comparisons/Character.png)
+
+[01 rigged package](current/Bearchive/01-rigged/Bearchive/) · [Blender](current/Bearchive/01-rigged/Bearchive/blender/Bearchive.blend) · [GLB](current/Bearchive/01-rigged/Bearchive/godot/Bearchive.glb) · [Turntable](current/Bearchive/01-rigged/Bearchive/validation/turntable/Spin.mp4)
+
+Two independent rigs. The bow and the flask can leave the hand. The colours follow the official art, not the concept. The package notes list the pose limits and known gaps.
+
 ## Current Orphanode model
 
 ![Official art and Blender 01](current/Orphanode/01-rigged/Orphanode/validation/comparisons/Character.png)

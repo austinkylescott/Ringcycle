@@ -65,6 +65,8 @@ Put `Front.png`, `Side.png` and `Back.png` in the scene as reference images, sca
 
 Look at the grey sheet after every round. Paint hides bad form, so work without textures.
 
+Then compare the head alone. Crop the illustration's head, enlarge it, and render the grey head at the same size and angle beside it. Check the outline of the skull, the ears, the depth of the muzzle and the nose. The whole-body sheet is too small to show a wrong head, and paint cannot repair one.
+
 Before the gate, give one new reviewer the references, the approved turnaround, the grey sheet and the match image, as paths only. Ask for the eight most visible problems, ranked. Use another provider if you can. Fix what you agree with, once.
 
 **Gate 2.** Show the match image, the grey sheet with references, and a grey spin video in the concept pose. Ask: is this the right body? This is the go or no-go for the model.

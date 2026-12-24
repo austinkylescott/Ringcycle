@@ -1,0 +1,21 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 610.88 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 4090
+
+pass Archer: own skeleton with 19 bones
+pass Archer: bone hierarchy as in Blender
+pass Archer: Bow hangs on its bone as its own object
+pass Archer: clip of 6.50 seconds
+pass Herbalist: own skeleton with 25 bones
+pass Herbalist: bone hierarchy as in Blender
+pass Herbalist: Flask hangs on its bone as its own object
+pass Herbalist: clip of 6.50 seconds
+pass two rigs beneath one root
+pass 128 x 128 atlases, nearest filter, lit, no emission
+pass 2128 triangles in 12 meshes
+pass Bow leaves the hand
+pass Flask leaves the hand
+pass Bow returns to the hand
+pass Flask returns to the hand
+pass Archer: plays without moving the other
+pass Herbalist: plays without moving the other
+VERIFY PASSED

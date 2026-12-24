@@ -1,0 +1,34 @@
+pass ArcherBody: closed, no zero-area faces, normals outward, 584 triangles
+pass ArcherBody: every corner fully weighted, at most 2 bones
+pass ArcherHand.L: closed, no zero-area faces, normals outward, 44 triangles
+pass ArcherHand.L: every corner fully weighted, at most 1 bones
+pass ArcherHand.R: closed, no zero-area faces, normals outward, 44 triangles
+pass ArcherHand.R: every corner fully weighted, at most 1 bones
+pass ArcherGear: closed, no zero-area faces, normals outward, 296 triangles
+pass ArcherGear: every corner fully weighted, at most 2 bones
+pass Bow: closed, no zero-area faces, normals outward, 100 triangles
+pass Bow: every corner fully weighted, at most 1 bones
+pass HerbalistBody: closed, no zero-area faces, normals outward, 568 triangles
+pass HerbalistBody: every corner fully weighted, at most 2 bones
+pass HerbalistHand.L: closed, no zero-area faces, normals outward, 44 triangles
+pass HerbalistHand.L: every corner fully weighted, at most 1 bones
+pass HerbalistHand.R: closed, no zero-area faces, normals outward, 44 triangles
+pass HerbalistHand.R: every corner fully weighted, at most 1 bones
+pass Hood: closed, no zero-area faces, normals outward, 92 triangles
+pass Hood: every corner fully weighted, at most 1 bones
+pass Cloak: closed, no zero-area faces, normals outward, 96 triangles
+pass Cloak: every corner fully weighted, at most 2 bones
+pass HerbalistGear: closed, no zero-area faces, normals outward, 152 triangles
+pass HerbalistGear: every corner fully weighted, at most 2 bones
+pass Flask: closed, no zero-area faces, normals outward, 64 triangles
+pass Flask: every corner fully weighted, at most 1 bones
+Archer, body and hands: 672 triangles
+Archer, clothing and props: 396 triangles
+Herbalist, body and hands: 656 triangles
+Herbalist, clothing and props: 404 triangles
+pass every part stays closed in all 157 frames
+pass bow stays above the floor, lowest point 0.091 at frame 78
+pass all four feet on the floor in every key pose
+Lowest point of each foot: {'Rest': [0.0, 0.0, 0.0, 0.0], 'Concept': [0.0, 0.0, 0.0, 0.0], 'Illustration': [0.0, 0.0, 0.0, 0.0], 'Left': [0.0, 0.0, 0.0, 0.0], 'Right': [0.0, 0.0, 0.0, 0.0], 'Up': [0.0, 0.0, 0.0, 0.0], 'Down': [0.0, 0.0, 0.0, 0.0], 'Raise': [0.0, 0.0, 0.0, 0.0], 'Reach': [0.0, 0.0, 0.0, 0.0], 'Flex': [0.0, 0.0, 0.0, 0.0], 'Stride': [0.013, 0.0, 0.028, -0.0], 'Crouch': [-0.0, -0.0, -0.0, -0.0], 'Guard': [-0.0, -0.0, 0.0, 0.0], 'Overhead': [-0.0, -0.0, 0.0, 0.0]}
+pass none of 61 pairs that must stay apart touches in any frame
+CHECK PASSED
