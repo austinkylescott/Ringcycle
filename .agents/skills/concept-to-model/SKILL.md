@@ -61,7 +61,7 @@ Put `Front.png`, `Side.png` and `Back.png` in the scene as reference images, sca
 2. Match the big masses. Then place the few facets that carry the form.
 3. Build the head around the face: muzzle, brow, eye plates, mouth.
 4. Add hair, clothing, accessories and props as closed parts, each seated in its neighbour.
-5. Fit the rig, pose the concept's pose, and place a camera named `Match` until the model sits over the concept. Use `match` to see both overlaid. Check the pose of the illustration too.
+5. Fit the rig, pose the concept's pose, and place a camera named `Match` until the model sits over the concept. Give a prop the character holds its own mesh and bone, so it can leave the hand. Use `match` to see both overlaid. Check the pose of the illustration too.
 
 Look at the grey sheet after every round. Paint hides bad form, so work without textures.
 
@@ -73,13 +73,17 @@ Done when the silhouette reads as the character from the front, side, back and t
 
 ## 5. Paint it, face first, then Gate 3
 
-Lay out the UVs and paint one nearest-filtered atlas per body. Colours come from the concept. Start with the eyes, brow and mouth, placed texel by texel as CRAFT.md describes. When the mood is not clearly the chosen word, render three designs side by side and pick by eye. Then the markings, then the plain areas.
+Lay out the UVs and paint one nearest-filtered atlas per body. Colours come from the concept. Start with the eyes, brow and mouth, placed texel by texel as CRAFT.md describes. When the mood is not clearly the chosen word, render three designs side by side and pick by eye. Then the markings, then the plain areas. Apply the mirror before you paint anything one-sided, such as a snarl or a bolt.
+
+Export once and look at the colours in Godot before the gate. Blender's preview is darker, and pale paint that looks right there can turn white in the engine.
 
 **Gate 3.** Show close-ups of the face from the front and both three-quarter views, the match image, the model in the illustration's pose beside the illustration, and a textured spin video. Name the mood you were aiming for. Ask: is this the character?
 
 Done when every row of `character.md` reads at normal viewing size or has a stated reason, and the user has approved it.
 
 ## 6. Finish
+
+Start from the `check.py`, `export.py`, `render.py` and `godot/preview` of the newest package that has them, and adapt them.
 
 Now do the work the workflow document asks for once: expressions, key poses, geometry checks through every frame, export, Godot under two light directions, and the full set of renders and the spin video. A visible flaw found here gets fixed and checked again. If a fix changes the approved look, show the user.
 
