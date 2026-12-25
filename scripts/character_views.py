@@ -336,7 +336,7 @@ def target(out, folder, parts=None, without=(), bodies=None, look="texture", fra
             if not file.is_file():
                 continue
             want, want_mask = figure(load(file))
-            stage.orbit(SIDES[side], 10 if side == "ThreeQuarter" else 0)
+            stage.orbit(SIDES[side], 0)  # target sheets are drawn at eye level
             have, have_mask = figure(stage.shoot(size * 2, size * 2))
             ratio = (have_mask.shape[1] / have_mask.shape[0]) / (want_mask.shape[1] / want_mask.shape[0])
             print(f"{head}{side}: at equal height the model is {ratio:.2f} times as wide as the target")

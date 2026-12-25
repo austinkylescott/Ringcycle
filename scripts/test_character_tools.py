@@ -60,7 +60,7 @@ with tempfile.TemporaryDirectory() as folder:
     pictures = folder / "target"
     with views["Stage"](None, "grey") as stage:
         for side, turn in views["SIDES"].items():
-            stage.orbit(turn, 10 if side == "ThreeQuarter" else 0)
+            stage.orbit(turn, 0)
             shot = stage.shoot(300, 300)
             views["save"](pictures / f"{side}.png", shot[..., :3] * shot[..., 3:] + np.array((1, 0, 1), np.float32) * (1 - shot[..., 3:]))
     views["target"](folder / "same.png", pictures, look="grey", size=200)

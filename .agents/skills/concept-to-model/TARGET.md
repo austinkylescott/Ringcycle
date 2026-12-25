@@ -21,7 +21,7 @@ Look at the references first.
 Body sheet: the same character four times in one row, front, its left side, back, and front three-quarter turned 40 degrees so its left side shows.
 Head sheet: only the head, with its [HOOD, HAIR] and without neck or shoulders, three times in one row, large: front, its left side, and the same three-quarter view. It is the same head as on the body sheet, after that sheet is right.
 - Plain flat magenta background, #ff00ff. No ground, shadow on the ground, text, labels or extra characters.
-- Orthographic, no perspective. Same height, feet on one line, eyes on one line in the front and side views. Clear space between the figures.
+- Orthographic, no perspective, seen at eye level in every view. Same height, feet on one line, eyes on one line in the front and side views. Clear space between the figures.
 - Neutral A-pose: standing straight, arms 45 degrees down and away from the body, hands open and empty, legs slightly apart.
 - Look: a PlayStation 1 game model as in Digimon World, about 600 triangles. Limbs have five or six flat sides with hard edges. The outline is made of straight lines with visible corners. No rounded surfaces and no fine fur.
 - Shading: painted into the texture. Top planes light, undersides and joints dark, darkest under the chin and where parts overlap. Large pixels.
