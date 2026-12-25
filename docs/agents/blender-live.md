@@ -31,7 +31,47 @@ views["match"](r"OUT.png", refs=[r"concept.png"])                               
 views["spin"](r"OUT.mp4")                                                             # one turn in five seconds
 ```
 
+`target` compares the model with the approved target pictures from the same sides, and colours where the outlines differ. Pass the head's parts to compare the head alone:
+
+```python
+views["target"](r"PACKAGE/validation/comparisons/Target.png", r"PACKAGE/references/target", without=["Scythe"], frame=REST)
+views["target"](r"PACKAGE/validation/comparisons/TargetHead.png", r"PACKAGE/references/target", parts=["Head", "Muzzle", "Nose", "Ear"], frame=REST)
+```
+
+The width it prints is a hint about where to look, not a score to chase. A part is a vertex group named `Part X`, or a whole object without such groups.
+
 Pass `look="texture"` for paint and `frame=` for a posed frame. `match` looks through a scene camera named `Match`. Use absolute paths, then read the image file. Each takes a few seconds. The same commands work on a saved file without a window, see the script's header.
+
+Texture looks show the baked shade in the game's light once `character_shade.py` has run.
+
+## Lock approved work
+
+`scripts/character_lock.py` keeps a fix in one place from quietly changing another.
+
+```python
+lock = runpy.run_path(r"REPO/scripts/character_lock.py")
+lock["snap"](r"TEMP/before.npz")                             # before a round
+lock["changes"](r"TEMP/before.npz", r"TEMP/changes.png")     # after it: what changed, in red
+lock["lock"](r"PACKAGE/validation/locks/Head.json", parts=["Head", "Muzzle", "Nose", "Ear"])
+lock["lock"](r"PACKAGE/validation/locks/Pose.json", poses=["Concept", "Illustration"])
+lock["lock"](r"PACKAGE/validation/locks/Paint.json", paint=True)
+lock["verify"](r"PACKAGE/validation/locks")                  # an error names what moved
+```
+
+The four locks are `Head`, `Body` (`parts=["all"]`), `Pose` and `Paint`. A locked head may ride along when the neck gets longer. Pass `replace=True` only for a version the user approved.
+
+## The character stage
+
+`scenes/tests/CharacterStage.tscn` shows any GLB in the light of `scenes/combat/FighterLight.tscn`, at the camera distance of `CombatSandbox.tscn`. Every character is judged there, so they fit together.
+
+```sh
+godot --headless --path . --import      # once in a new worktree
+godot --path . res://scenes/tests/CharacterStage.tscn -- PACKAGE/godot/FORM.glb PACKAGE/validation 0.5
+```
+
+Use absolute paths. The number is the time in the clip, here the concept pose. It writes `Stage-Game.png`, an enlarged `Stage-GameZoom.png`, four sides and the face, and says whether it found baked shade. The import leaves `.png.import` files beside the art, and rewrites `icon.svg.import`. Keep both out of commits.
+
+If the light is the problem, show the user. A change to `FighterLight.tscn` changes every character, so check the others too. `SUN` and `AMBIENT` in `character_views.py` repeat its two strengths and must follow it.
 
 ## Things that go wrong
 

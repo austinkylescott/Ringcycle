@@ -44,7 +44,7 @@ class CharacterPassTests(unittest.TestCase):
         self.assertTrue((first.parent / ".gdignore").is_file())
         self.start("One", ok=False)
         self.start("../escape", ok=False)
-        self.assertIn("Missing or empty", self.cli("check", first, ok=False))
+        self.assertIn("No approved target", self.cli("check", first, ok=False))
         (first / "references/ps1-concept/One-PS1-v2.png").write_bytes(b"changed")
         self.assertIn("Changed reference", self.cli("check", first, ok=False))
 
@@ -71,17 +71,20 @@ class CharacterPassTests(unittest.TestCase):
         """Fill in the inventory that check requires, with a minimal skinned GLB."""
         import character_pass as tool
         files = ["README.md", "blender/One.blend", "godot/project.godot", "godot/preview/a.tscn",
-                 "blender/textures/a.png", "references/construction/a.md", "references/orthographic/a.png"]
+                 "blender/textures/a.png", "references/construction/a.md"]
+        files += [f"references/target/{v}.png" for v in tool.TARGET]
+        files += [f"validation/locks/{v}.json" for v in tool.LOCKS]
+        files += [f"validation/Stage-{v.rstrip('*')}.png" for v in tool.STAGE]
         files += ["validation/" + f for f in ("Clay.png", "Atlases.png", "wireframe/Front.png",
                   "uv-checker/Front.png", "turntable/Spin.mp4", "Godot1.png")]
         files += [f"validation/a-pose/{v}.png" for v in tool.VIEWS]
         files += [f"validation/articulation/{v}.png" for v in tool.POSES]
         files += [f"validation/comparisons/{v}.png" for v in
-                  ("Concept", "Illustration", "Direct", "Triptych", "Revision")]
+                  ("Concept", "Illustration", "Direct", "Triptych", "Revision", "Target", "TargetHead")]
         for file in files:
             (package / file).parent.mkdir(parents=True, exist_ok=True)
             (package / file).write_bytes(b"x")
-        attrs = dict.fromkeys(("POSITION", "NORMAL", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0"), 0)
+        attrs = dict.fromkeys(("POSITION", "NORMAL", "TEXCOORD_0", "COLOR_0", "JOINTS_0", "WEIGHTS_0"), 0)
         model = dict(meshes=[dict(primitives=[dict(attributes=attrs)])], accessors=[dict(count=3)],
                      skins=[dict(joints=[0])], **{k: [{}] for k in ("animations", "materials", "textures", "images")})
         body = json.dumps(model).encode()
@@ -104,6 +107,8 @@ class CharacterPassTests(unittest.TestCase):
             tool.glb_report(path)
 
         report(dict(children=[2]))
+        with self.assertRaisesRegex(ValueError, "No baked shade"):
+            tool.glb_report(path, shaded=True)
         with self.assertRaisesRegex(ValueError, "held by a bone"):
             report({})
 
@@ -124,8 +129,15 @@ class CharacterPassTests(unittest.TestCase):
         render.parent.mkdir(parents=True)
         render.write_bytes(b"nine")
         package = Path(self.start("One", "09-rigged"))
-        self.assertIn("Missing or empty", self.cli("promote", package, ok=False))
+        self.assertIn("No approved target", self.cli("promote", package, ok=False))
+        self.assertIn("Missing target", self.cli("pin-target", package, ok=False))
         self.complete(package)
+        self.assertIn("No approved target", self.cli("check", package, ok=False))
+        self.cli("pin-target", package)
+        side = package / "references/target/Side.png"
+        side.write_bytes(b"redrawn")
+        self.assertIn("Changed target", self.cli("check", package, ok=False))
+        side.write_bytes(b"x")
         render.write_bytes(b"edited")
         self.assertIn("baseline render changed", self.cli("promote", package, ok=False))
         self.assertTrue(package.is_dir() and base.is_dir())
