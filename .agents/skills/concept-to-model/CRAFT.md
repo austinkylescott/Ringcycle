@@ -1,6 +1,6 @@
 # Craft
 
-Learned on Cubbyte 11 and Bearrate. Find the symptom, confirm the cause, then apply the fix.
+Learned on Cubbyte 11, Bearrate, Orphanode and Bearchive. Find the symptom, confirm the cause, then apply the fix.
 
 | Symptom | Likely cause | Test | Fix |
 | --- | --- | --- | --- |
@@ -14,8 +14,11 @@ Learned on Cubbyte 11 and Bearrate. Find the symptom, confirm the cause, then ap
 | A held item seems to balance on the fingertips, or the wrist looks twisted | The hand points along the item instead of supporting it | Hide the item and ask what the empty hand is doing | Rebuild the grip: the item rests in the palm, the claws close in front of it, the hand carries on the line of the forearm |
 | Elbow or knee pinches flat when bent | One blended ring at the joint | Bend it 90 degrees on the grey sheet | Two rigid segments that overlap inside the joint |
 | Marking too wide | Half-covered texels look full once lit | Compare at one texel | Paint slightly inside the outline |
-| Matches the concept but lost its personality | The concept simplified a trait | Same feature beside the illustration | Follow the illustration, with the mouth line, lid angle or posture first |
-| Looks thin or boxy beside the illustration | Mass was taken from the concept | Compare shoulder, chest and wrist widths as a share of the head | Widen the ring at the middle of the mass. One extra ring makes a ball |
+| Matches the target but lost its personality | The target simplified a trait | Same feature beside the illustration | Correct the target with the user, with the mouth line, lid angle or posture first |
+| Looks thin or boxy | Mass sits in the corners, not in the middle | Outline picture, and widths as a share of the head | Widen the ring at the middle of the mass. One extra ring makes a ball |
+| Muzzle looks like a box on a ball | It was added to the head instead of growing out of it | Head outline from the side and three-quarter view | Widen its root into the cheeks, slope its top up to the brow, tuck the lower front corners back |
+| Looks unfinished or like plastic, though the shape is right | No shading in the paint | Cover the light: does the colour alone show the form? | Bake the shade, and paint tones by hand where it matters |
+| Looks like Minecraft | Random texel noise on every face | Compare one face with the target | Replace noise with a few placed tones |
 | Many small creases on a limb | Corners were moved one by one | Grey sheet | Rebuild the limb from even rings |
 
 ## Construction
@@ -25,23 +28,35 @@ Learned on Cubbyte 11 and Bearrate. Find the symptom, confirm the cause, then ap
 - Claws and digits: count them on the concept and check the count on the exported mesh.
 - A claw is a pyramid that stands on the flat end face of its paw. All its base corners lie inside that face, so give the paw an end wide enough for the outer claws.
 - Cloth is a thin closed solid with a few large folds. Torn edges are cut into the mesh as a few big teeth.
-- The concept may paint what looks modelled. If no edge or parallax follows a feature, try paint first.
+- The target may paint what looks modelled. If no edge or parallax follows a feature, try paint first.
 
 ## Faces
 
 - Judge the face first, from the front, both three-quarter views and the matched view, at normal viewing size. Ask what mood a stranger would name.
-- Place eyes texel by texel in a small grid, level with the face. Eyes projected from the concept's camera turn skewed and grey from the front. Sample eye and cheek texels without averaging.
+- Place eyes texel by texel in a small grid, level with the face. Eyes projected from a slanted view turn skewed and grey from the front. Sample eye and cheek texels without averaging.
 - White all round an iris reads as startled or crazed. Let the brow or lid cut the iris, and keep white to the sides.
 - Confident: low lids, a flat brow, one plain smirk line. Excited: raised mouth corners, a flatter brow, large eyes with a bright highlight, few teeth. Many teeth under a steep brow read as a snarl.
 - Heads are symmetrical. A mirrored eye usually shares its lid with the other. Only the gaze differs.
 
+## Paint and shade
+
+PS1 characters carry most of their light in the paint. The engine's light only adds to it.
+
+- **Colour first.** Paint each area in the colour it has when fully lit, sampled from the target's lightest facets. The shade only darkens.
+- **Bake the shade** with `scripts/character_shade.py` once the shape is locked. It darkens joints, undersides and overlaps in the vertex colours. List props that can leave the hand under `--alone`.
+- **Then paint by hand** what a bake cannot know: a lighter top plane on the muzzle, a darker cheek beside it, the hollow around the eye, a light edge on a blade. Two or three tones per area, in large shapes that follow the form.
+- **Lines around eyes, mouth and teeth** use a dark tone of the area's own colour, with one step between line and fill. Keep pure black for pupils, nose and black markings.
+- **One texel size** over the whole character, except up to twice as fine on the face.
+- **Pale parts** need a visible step between their lit and shaded sides. White that clips in the stage loses its form.
+- **Judge it small as well.** In a match the character is about 100 pixels high. Eyes, muzzle and markings have to survive that.
+
 ## When eye and overlay disagree
 
-`scripts/concept_fit.py` can solve the concept's camera from traced corners and measure outlines, see [the trace format](../../../docs/agents/concept-trace.md). Use it to answer one question, such as whether the camera or the model is wrong. It is not a target. Bearrate spent about 70 scored rounds on it, and the best-scoring version was not the one the user wanted.
+`scripts/concept_fit.py` can solve the concept's camera from traced corners and measure outlines, see [the trace format](../../../docs/agents/concept-trace.md). Use it to answer one question, such as whether the camera or the pose is wrong. It is not a target. Bearrate spent about 70 scored rounds on it, and the best-scoring version was not the one the user wanted.
 
 ## Working
 
-- The .blend is the source of the shape. Scripts paint the atlas, render, check and export it.
+- The .blend is the source of the shape. Scripts paint the atlas, render, check and export it. Export with `export_vertex_color="ACTIVE"`, or the shade stays in Blender.
 - Never rerun a baseline's own scripts. Open its .blend from your own script and do not save.
 - Name a bone differently from every object, such as `Grip.R` for the bone that holds `Bow`. Godot renames one of two equal names.
 - With two rigs in one file, Godot imports each clip with tracks for both. Strip the other rig's tracks, as Bearchive's `inspect.gd` does, or a character stands still while its clip plays.

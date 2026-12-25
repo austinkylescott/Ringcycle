@@ -11,6 +11,9 @@ import sys
 ART = Path(__file__).resolve().parents[1] / "art"
 VIEWS = "Front Rear Left Right ThreeQuarter BackQuarter Top".split()
 POSES = "Left Right Up Down Raise Reach Flex Stride Crouch Guard".split()
+TARGET = "Front Side Back ThreeQuarter HeadFront HeadSide HeadThreeQuarter".split()
+LOCKS = "Head Body Pose Paint".split()
+STAGE = "Game GameZoom Front ThreeQuarter Side Back Face*".split()
 
 
 def name(value):
@@ -51,7 +54,7 @@ def start(args):
     (job / ".gdignore").touch()
     package = job / args.form
     for folder in ["blender/textures", "blender/fit", "godot/preview", "references/construction",
-                   "references/orthographic", "validation/a-pose", "validation/articulation",
+                   "references/target", "validation/locks", "validation/a-pose", "validation/articulation",
                    "validation/wireframe", "validation/uv-checker", "validation/comparisons",
                    "validation/turntable"]:
         (package / folder).mkdir(parents=True, exist_ok=True)
@@ -67,9 +70,23 @@ def start(args):
                     shutil.copyfile(file, dest)
     record = dict(family=args.family, form=args.form, job=args.job, baseline=args.base,
                   focus=args.focus, preserve=args.keep, baseline_render=previous,
-                  references={key: digest(value) for key, value in inputs.items()})
+                  references={key: digest(value) for key, value in inputs.items()}, target={})
     (package / "pass.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf8")
     print(package)
+
+
+def pin_target(package):
+    """Record the target pictures the user approved. From here on the model answers to them."""
+    folder = package / "references/target"
+    groups = [folder] if (folder / "Front.png").is_file() else sorted(p for p in folder.iterdir() if p.is_dir())
+    missing = [str((g / f"{view}.png").relative_to(package)) for g in groups for view in TARGET if not (g / f"{view}.png").is_file()]
+    if missing or not groups:
+        raise ValueError("Missing target pictures: " + (", ".join(missing) or str(folder)))
+    path = package / "pass.json"
+    info = json.loads(path.read_text(encoding="utf8"))
+    info["target"] = {p.relative_to(package).as_posix(): digest(p) for g in groups for p in sorted(g.glob("*.png"))}
+    path.write_text(json.dumps(info, indent=2) + "\n", encoding="utf8")
+    print("Pinned", len(info["target"]), "target pictures")
 
 
 def compare(package):
@@ -104,7 +121,7 @@ def compare(package):
     sheet.save(folder / ("Revision.png" if info["baseline"] != "new" else "Direct.png"))
 
 
-def glb_report(path):
+def glb_report(path, shaded=False):
     with path.open("rb") as stream:
         magic, version, length, size, kind = struct.unpack("<4sIII4s", stream.read(20))
         if (magic, version, length, kind) != (b"glTF", 2, path.stat().st_size, b"JSON"):
@@ -131,6 +148,8 @@ def glb_report(path):
             attrs = part["attributes"]
             if part.get("mode", 4) != 4 or not needed <= attrs.keys():
                 raise ValueError("Expected textured triangles, skinned or held by a bone")
+            if shaded and "COLOR_0" not in attrs:
+                raise ValueError(f"No baked shade in {mesh.get('name', 'mesh')}. Export with export_vertex_color=\"ACTIVE\"")
             count = model["accessors"][part.get("indices", attrs["POSITION"])]["count"]
             if count <= 0 or count % 3:
                 raise ValueError("Invalid triangle count")
@@ -144,13 +163,14 @@ def check(package):
     form = package.name
     required = ["README.md", f"blender/{form}.blend", f"godot/{form}.glb",
                 "godot/project.godot", "godot/preview/*.tscn", "blender/textures/*.png",
-                "references/construction/*", "references/orthographic/*.png",
+                "references/construction/*",
                 "references/official-art/*.png", "references/ps1-concept/*.png"]
     proofs = ["Clay.png", "Atlases.png", "wireframe/Front.png", "uv-checker/Front.png",
               "turntable/Spin.mp4", "Godot*.png"]
     proofs += [f"a-pose/{view}.png" for view in VIEWS]
     proofs += [f"articulation/{pose}.png" for pose in POSES]
     proofs += [f"comparisons/{view}.png" for view in ("Concept", "Illustration", "Direct", "Triptych")]
+    shaded = False  # packages from before the target sheet keep their older inventory
     if (package / "pass.json").exists():
         info = json.loads((package / "pass.json").read_text(encoding="utf8"))
         if info["form"] != form:
@@ -160,15 +180,26 @@ def check(package):
                 raise ValueError(f"Changed reference {rel}")
         if info["baseline"] != "new":
             proofs.append("comparisons/Revision.png")
+        if "target" in info:
+            shaded = True
+            if not info["target"]:
+                raise ValueError("No approved target. Run pin-target once the user has approved the sheet")
+            for rel, expected in info["target"].items():
+                if digest(package / rel) != expected:
+                    raise ValueError(f"Changed target {rel}")
+            proofs += [f"locks/{lock}.json" for lock in LOCKS] + [f"Stage-{shot}.png" for shot in STAGE]
+            proofs += ["comparisons/Target*.png", "comparisons/TargetHead*.png"]
     elif "candidates" in package.parts:
         raise ValueError("Missing pass.json")
+    if not shaded:
+        required.append("references/orthographic/*.png")
     required.extend("validation/" + p for p in proofs)
     missing = [p for p in required if not any(f.is_file() and f.stat().st_size for f in package.glob(p))]
     if not (package.parent / ".gdignore").is_file():
         missing.append("../.gdignore")
     if missing:
         raise ValueError("Missing or empty: " + ", ".join(missing))
-    glb_report(package / f"godot/{form}.glb")
+    glb_report(package / f"godot/{form}.glb", shaded)
     print("Package inventory and GLB structure passed. Review the renders and engine tests separately.")
 
 
@@ -225,6 +256,7 @@ def main():
     for arg in ("concept", "official"):
         init.add_argument("--" + arg, type=name, default="v2")
     commands.add_parser("check").add_argument("package", type=Path)
+    commands.add_parser("pin-target").add_argument("package", type=Path)
     commands.add_parser("compare").add_argument("package", type=Path)
     commands.add_parser("promote").add_argument("package", type=Path)
     args = parser.parse_args()
@@ -233,6 +265,8 @@ def main():
             start(args)
         elif args.command == "compare":
             compare(args.package.resolve())
+        elif args.command == "pin-target":
+            pin_target(args.package.resolve())
         elif args.command == "promote":
             promote(args.package.resolve())
         else:
