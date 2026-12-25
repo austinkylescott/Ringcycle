@@ -20,7 +20,7 @@ The official art decides design and colour. The concept and the turnaround decid
 | Neck | Hidden by hood and cloak | Same | Hidden |
 | Torso | Narrow chest, small round belly, lighter | Belly as one faceted ball | Narrow chest, small belly ball, lighter grey |
 | Arms | Thin, thicker towards the wrist | Thin. Turnaround draws them thick | Thin, wrist a little thicker |
-| Hands | Left open with three thick clawed digits, right a fist with three claws | Same, simpler. Turnaround draws mitts with claws | A-pose with both open: palm block, three thick digits, three claws. The grip is built from the concept |
+| Hands | Left open with three thick clawed digits, right a fist with three claws | Same, simpler. Turnaround draws mitts with claws | A-pose with both open: palm block, three thick digits, three claws. The grip is built from the concept. **Changed by the user after Gate 4:** an opposable thumb with its own claw on both hands |
 | Legs | Thin, ball knees the thickest point | Knee is the widest ring | Same |
 | Feet | Big, three long claws | Block with three pyramids. Turnaround loses one in profile | Big block, three claws from every side |
 | Clasp | Two linked rings at the throat, left ring in front | Same | Same, lying on the collar |
@@ -35,7 +35,7 @@ The official art decides design and colour. The concept and the turnaround decid
 | Lining, ear holes, nose | Black | Dark violet | `#141416` |
 | Muzzle, claws, teeth, bolt | Near white | Bone | Lit `#f0eee8`, shade `#a9a6a0` |
 | Rings | Steel | Bone | `#a8a8aa` |
-| Claws | Three per hand and foot | Three | Three |
+| Claws | Three per hand and foot | Three | Three per foot. Four per hand, the user's choice after Gate 4 |
 
 ## Proportions
 

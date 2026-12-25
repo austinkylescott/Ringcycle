@@ -5,7 +5,7 @@ const POSES := ["Rest", "Concept", "Illustration", "Left", "Right", "Up", "Down"
 const FACES := ["Base", "Blink", "Angry", "Hurt"]
 const STEP := 0.5  # seconds between key poses: 12 frames at 24 per second
 const BONES := 27
-const TRIANGLES := 1576
+const TRIANGLES := 1644
 const CHAINS := ["Root Pelvis Spine Chest Neck Head", "Chest UpperArm.L Forearm.L Hand.L Fingers.L", "Chest UpperArm.R Forearm.R Hand.R Fingers.R", "Hand.R Grip.R",
 	"Pelvis Thigh.L Shin.L Foot.L", "Pelvis Thigh.R Shin.R Foot.R", "Chest CapeTop CapeLow", "Chest CapeTop.L CapeLow.L", "Chest CapeTop.R CapeLow.R"]
 

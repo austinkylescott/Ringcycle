@@ -19,11 +19,11 @@ The model answers to the approved [target](references/target). [character.md](re
 
 - **Kept from 01:** the skeleton with its bone names, the poses as a starting point, and the scythe's shape. The joints moved to fit the new body, and the scythe is worn at .775 of its old size so that it clears the floor.
 - **Head and hood:** rebuilt. The muzzle grows out of the cheeks, the lid cuts the iris, and the face sits back in the hood.
-- **Hands:** rebuilt. An open paw with three thick digits, and a fist whose claws close over the pole.
+- **Hands:** rebuilt. An open paw with three thick fingers and a thumb, and a fist whose fingers and thumb close over the pole from both sides. The user asked for the thumb, four claws a hand, after Gate 4. The official art, the concept and the target pictures still show three.
 - **Body:** new. Thin limbs with the knees thickest, narrow chest, small round belly, three claws per foot.
 - **Cloak and clasp:** new. Five big torn teeth. The two rings are linked and lie on the collar.
 - **Paint:** new. The official art's greys. Each facet has its own tone, and the soft shade is baked into the vertex colours.
-- **Poses:** the scythe clears the body and the floor in every frame. In 01 it went through the right foot.
+- **Poses:** the scythe clears the body and the floor in every frame. In 01 it went through the right foot. In Stride the left arm hangs further out, so the thumb clears the thigh.
 
 **Invented parts:** the back of the hood and cloak, the soles and heels, and the Blink, Angry and Hurt faces.
 
@@ -31,14 +31,14 @@ The model answers to the approved [target](references/target). [character.md](re
 
 | | |
 | --- | --- |
-| Triangles, body, head and hands | 1,076, budget 500 to 1,000 |
+| Triangles, body, head and hands | 1,144, budget 500 to 1,000 |
 | Triangles, clothing, clasp and scythe | 500, budget 400 |
 | Atlases | `Orphanode` for head and hood, `OrphanodeBody` for the rest, 256 x 256 each, nearest filter |
 | Materials | 2, matte and lit, with vertex colours |
 | Bones | 27 |
 | Clip | `Poses`, 14 key poses, 0.5 seconds apart |
 
-**Two budget exceptions.** The 1,576 triangles are 176 over the total. They went into the hands, the eight-sided rings and the cloak's folds. The second 256 atlas keeps the face and bolt sharp without starving the body.
+**Two budget exceptions.** The 1,644 triangles are 244 over the total. They went into the hands and their thumbs, the eight-sided rings and the cloak's folds. The second 256 atlas keeps the face and bolt sharp without starving the body.
 
 - **Rig:** Root, Pelvis, Spine, Chest, Neck, Head. Each arm has UpperArm, Forearm, Hand, Fingers. Each leg has Thigh, Shin, Foot. Six cape bones hang from the Chest. `Grip.R` hangs from the right hand and holds the scythe.
 - **Export:** one GLB, Y up, sampled animation starting at zero, no cameras or lights. The meshes `Head` and `Hand` become `HeadMesh` and `HandMesh` on export, because Godot renames a bone that shares a name with a mesh.
@@ -65,15 +65,16 @@ godot --path godot -- --verify
 | Every part stays closed in all 157 frames | Passed |
 | Scythe clear of the floor in every frame | Passed, lowest .017 above it |
 | Scythe clear of body, head, hood, collar, cloak and left hand in every frame | Passed |
-| Locks `Head`, `Body`, `Pose`, `Paint` | Passed. `Paint` was locked after the last small fixes, not at the gate |
+| Locks `Head`, `Body`, `Pose`, `Paint` | Passed. `Body` and `Paint` were locked again with the thumbs. Only the hands changed shape |
 | Godot import, hierarchy, filter, baked shade, clip, scythe out and back | Passed, [godot.txt](validation/godot.txt) |
 | Godot under two light directions | Rendered, [light 25](validation/Godot-light25.png), [light -120](validation/Godot-light-120.png) |
 | Character stage | Rendered. At most .011% of a picture clipped to white |
 | Preview light at energy 1.0 | Muzzle, claws, bolt and belly get close to white, [image](validation/Godot-sandboxEnergy.png). The game's fighter light is not this strong |
+| Left hand clear of body and hood | Clear in every key pose. The thumb grazes the hood in one frame between Concept and Illustration |
 | Contact within one part, such as arm against belly | Untested by script, no clear break seen in the pose sheet |
 | Retargeted animation | Untested |
 
-Two reviewers looked at the painted model. The first found four major flaws, which were fixed. The second found none. The paint fixes and the three extra faces made after that have not been reviewed.
+Two reviewers looked at the painted model. The first found four major flaws, which were fixed. The second found none. The paint fixes, the three extra faces and the thumbs made after that have not been reviewed.
 
 ## Remaining differences
 

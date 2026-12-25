@@ -165,7 +165,14 @@ def open_hand():
     a, f, n = frame(axis, FAN)
 
     s.add("Palm.L", *loft([slab(j["wrist"] - a * 3 * K, WRIST[0] - 1, WRIST[1] - 1), slab(j["wrist"] + a * 26 * K, 55, 35), slab(j["knuckle"], 60, 33), slab(j["knuckle"] + a * 13 * K, 48, 21)]), "Hand.L")
-    for root, end, tip, w in (((148, 452, 840), (143, 502, 828), (136, 560, 822), 19), ((184, 458, 868), (197, 509, 875), (202, 578, 880), 23), ((210, 444, 896), (227, 491, 914), (232, 550, 922), 20)):
+    # the thumb leaves the front edge of the palm near the wrist, and leans toward the palm side
+    base = j["wrist"] + (a * 24 - f * 24 - n * 4) * K
+    joint = base + (-f * 60 - a * 2 - n * 12) * K
+    point = joint + (-f * 46 + a * 24 - n * 22) * K
+    d, up, across = frame(joint - base, n)
+    s.add("Digits.L", *loft([[at + (across * x + up * y) * w * K for x, y in KEEL] for at, w in ((base, 30), (joint, 22))]), "Hand.L")
+    claw(s, "Claws.L", joint, point, 22, 21, n, "Hand.L", .16, .2, keel=True)
+    for root, end, tip, w in (((152, 456, 838), (156, 508, 838), (160, 568, 842), 20), ((184, 458, 868), (197, 509, 875), (202, 578, 880), 23), ((210, 444, 896), (227, 491, 914), (232, 550, 922), 20)):
         root, end, tip = B(*root), B(*end), B(*tip)
         d, up, across = frame(tip - root, n)  # the same corners as the claw, so it grows out of its digit
         s.add("Digits.L", *loft([[at + (across * x + up * y) * w * k * K for x, y in KEEL] for at, k in ((root - d * 14 * K, 1.42), (end, 1.0))]), "Fingers.L")
@@ -203,6 +210,12 @@ def fist(radius):
         knuckle = c + (p * along + u * (-r - 29) + v * (r + 3)) * K  # the finger bends over the edge of the fist
         s.add("Fist.R", *loft([[at + (p * x * 13.5 + v * y * 12) * K for x, y in ((-.7, 1), (.7, 1), (1, -1), (-1, -1))] for at in (knuckle, root + u * 3 * K)]), "Fingers.R")
         claw(s, "Claws.R", root, tip, 16, 14, v, "Fingers.R", .1, .34)
+    # the thumb comes round the other side of the pole and closes over it above the fingers
+    spots = [c + (p * x + u * y + v * z) * K for x, y, z in ((30, r + 4, -10), (48, r + 17, r - 4), (56, r + 4, r + 15), (64, -r - 22, r + 13))]
+    turns = (v, (v - u).normalized(), -u)
+    s.add("Fist.R", *loft([[at + (p * x * w + p.cross(t) * y * w * .85) * K for x, y in ((-.7, 1), (.7, 1), (1, -1), (-1, -1))]
+                           for at, t, w in zip(spots, turns, (17, 16, 15.5))]), "Hand.R")
+    claw(s, "Claws.R", spots[2], spots[3], 14, 12, v, "Hand.R", .1, .34)
     return s.write("Hand.R")
 
 

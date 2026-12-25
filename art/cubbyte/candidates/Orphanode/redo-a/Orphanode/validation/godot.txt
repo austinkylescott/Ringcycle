@@ -5,7 +5,7 @@ pass one skeleton with 27 bones
 pass bone hierarchy as in Blender
 pass baked shade on every mesh
 pass 256 x 256 atlases, nearest filter, lit, no emission
-pass 1576 triangles in 9 meshes
+pass 1644 triangles in 9 meshes
 pass one clip of 6.50 seconds
 pass scythe hangs on the grip bone as its own object
 pass scythe leaves the hand

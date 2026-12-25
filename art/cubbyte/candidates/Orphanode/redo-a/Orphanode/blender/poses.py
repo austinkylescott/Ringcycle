@@ -34,14 +34,14 @@ POSES = dict(
     Raise=dict(right=((-.85, -.15, .4), (-.75, -.55, .4), (-.25, -.05, 1)), left=((.85, -.15, .45), (.72, -.25, .65), (.6, -.3, .75), None), head=(-6, 0)),
     Reach=dict(right=((-.65, -.7, -.15), (-.35, -.93, .05), (-.5, 0, .85)), left=((.5, -.85, .0), (.2, -1, .1), (.15, -1, .15), (.9, .1, .3))),
     Flex=dict(right=((-.9, -.2, -.3), (-.55, -.8, .2), (-.45, -.1, .88)), left=((.9, -.2, -.3), (.5, -.75, .45), (.4, -.75, .5), (.6, .4, .7))),
-    Stride=dict(chest=(4, 6), left=((.62, .45, -.62), (.6, .05, -.8), (.45, -.1, -.88), None),
+    Stride=dict(chest=(4, 6), left=((.78, .45, -.5), (.72, .05, -.7), (.5, -.1, -.86), None),
                 legs=dict(L=((.2, -.75, -.6), (.05, -.05, -1), 0, 5), R=((-.22, .3, -.9), (-.05, .62, -.75), 30, -5)), cape=(.05, .5, -.85)),
     Crouch=dict(chest=(18, 0), head=(-14, 0), right=((-.8, -.3, -.4), (-.7, -.7, .05), (-.4, .1, .9)), left=((.75, -.5, -.4), (.55, -.75, -.3), (.45, -.8, -.4), None), legs=LOW, cape=(0, .35, -.93)),
     Guard=dict(chest=(8, 0), head=(-6, 0), right=((-.75, -.5, -.4), (-.4, -.9, .1), (-.5, .1, .85)), left=((.7, -.6, -.3), (.35, -.85, .4), (.25, -.85, .5), (.7, .3, .6)), legs=WIDE),
     Overhead=dict(chest=(-5, 0), right=((-.8, -.3, .45), (-.7, -.5, .5), (-.35, .3, .9)), left=((.7, -.6, .1), (.5, -.8, .25), (.4, -.8, .4), None), head=(-4, 0), legs=WIDE),
 )
 
-VIA = (9, 45), (19, 10), (28, 45)
+VIA = (9, 45, ".R"), (19, 10, ".R"), (28, 45, ".R"), (15, 12, ".L"), (20, 14, ".L"), (125, -10, ".L")
 
 
 def rest(name):
@@ -128,6 +128,8 @@ def strike(p):
 def key_all():
     if rig.animation_data:
         rig.animation_data_clear()
+    for old in [x for x in bpy.data.actions if x.name.split(".")[0] == "Poses" and not x.users]:  # or the new one becomes Poses.001
+        bpy.data.actions.remove(old)
     for pb in bones:
         pb.rotation_mode = "QUATERNION"
     scene.timeline_markers.clear()
@@ -142,12 +144,12 @@ def key_all():
             for path in ("location", "rotation_quaternion", "scale"):
                 pb.keyframe_insert(path, frame=1 + i * STEP)
         scene.timeline_markers.new(label, frame=1 + i * STEP)
-    for frame, lift in VIA:  # carry the pole over the right foot between two poses
+    for frame, angle, side in VIA:  # carry the pole over the right foot, and the thumb under the hood, between two poses
         scene.frame_set(frame)
-        chain = "UpperArm.R", "Forearm.R", "Hand.R"
+        chain = "UpperArm" + side, "Forearm" + side, "Hand" + side
         was = {n: bones[n].matrix.to_3x3() @ rest(n).inverted() for n in chain}
-        for n in chain:  # only the upper arm lifts, the scythe keeps its direction
-            turn(n, spin("Y", lift) @ was[n] if n == "UpperArm.R" else was[n])
+        for n in chain:  # only the upper arm turns, the hand keeps its direction
+            turn(n, spin("Y", angle) @ was[n] if n == chain[0] else was[n])
             bones[n].keyframe_insert("rotation_quaternion", frame=frame)
     scene.frame_start, scene.frame_end = 1, 1 + STEP * (len(POSES) - 1)
     rig.animation_data.action.name = "Poses"
