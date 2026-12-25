@@ -33,7 +33,7 @@ Learned on Cubbyte 11, Bearrate, Orphanode and Bearchive. Find the symptom, conf
 ## Faces
 
 - Judge the face first, from the front, both three-quarter views and the matched view, at normal viewing size. Ask what mood a stranger would name.
-- Place eyes texel by texel in a small grid, level with the face. Eyes projected from a slanted view turn skewed and grey from the front. Sample eye and cheek texels without averaging.
+- Place eyes in a small grid, level with the face, or draw them as outlines measured on the front head sheet. Eyes projected from a slanted view turn skewed and grey from the front.
 - White all round an iris reads as startled or crazed. Let the brow or lid cut the iris, and keep white to the sides.
 - Confident: low lids, a flat brow, one plain smirk line. Excited: raised mouth corners, a flatter brow, large eyes with a bright highlight, few teeth. Many teeth under a steep brow read as a snarl.
 - Heads are symmetrical. A mirrored eye usually shares its lid with the other. Only the gaze differs.
@@ -45,6 +45,9 @@ PS1 characters carry most of their light in the paint. The engine's light only a
 - **Colour first.** Paint each area in the colour it has when fully lit, sampled from the target's lightest facets. The shade only darkens.
 - **Bake the shade** with `scripts/character_shade.py` once the shape is locked. It darkens joints, undersides and overlaps in the vertex colours. List props that can leave the hand under `--alone`.
 - **Then paint by hand** what a bake cannot know: a lighter top plane on the muzzle, a darker cheek beside it, the hollow around the eye, a light edge on a blade. Two or three tones per area, in large shapes that follow the form.
+- **Put one tone on a whole facet in the vertex colours**, by multiplying it into `Shade` after the bake. In the atlas a facet's slanted edge turns into a staircase. Keep the atlas for what is drawn: the face, markings, hems and gleams.
+- **Average 16 samples per texel** when a script draws slanted lines, such as a bolt or a mouth. With one sample they turn ragged. Give such faces the fine texel size, and check that each piece really got it.
+- **Lift the shade where it does harm.** Inside a hood the bake greys the eyes and muzzle, and it draws dark rings where limb parts overlap. Scale the shade back there, then judge again.
 - **Lines around eyes, mouth and teeth** use a dark tone of the area's own colour, with one step between line and fill. Keep pure black for pupils, nose and black markings.
 - **One texel size** over the whole character, except up to twice as fine on the face.
 - **Pale parts** need a visible step between their lit and shaded sides. White that clips in the stage loses its form.
@@ -58,6 +61,6 @@ PS1 characters carry most of their light in the paint. The engine's light only a
 
 - The .blend is the source of the shape. Scripts paint the atlas, render, check and export it. Export with `export_vertex_color="ACTIVE"`, or the shade stays in Blender.
 - Never rerun a baseline's own scripts. Open its .blend from your own script and do not save.
-- Name a bone differently from every object, such as `Grip.R` for the bone that holds `Bow`. Godot renames one of two equal names.
+- Name a bone differently from every exported object, such as `HeadMesh` for the mesh on the bone `Head`. Godot renames one of two equal names, and the character stage then skips the face pictures. `check` refuses such a GLB.
 - With two rigs in one file, Godot imports each clip with tracks for both. Strip the other rig's tracks, as Bearchive's `inspect.gd` does, or a character stands still while its clip plays.
 - Renders from the saved .blend can run at the same time. Builds that write the same texture files cannot.
