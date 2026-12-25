@@ -1,0 +1,14 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 610.88 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 4090
+
+pass one skeleton with 27 bones
+pass bone hierarchy as in Blender
+pass baked shade on every mesh
+pass 256 x 256 atlases, nearest filter, lit, no emission
+pass 1576 triangles in 9 meshes
+pass one clip of 6.50 seconds
+pass scythe hangs on the grip bone as its own object
+pass scythe leaves the hand
+pass scythe returns to the hand
+pass clip plays
+VERIFY PASSED
