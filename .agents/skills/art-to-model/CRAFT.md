@@ -8,7 +8,7 @@
 - Parts overlap instead of joining. Sink each into its neighbour and leave its hidden end open.
 - Hands: one mitt and one thumb, with four claws in all. The fingers are painted. Feet: one block with three claws. A form without hands, such as Logibear, keeps what its art shows.
 - Belts, cuffs, muscles, seams, small folds and fur texture are paint. Model a thing only if it changes the outline.
-- Shaggy fur, a mane or a torn hem is a flat sheet pinned across the drawn edge, listed under `cut` in `bake` and given its own material with `both_sides=True`. The drawn edge becomes the cut-out. Two crossed or angled sheets look full from every side.
+- A few large spikes, such as the neck fur of Bearrate, work as thin solid cones. Longer shaggy fur, a mane or a torn hem is a flat sheet pinned across the drawn edge, listed under `cut` in `bake` and given its own material with `both_sides=True`. The drawn edge becomes the cut-out. Two crossed or angled sheets look full from every side.
 - Triangles go to the head first, then hands and shoulders. The back and the legs need the fewest.
 
 ## Pins and tiles
@@ -32,6 +32,15 @@
 - **Expressions:** the Digimon have a strip of eye frames, such as open, angry, half and closed. Put the eye faces on a second material with the same image, named `Eyes`, so the game can shift its UVs.
 - Lines around eyes and mouth use a dark tone of the fur. Keep pure black for pupils, nose and black markings.
 
+## Rig and poses
+
+- A closed fist needs three bones per hand beside `Hand`: `Fingers` for the front half of the mitt, `Claws` on them, and `Thumb`. Fingers and claws each turn about 80 degrees towards the palm, and the thumb folds into the mitt.
+- Keep the hand nearly in line with the forearm. A sharp bend opens the cuff.
+- Let the two rings that meet in an elbow, wrist or knee follow both bones by half.
+- Plan a pose by where the wrists and ankles are and solve the limbs from there, also between the poses, one foot after the other. Feet then stay on the ground.
+- A pair stands far enough apart that hands do not meet at rest. Put both rigs in one action with a slot each, so the GLB holds one clip.
+- `pose.py` in the Bearrate package does all of this and can be copied.
+
 ## Symptoms
 
 | Symptom | Likely cause | Fix |
@@ -43,6 +52,7 @@
 | A marking is stretched | Rows of pins do not follow the rings | Match the spacing of the rows to the spacing of the rings |
 | Thin or boxy limb | Mass missing in the middle | Widen the middle ring |
 | Muzzle looks stuck on | It starts too narrow | Widen its first ring into the cheeks, slope the top up to the brow |
+| A bear reads as a wolf or a fox | Muzzle too long, narrow or pointed, mouth line low | Short wide muzzle, about half to 60% of the head's width, with a step all round, a deep lower jaw, the front sloping back to the chin, and a round tail |
 | Hand seems twisted or a prop balances on the claws | The hand points along the prop | Rest it in the palm, thumb on the other side, hand in line with the forearm |
 | Gap or pinch at a joint | Segments do not overlap enough | Sink them deeper before blending weights |
 | Cut-out sheet shows as a solid block | Not listed under `cut`, or no `both_sides` material | Add both, then bake again |

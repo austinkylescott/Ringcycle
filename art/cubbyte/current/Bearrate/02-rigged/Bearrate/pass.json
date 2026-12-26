@@ -1,0 +1,14 @@
+{
+  "family": "cubbyte",
+  "form": "Bearrate",
+  "job": "build-a",
+  "baseline": "new",
+  "beside": [
+    "LEOM",
+    "OGRE",
+    "MONZ"
+  ],
+  "references": {
+    "references/Bearrate-Official-Art-v2.png": "afcfb4116456b1cccd4bbb736cdd2b950f7c1e74452c5ff09cd0e62f2c6229e3"
+  }
+}

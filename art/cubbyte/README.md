@@ -1,14 +1,20 @@
 # Cubbyte family
 
-Open **current** and choose a form. The official illustration is the only reference for new models. No form has a current model yet, since the family starts again with [the new workflow](../../docs/agents/character-modeling.md).
+Open **current** and choose a form. The official illustration is the only reference for new models. The family starts again with [the new workflow](../../docs/agents/character-modeling.md). Bearrate is the first form with a current model.
 
-| Form | Official art v2 | Last archived model |
-| --- | --- | --- |
-| Cubbyte | ![Cubbyte illustration](current/Cubbyte/Cubbyte-Official-Art-v2.png) | [11](archive/models/Cubbyte/11-rigged/Cubbyte/) |
-| Bearrate | ![Bearrate illustration](current/Bearrate/Bearrate-Official-Art-v2.png) | [01](archive/models/Bearrate/01-rigged/Bearrate/) |
-| Bearchive | ![Bearchive illustration](current/Bearchive/Bearchive-Official-Art-v2.png) | [01](archive/models/Bearchive/01-rigged/Bearchive/) |
-| Orphanode | ![Orphanode illustration](current/Orphanode/Orphanode-Official-Art-v2.png) | [02](archive/models/Orphanode/02-rigged/Orphanode/) |
-| Logibear | ![Logibear illustration](current/Logibear/Logibear-Official-Art-v2.png) | [01](archive/models/Logibear/01-rigged/Logibear/) |
+| Form | Official art v2 | Current model | Last archived model |
+| --- | --- | --- | --- |
+| Cubbyte | ![Cubbyte illustration](current/Cubbyte/Cubbyte-Official-Art-v2.png) | None yet | [11](archive/models/Cubbyte/11-rigged/Cubbyte/) |
+| Bearrate | ![Bearrate illustration](current/Bearrate/Bearrate-Official-Art-v2.png) | [02](current/Bearrate/02-rigged/Bearrate/) | [01](archive/models/Bearrate/01-rigged/Bearrate/) |
+| Bearchive | ![Bearchive illustration](current/Bearchive/Bearchive-Official-Art-v2.png) | None yet | [01](archive/models/Bearchive/01-rigged/Bearchive/) |
+| Orphanode | ![Orphanode illustration](current/Orphanode/Orphanode-Official-Art-v2.png) | None yet | [02](archive/models/Orphanode/02-rigged/Orphanode/) |
+| Logibear | ![Logibear illustration](current/Logibear/Logibear-Official-Art-v2.png) | None yet | [01](archive/models/Logibear/01-rigged/Logibear/) |
+
+## Current Bearrate model
+
+![Official art and Bearrate 02](current/Bearrate/02-rigged/Bearrate/validation/Illustration.png)
+
+Two bears on two rigs, with four eye frames each and a clip of eight test poses. Walk, attack and hurt clips do not exist yet. See the [README](current/Bearrate/02-rigged/Bearrate/README.md), the [pose sheet](current/Bearrate/02-rigged/Bearrate/validation/Poses.png) and the [spin video](current/Bearrate/02-rigged/Bearrate/validation/Spin.mp4).
 
 ## Version history
 

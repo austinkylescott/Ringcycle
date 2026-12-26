@@ -16,12 +16,12 @@ SKIN = dict.fromkeys(("POSITION", "NORMAL", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0
 PROP = dict.fromkeys(("POSITION", "NORMAL", "TEXCOORD_0"), 0)
 
 
-def write_glb(path, meshes=(SKIN,), nodes=({},), triangles=300, picture=None, skins=1):
+def write_glb(path, meshes=(SKIN,), nodes=({},), triangles=300, picture=None, skins=([0],)):
     blob = io.BytesIO()
     (picture or Image.new("RGB", (256, 128))).save(blob, "PNG")
     blob = blob.getvalue()
     model = dict(meshes=[dict(primitives=[dict(attributes=a)]) for a in meshes], accessors=[dict(count=triangles * 3)],
-                 skins=[dict(joints=[0])] * skins, nodes=list(nodes), images=[dict(bufferView=0)],
+                 skins=[dict(joints=j) for j in skins], nodes=list(nodes), images=[dict(bufferView=0)],
                  bufferViews=[dict(byteLength=len(blob))], **{k: [{}] for k in ("animations", "materials", "textures")})
     body = json.dumps(model).encode()
     body += b" " * (-len(body) % 4)
@@ -85,7 +85,7 @@ class CharacterPassTests(unittest.TestCase):
             write_glb(path, **options)
             with self.assertRaisesRegex(ValueError, text):
                 tool.glb_report(path)
-        write_glb(path, triangles=1700, skins=2)  # a pair has two bodies
+        write_glb(path, triangles=1700, skins=([0], [0]))  # a pair has two bodies
         tool.glb_report(path)
         refused("1700 triangles for 1 bodies", triangles=1700)
         refused(r"texture \(512, 512\)", picture=Image.new("RGB", (512, 512)))
@@ -104,6 +104,8 @@ class CharacterPassTests(unittest.TestCase):
         write_glb(path, [SKIN, PROP], [{}, body, prop])
         with self.assertRaisesRegex(ValueError, "held by a bone"):
             tool.glb_report(path)
+        write_glb(path, nodes=[dict(name="Head"), dict(name="Head"), dict(mesh=0, skin=0, name="Body")], skins=([0], [1]))
+        tool.glb_report(path)  # each rig of a pair has its own Head
         write_glb(path, [SKIN, PROP], [dict(name="Head", children=[2]), body, prop])
         with self.assertRaisesRegex(ValueError, "share a name.*Head"):
             tool.glb_report(path)
