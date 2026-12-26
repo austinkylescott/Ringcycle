@@ -2,9 +2,9 @@
 
 ## Decision requested
 
-Should this replace `01-rigged` as the current Orphanode? The user approved the target, the head, the grey body and the painted model at four gates on 2026-12-25. Promotion is still open.
+Approved by the user on 2026-12-25 as `02-rigged`, in place of `01-rigged`. It was built as candidate `redo-a`. The user approved the target, the head, the grey body and the painted model at four gates, then asked for the thumbs.
 
-Baseline: `01-rigged`. Focus: is this unmistakably Orphanode from its official art, and does it look finished?
+Baseline: [`01-rigged`](../../../../archive/models/Orphanode/01-rigged/Orphanode/). Focus: is this unmistakably Orphanode from its official art, and does it look finished?
 
 - [Target beside the model](validation/comparisons/TargetBody.png), and [the head alone](validation/comparisons/TargetHead.png)
 - [Spin video](validation/turntable/Spin.mp4), one turn in the concept pose and one at rest

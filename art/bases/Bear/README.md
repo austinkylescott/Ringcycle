@@ -4,7 +4,7 @@ A plain upright bear with a big head, a thin torso, thin limbs and big paws. Cop
 
 ![Eight views](Sheet.png)
 
-- **Source:** the younger bear of Cubbyte 11. The rig hierarchy and the bone names come from it. The torso, arms and legs were rebuilt from even rings. The muzzle, ears, paws and feet are plain copies of Orphanode `redo-a`, and so is the front of the face, with a softer brow and wider cheeks. The crown and the back of the skull are new, because Orphanode's hood hides them.
+- **Source:** the younger bear of Cubbyte 11. The rig hierarchy and the bone names come from it. The torso, arms and legs were rebuilt from even rings. The muzzle, ears, paws and feet are plain copies of [Orphanode 02](../../cubbyte/current/Orphanode/02-rigged/Orphanode/), and so is the front of the face, with a softer brow and wider cheeks. The crown and the back of the skull are new, because Orphanode's hood hides them.
 - **Triangles:** 1,022 with the mirror applied. The two hands take 360 of them. Every part is closed, claws included.
 - **Hands:** three fingers and an opposable thumb, four claws each. The feet have three claws. There is no gripping paw yet. Orphanode's fist is shaped around its own scythe, so copy it only for a pole of that size and angle.
 - **Suits:** Orphanode and Bearchive. Bearrate's build needs wider shoulders and thicker limbs.

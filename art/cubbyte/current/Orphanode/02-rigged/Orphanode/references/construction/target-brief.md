@@ -1,12 +1,12 @@
 Use image generation to draw two sheets of one character, and save them as PNGs at
-BODY SHEET: C:/Users/austi/.t3/worktrees/Ringcycle/t3-37155a69-d747787c7be90e92/art/cubbyte/candidates/Orphanode/redo-a/Orphanode/references/construction/BodySheet-v1.png
-HEAD SHEET: C:/Users/austi/.t3/worktrees/Ringcycle/t3-37155a69-d747787c7be90e92/art/cubbyte/candidates/Orphanode/redo-a/Orphanode/references/construction/HeadSheet-v1.png
+BODY SHEET: references/construction/BodySheet-v1.png
+HEAD SHEET: references/construction/HeadSheet-v1.png
 Goal: this drawing is the blueprint a low-poly game model will be built from. It must be unmistakably the character of the official art.
 
 Look at the references first, enlarged.
-1. C:/Users/austi/.t3/worktrees/Ringcycle/t3-37155a69-d747787c7be90e92/art/cubbyte/candidates/Orphanode/redo-a/Orphanode/references/official-art/Orphanode-Official-Art-v2.png decides the design: face, mood, build, markings, accessories and colours.
-2. C:/Users/austi/.t3/worktrees/Ringcycle/t3-37155a69-d747787c7be90e92/art/cubbyte/candidates/Orphanode/redo-a/Orphanode/references/ps1-concept/Orphanode-PS1-v2.png decides how simple it is, and how it is shaded: few large flat facets, blocky paws, soft painted light and shadow.
-3. C:/Users/austi/.t3/worktrees/Ringcycle/t3-37155a69-d747787c7be90e92/art/cubbyte/candidates/Orphanode/redo-a/Orphanode/references/construction/Orphanode-Turnaround-v1.png is an earlier turnaround. Its layout, facets, painted shading, hood and back are right. Overrule it on: colour, limb thickness, mouth, cloak hem, toe claws, as listed below.
+1. references/official-art/Orphanode-Official-Art-v2.png decides the design: face, mood, build, markings, accessories and colours.
+2. references/ps1-concept/Orphanode-PS1-v2.png decides how simple it is, and how it is shaded: few large flat facets, blocky paws, soft painted light and shadow.
+3. references/construction/Orphanode-Turnaround-v1.png is an earlier turnaround. Its layout, facets, painted shading, hood and back are right. Overrule it on: colour, limb thickness, mouth, cloak hem, toe claws, as listed below.
 Pass these images to the generator as references.
 
 Body sheet: the same character four times in one row: front, its left side (nose points to the left of the picture), back, and front three-quarter turned 40 degrees so its left side shows (nose points to the left of the picture).

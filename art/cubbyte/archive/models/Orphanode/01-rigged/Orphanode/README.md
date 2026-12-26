@@ -2,7 +2,7 @@
 
 ## Decision requested
 
-Approved by the user on 2026-12-24 as `01-rigged`, the first Orphanode model. It was built as candidate `live-a`. After Gate 3 the user had it repainted in the official art's colours.
+Approved by the user on 2026-12-24 as `01-rigged`, the first Orphanode model. Replaced by `02-rigged` on 2026-12-25. It was built as candidate `live-a`. After Gate 3 the user had it repainted in the official art's colours.
 
 Baseline: new. Focus: is this unmistakably Orphanode from its official art, built as simply as the PS1 concept?
 
