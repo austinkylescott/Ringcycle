@@ -1,4 +1,4 @@
-# Bearrate, build-a
+# Bearrate 02
 
 Two rigged bears built from [the official art](references/Bearrate-Official-Art-v2.png) with `/art-to-model`.
 
@@ -6,11 +6,11 @@ Two rigged bears built from [the official art](references/Bearrate-Official-Art-
 
 ## Decision requested
 
-Promote this to `current/Bearrate`, or name what should change first. Shape, paint and poses were each approved at their gate and are locked.
+None open. The user approved shape, paint and poses at their gates, where they were locked, and promoted the model on 2026-12-26.
 
 ## What changed
 
-New build. The archived Bearrate and the PS1 concepts were not used. [The trait list](references/character.md) says what was read from the art and what was decided here.
+New build. It replaces Bearrate 01, which was already in the archive. That model and the PS1 concepts were not used. [The trait list](references/character.md) says what was read from the art and what was decided here.
 
 - Older bear: closed smirk with one tusk on its left, low lids, two bolts, sign on the left shoulder.
 - Younger bear: open laugh on its own jaw bone, one bolt, sign on the right shoulder.
