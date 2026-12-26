@@ -58,7 +58,7 @@ lock["lock"](r"PACKAGE/validation/locks/Paint.json", paint=True)
 lock["verify"](r"PACKAGE/validation/locks")                  # an error names what moved
 ```
 
-The four locks are `Head`, `Body` (`parts=["all"]`), `Pose` and `Paint`. A locked head may ride along when the neck gets longer. Pass `replace=True` only for a version the user approved.
+The four locks are `Head`, `Body` (`parts=["all"]`), `Pose` and `Paint`. Leave `.L` and `.R` off part names here, `Ear` covers both ears. A locked head may ride along when the neck gets longer. Pass `replace=True` only for a version the user approved.
 
 ## The character stage
 

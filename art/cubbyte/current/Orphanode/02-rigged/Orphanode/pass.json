@@ -1,0 +1,22 @@
+{
+  "family": "cubbyte",
+  "form": "Orphanode",
+  "job": "redo-a",
+  "baseline": "01-rigged",
+  "focus": "Is this unmistakably Orphanode from its official art, and does it look finished?",
+  "preserve": "Rig, bone names, poses as a starting point and the scythe's shape of 01",
+  "baseline_render": "435a369004a2127d082029b4128389fb3fbe0de4c072e1f8bc45728bcc4875ee",
+  "references": {
+    "references/ps1-concept/Orphanode-PS1-v2.png": "c865243ec773b7300d81864ef2bb6f5d8277b3961b0c645fe39bf1420c104aa5",
+    "references/official-art/Orphanode-Official-Art-v2.png": "47654dc479114866142604e810e4470748e378f687e9dbbaf0c6b18f25ea9826"
+  },
+  "target": {
+    "references/target/Back.png": "91000435a538d7d605e5409a3e2dfd1583494b927d5021e00107c30aa10248ee",
+    "references/target/Front.png": "8644eac65dcde6e666553f183e5be040caef92243a801ecb54c1dfa54c5fac5c",
+    "references/target/HeadFront.png": "198bd05563b5f24ba38666efd796ab52c93eb758fcbdccaa126e68339a2d987c",
+    "references/target/HeadSide.png": "119dbb3462f7019989db7c4bff2680e96dc37f0ae178257f07961a8fdd9ebe93",
+    "references/target/HeadThreeQuarter.png": "bb3e7ae09f65aecaafc54ce100023afee45a366232895050876afca8e2324682",
+    "references/target/Side.png": "0eaff6728a3b6bfe0c91350c1bd8d238f89b2bf2d0c570765ffe0cdffc221c18",
+    "references/target/ThreeQuarter.png": "73bf2078ca21fa61b1792c230cadabff689e726c18155dce738c42200e08733e"
+  }
+}

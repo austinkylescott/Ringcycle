@@ -1,0 +1,27 @@
+pass Body: closed, no zero-area faces, normals outward, 568 triangles
+pass Body: every corner weighted, at most 2 bones
+pass Head: closed, no zero-area faces, normals outward, 212 triangles
+pass Head: every corner weighted, at most 1 bones
+pass Hand.L: closed, no zero-area faces, normals outward, 180 triangles
+pass Hand.L: every corner weighted, at most 1 bones
+pass Hand.R: closed, no zero-area faces, normals outward, 184 triangles
+pass Hand.R: every corner weighted, at most 1 bones
+pass Hood: closed, no zero-area faces, normals outward, 134 triangles
+pass Hood: every corner weighted, at most 1 bones
+pass Collar: closed, no zero-area faces, normals outward, 74 triangles
+pass Collar: every corner weighted, at most 2 bones
+pass Cape: closed, no zero-area faces, normals outward, 104 triangles
+pass Cape: every corner weighted, at most 4 bones
+pass Clasp: closed, no zero-area faces, normals outward, 96 triangles
+pass Clasp: every corner weighted, at most 1 bones
+pass Scythe: closed, no zero-area faces, normals outward, 92 triangles
+Triangles 1644
+pass every part stays closed in all 157 frames
+pass the scythe stays above the floor in every frame, lowest 0.017
+Lowest point, scythe and feet: {'Rest': (0.071, 0.0), 'Concept': (0.043, 0.0), 'Illustration': (0.02, -0.0), 'Left': (0.071, 0.0), 'Right': (0.071, 0.0), 'Up': (0.071, 0.0), 'Down': (0.071, 0.0), 'Raise': (0.444, 0.0), 'Reach': (0.301, 0.0), 'Flex': (0.285, 0.0), 'Stride': (0.159, 0.0), 'Crouch': (0.098, -0.0), 'Guard': (0.221, 0.0), 'Overhead': (0.533, 0.0)}
+Parts that cross, key poses by name:
+  Hood x Body 15 [('Rest', 15), ('Concept', 17), ('Illustration', 20), ('Left', 16), ('Right', 16), ('Up', 16), ('Down', 15), ('Raise', 29), ('Reach', 15), ('Flex', 15), ('Stride', 15), ('Crouch', 17), ('Guard', 14), ('Overhead', 29)] and 143 frames between
+  Head x Clasp [('Rest', 10), ('Left', 4), ('Right', 8), ('Down', 34), ('Raise', 4), ('Reach', 10), ('Flex', 10), ('Stride', 4), ('Overhead', 12)] and 90 frames between
+  Hand.L x Hood [] and 1 frames between
+  Hood x Clasp [('Left', 12), ('Right', 22)] and 18 frames between
+CHECK PASSED

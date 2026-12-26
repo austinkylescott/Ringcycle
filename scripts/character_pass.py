@@ -133,6 +133,11 @@ def glb_report(path, shaded=False):
     if model.get("cameras") or "KHR_lights_punctual" in model.get("extensions", {}):
         raise ValueError("Remove studio cameras and lights")
     nodes = model.get("nodes", [])
+    names = [n.get("name") for n in nodes]
+    joints = {j for s in model["skins"] for j in s["joints"] if j < len(nodes)}
+    twice = sorted({names[j] for j in joints if names[j] and names.count(names[j]) > 1})
+    if shaded and twice:
+        raise ValueError("Bone and object share a name, so Godot renames one: " + ", ".join(twice))
     held, queue = set(), [j for s in model["skins"] for j in s["joints"]]
     while nodes and queue:
         node = nodes[queue.pop()]

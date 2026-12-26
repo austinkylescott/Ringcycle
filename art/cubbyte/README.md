@@ -36,11 +36,11 @@ Two independent rigs. The bow and the flask can leave the hand. The colours foll
 
 ## Current Orphanode model
 
-![Official art and Blender 01](current/Orphanode/01-rigged/Orphanode/validation/comparisons/Character.png)
+![Official art and Blender 02](current/Orphanode/02-rigged/Orphanode/validation/comparisons/Character.png)
 
-[01 rigged package](current/Orphanode/01-rigged/Orphanode/) · [Blender](current/Orphanode/01-rigged/Orphanode/blender/Orphanode.blend) · [GLB](current/Orphanode/01-rigged/Orphanode/godot/Orphanode.glb) · [Turntable](current/Orphanode/01-rigged/Orphanode/validation/turntable/Spin.mp4) · [Turnaround](current/Orphanode/Orphanode-Turnaround-v1.png)
+[02 rigged package](current/Orphanode/02-rigged/Orphanode/) · [Blender](current/Orphanode/02-rigged/Orphanode/blender/Orphanode.blend) · [GLB](current/Orphanode/02-rigged/Orphanode/godot/Orphanode.glb) · [Turntable](current/Orphanode/02-rigged/Orphanode/validation/turntable/Spin.mp4) · [Turnaround](current/Orphanode/Orphanode-Turnaround-v1.png)
 
-One rig. The scythe can leave the hand. The colours follow the official art, not the concept. The package notes list the known gaps.
+One rig. The scythe can leave the hand. The colours follow the official art, not the concept. Each hand has a thumb and four claws at the user's request, though the art shows three. The package notes list the known gaps.
 
 ## Version history
 
@@ -61,5 +61,6 @@ Illustration, concept and model numbers advance independently. Both PS1 passes u
 | [08 Rigged](archive/models/08-rigged/Cubbyte/) | Independent eye UVs and revised gaze. |
 | [09 Rigged](archive/models/09-rigged/Cubbyte/) | Rebuilt the muzzle and nose before the hand revision. |
 | [10 Rigged](archive/models/Cubbyte/10-rigged/Cubbyte/) | Connected fingers with dark grooves. Last version before the heads, muzzles, hands and feet were rebuilt from the PS1 concept. |
+| [Orphanode 01 Rigged](archive/models/Orphanode/01-rigged/Orphanode/) | First Orphanode model. Last version before the head, hands, body and paint were rebuilt from an approved target sheet. |
 
 Keep one current set per form. When replacing a model, move its whole numbered folder to the archive so the GLB, Blender source, atlas and previews stay together. Godot skips the archive and model source folders.
