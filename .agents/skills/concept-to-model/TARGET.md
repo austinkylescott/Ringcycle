@@ -50,6 +50,10 @@ Expect too many facets and smooth surfaces, and drift towards a cuter, stockier 
 
 Correct one thing at a time until the list holds. If five tries do not get there, show the user the best two with what is wrong in each.
 
+## When the views will not agree
+
+One-sided markings, big props and unusual builds come out different in every view, and more redrawing does not settle them. After two rounds, build a rough guide in Blender: the big masses with flat colours, and every marking placed once. Render it from every side the target needs, on magenta, and have the generator paint over those pictures without moving an outline or a marking. Logibear's package keeps such a brief, `references/construction/target-brief-v3.md`, for its two halves, gold band and ring. The guide also gives the model its first measurements.
+
 ## Cut and pin it
 
 Cut the approved sheets into `references/target`, one figure per file, at the sheet's own resolution: `Front.png`, `Side.png`, `Back.png`, `ThreeQuarter.png`, `HeadFront.png`, `HeadSide.png`, `HeadThreeQuarter.png`. A form with two bodies gets one folder per body, such as `references/target/Archer/Front.png`. Keep the whole sheets in `references/construction`. Then run `python scripts/character_pass.py pin-target PACKAGE`. If the user later approves a change to the target, replace the pictures and pin again.
