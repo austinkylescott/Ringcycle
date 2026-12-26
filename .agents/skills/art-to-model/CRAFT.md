@@ -42,7 +42,7 @@
 - Plan a pose by where the wrists and ankles are and solve the limbs from there, also between the poses, one foot after the other. Set a key on every frame. Feet then stay on the ground, and claws above it.
 - A pair stands far enough apart that hands do not meet at rest. Put both rigs in one action with a slot each, so the GLB holds one clip.
 - Test every frame for paws that cut into the head, the body, the legs or each other. Pictures of the poses alone miss it. Swing the wrist further out to cure it.
-- `pose.py` in the Bearrate package can be copied. Change `EVERY` to 1, since it sets a key on every third frame.
+- `pose.py` in the current Cubbyte package sets the keys this way and can be copied. The Bearrate one sets a key on every third frame only.
 
 ## Symptoms
 
