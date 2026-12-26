@@ -7,6 +7,7 @@
 - Everything is smooth-shaded. A hard edge comes from a gap between parts or from paint.
 - Parts overlap instead of joining. Sink each into its neighbour and leave its hidden end open.
 - Hands: one mitt and one thumb, with four claws in all. The fingers are painted. Feet: one block with three claws. A form without hands, such as Logibear, keeps what its art shows.
+- A single drawn fang is a small mesh of its own. Painted across the hollow of an open mouth it breaks up. Keep that hollow shallow.
 - Belts, cuffs, muscles, seams, small folds and fur texture are paint. Model a thing only if it changes the outline.
 - A few large spikes, such as the neck fur of Bearrate, work as thin solid cones. Longer shaggy fur, a mane or a torn hem is a flat sheet pinned across the drawn edge, listed under `cut` in `bake` and given its own material with `both_sides=True`. The drawn edge becomes the cut-out. Two crossed or angled sheets look full from every side.
 - Triangles go to the head first, then hands and shoulders. The back and the legs need the fewest.
@@ -28,6 +29,7 @@
 `bake` can be repeated at any time, so never paint in its output. Paint in the touch picture, a transparent PNG of the atlas size whose opaque pixels win.
 
 - **Eyes:** redraw them by hand, texel by texel, straight from the front. An eye taken from an angled drawing looks narrow and grey. Keep the iris colour strong and add one bright texel for the highlight.
+- **A sideways look needs a tile per eye.** One eye mirrored to the other side turns both pupils to the nose. Mirror the lids and the white, move the iris across, and give each eye its own strip of frames.
 - White all round an iris reads as startled. Let the lid or brow cut it. Low lids and a flat brow read as confident. Raised mouth corners, large eyes and few teeth read as excited. Many teeth under a steep brow read as a snarl.
 - **Expressions:** the Digimon have a strip of eye frames, such as open, angry, half and closed. Put the eye faces on a second material with the same image, named `Eyes`, so the game can shift its UVs.
 - Lines around eyes and mouth use a dark tone of the fur. Keep pure black for pupils, nose and black markings.
@@ -37,9 +39,10 @@
 - A closed fist needs three bones per hand beside `Hand`: `Fingers` for the front half of the mitt, `Claws` on them, and `Thumb`. Fingers and claws each turn about 80 degrees towards the palm, and the thumb folds into the mitt.
 - Keep the hand nearly in line with the forearm. A sharp bend opens the cuff.
 - Let the two rings that meet in an elbow, wrist or knee follow both bones by half.
-- Plan a pose by where the wrists and ankles are and solve the limbs from there, also between the poses, one foot after the other. Feet then stay on the ground.
+- Plan a pose by where the wrists and ankles are and solve the limbs from there, also between the poses, one foot after the other. Set a key on every frame. Feet then stay on the ground, and claws above it.
 - A pair stands far enough apart that hands do not meet at rest. Put both rigs in one action with a slot each, so the GLB holds one clip.
-- `pose.py` in the Bearrate package does all of this and can be copied.
+- Test every frame for paws that cut into the head, the body, the legs or each other. Pictures of the poses alone miss it. Swing the wrist further out to cure it.
+- `pose.py` in the Bearrate package can be copied. Change `EVERY` to 1, since it sets a key on every third frame.
 
 ## Symptoms
 
