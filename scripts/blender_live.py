@@ -1,12 +1,16 @@
 """Open a .blend in a Blender window that the Blender MCP server can reach.
 
   python scripts/blender_live.py open FILE [--port 9876]
+  python scripts/blender_live.py run SCRIPT.py --port 9886
   python scripts/blender_live.py status [--port 9876]
 
 The add-on's port runs any Python it is sent, without a password. So it is opened for this window only,
 on localhost, and closes with the window. Models in current and archive are refused.
+The mcp__blender__ tools always talk to 9876. When another job holds that port, open a second window on another
+port and send it scripts with run.
 """
 import argparse
+import json
 import os
 from pathlib import Path
 import shutil
@@ -65,18 +69,41 @@ def launch(file, port):
     raise ValueError("Blender opened no port. Check that the MCP add-on is enabled, see docs/agents/blender-live.md")
 
 
+def run(code, port):
+    """Run Python in the window on this port, as the add-on's own server does. Returns what it printed."""
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=300) as link:
+            link.sendall(json.dumps(dict(type="execute", code=code, strict_json=False)).encode() + b"\0")
+            answer = b""
+            while b"\0" not in answer:
+                chunk = link.recv(65536)
+                if not chunk:
+                    raise ValueError("Blender closed the connection without an answer")
+                answer += chunk
+    except ConnectionRefusedError:
+        raise ValueError(f"No Blender window is listening on {port}") from None
+    reply = json.loads(answer.partition(b"\0")[0])
+    if reply["status"] != "ok":
+        raise ValueError((reply.get("stdout") or "") + (reply.get("message") or "Blender reported an error"))
+    return reply.get("stdout") or ""
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
     one = commands.add_parser("open")
     one.add_argument("file", type=Path)
     two = commands.add_parser("status")
-    for sub in (one, two):
+    three = commands.add_parser("run")
+    three.add_argument("script", type=Path)
+    for sub in (one, two, three):
         sub.add_argument("--port", type=int, default=9876)
     args = parser.parse_args()
     try:
         if args.command == "open":
             launch(editable(args.file), args.port)
+        elif args.command == "run":
+            print(run(args.script.read_text(encoding="utf8"), args.port), end="")
         else:
             print("listening" if listening(args.port) else "closed")
     except (OSError, ValueError) as exc:

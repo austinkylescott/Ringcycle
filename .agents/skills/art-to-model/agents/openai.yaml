@@ -1,0 +1,5 @@
+interface:
+  display_name: "Art to Model"
+  short_description: "Build a rigged Digimon World style model from official art"
+policy:
+  allow_implicit_invocation: false

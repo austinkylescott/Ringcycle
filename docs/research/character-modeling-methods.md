@@ -1,6 +1,8 @@
 # Ways to turn official art into a PS1-style model
 
-**Decided on 2026-12-24:** the user chose the recommended method. It now lives in the `concept-to-model` skill, and [live Blender](../agents/blender-live.md) covers the setup. The official server was installed and tested on Windows 11 with Blender 5.3.1. This page is the record of why.
+**Decided on 2026-12-24:** the user chose the recommended method, an agent in live Blender, and [live Blender](../agents/blender-live.md) covers the setup. The official server was installed and tested on Windows 11 with Blender 5.3.1. This page is the record of why.
+
+**Changed on 2026-12-26:** the base bodies, drawn target sheets and grey-model approval recommended below did not give the wanted look. The `art-to-model` skill replaces them. It paints a simple body directly from the official art and judges it beside real Digimon World models.
 
 Researched 2026-12-24. Prices are in US dollars and change often. "Official" means I read the maker's own page. "Secondhand" means a third party reported it. Licence notes are a reading of the text, not legal advice.
 
@@ -81,9 +83,7 @@ Treat these as a rough shape to look at, not as the final mesh. None targets han
 
 ## Style target
 
-- One Sketchfab upload that says it was extracted from Digimon World holds the player and Agumon together at about 1,200 triangles. That is one example, not a survey.
-- Bearrate's bears have 1,106 and 1,118 each. The workflow now asks for 500 to 1,000 per body. This range is a judgement, not a measurement.
-- I found no reliable figures for Digital Card Battle or Monster Rancher. Use original game models to study only.
+Measured on all 178 Digimon World models, see [the library](../agents/digimon-library.md): 644 triangles in the middle, one texture of at most 256 x 128, smooth shading, detail in the paint. The earlier guess of 500 to 1,000 triangles was close, but our models used up to 1,650 and carried far too little paint.
 
 ## Trial
 
