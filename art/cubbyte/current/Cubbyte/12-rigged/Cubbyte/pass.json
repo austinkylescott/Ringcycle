@@ -1,0 +1,14 @@
+{
+  "family": "cubbyte",
+  "form": "Cubbyte",
+  "job": "build-a",
+  "baseline": "new",
+  "beside": [
+    "AGUM",
+    "GABU",
+    "MONZ"
+  ],
+  "references": {
+    "references/Cubbyte-Official-Art-v2.png": "ac52f8e3e26e80f2a612346a78b7674c023aa7453d1787f4ba2740c41586bf75"
+  }
+}
