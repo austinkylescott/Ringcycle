@@ -1,14 +1,20 @@
 # Cubbyte family
 
-Open **current** and choose a form. The official illustration is the only reference for new models. The family starts again with [the new workflow](../../docs/agents/character-modeling.md). Bearrate is the first form with a current model.
+Open **current** and choose a form. The official illustration is the only reference for new models. The family starts again with [the new workflow](../../docs/agents/character-modeling.md). Cubbyte and Bearrate have a current model so far.
 
 | Form | Official art v2 | Current model | Last archived model |
 | --- | --- | --- | --- |
-| Cubbyte | ![Cubbyte illustration](current/Cubbyte/Cubbyte-Official-Art-v2.png) | None yet | [11](archive/models/Cubbyte/11-rigged/Cubbyte/) |
+| Cubbyte | ![Cubbyte illustration](current/Cubbyte/Cubbyte-Official-Art-v2.png) | [13](current/Cubbyte/13-rigged/Cubbyte/) | [12](archive/models/Cubbyte/12-rigged/Cubbyte/) |
 | Bearrate | ![Bearrate illustration](current/Bearrate/Bearrate-Official-Art-v2.png) | [02](current/Bearrate/02-rigged/Bearrate/) | [01](archive/models/Bearrate/01-rigged/Bearrate/) |
 | Bearchive | ![Bearchive illustration](current/Bearchive/Bearchive-Official-Art-v2.png) | None yet | [01](archive/models/Bearchive/01-rigged/Bearchive/) |
 | Orphanode | ![Orphanode illustration](current/Orphanode/Orphanode-Official-Art-v2.png) | None yet | [02](archive/models/Orphanode/02-rigged/Orphanode/) |
 | Logibear | ![Logibear illustration](current/Logibear/Logibear-Official-Art-v2.png) | None yet | [01](archive/models/Logibear/01-rigged/Logibear/) |
+
+## Current Cubbyte model
+
+![Official art and Cubbyte 13](current/Cubbyte/13-rigged/Cubbyte/validation/Illustration.png)
+
+Two cubs on two rigs, with four eye frames each and a clip of eight test poses. Walk, attack and hurt clips do not exist yet. See the [README](current/Cubbyte/13-rigged/Cubbyte/README.md), the [pose sheet](current/Cubbyte/13-rigged/Cubbyte/validation/Poses.png) and the [spin video](current/Cubbyte/13-rigged/Cubbyte/validation/Spin.mp4).
 
 ## Current Bearrate model
 
@@ -38,6 +44,7 @@ Illustration and model numbers advance independently. New models count on from t
 | [09 Rigged](archive/models/09-rigged/Cubbyte/) | Rebuilt the muzzle and nose before the hand revision. |
 | [10 Rigged](archive/models/Cubbyte/10-rigged/Cubbyte/) | Connected fingers with dark grooves. Last version before the heads, muzzles, hands and feet were rebuilt from the PS1 concept. |
 | [11 Rigged](archive/models/Cubbyte/11-rigged/Cubbyte/) | Last Cubbyte of the old workflow. |
+| [12 Rigged](archive/models/Cubbyte/12-rigged/Cubbyte/) | First Cubbyte built from the official art. Last version with round mitts, before the flat hands and solid claws. |
 | [Orphanode 01 Rigged](archive/models/Orphanode/01-rigged/Orphanode/) | First Orphanode model. Last version before the head, hands, body and paint were rebuilt from an approved target sheet. |
 | [Orphanode 02 Rigged](archive/models/Orphanode/02-rigged/Orphanode/) | One rig, removable scythe. |
 | [Bearrate 01 Rigged](archive/models/Bearrate/01-rigged/Bearrate/) | Two rigs. |

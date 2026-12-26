@@ -56,13 +56,15 @@ Done when the user approves the masses, proportions and look.
 
 **Gate 2.** Show the line-up, the head large from three sides, all sides of the body, and the stage's game view. Ask: is this the finished look?
 
-Done when the user approves it and the locks `Shape` (`--parts all`) and `Paint` exist. From here on `build.py` is history and the .blend is the source.
+Done when the user approves it and the locks `Shape` (`--parts all`) and `Paint` exist. For a pair, first move the bodies to their final distance, since `Shape` holds it. `Paint` stores object names. If the rig script joins parts, make that lock right after joining and compare the texture files with the approved ones.
+
+From here on `build.py` is history and the .blend is the source. Let `build.py` stop when `validation/locks/Shape.json` exists, so it cannot overwrite approved work.
 
 ## 4. Rig and motion, then Gate 3
 
 1. Add one rig per body with a bone `Head`. Limb segments follow one bone each and overlap inside the joint. Blend weights only where a bend shows a gap.
 2. Make the clip with markers: `Rest`, `Illustration`, then guard, stride, crouch, reach up, reach forward, and head turned and tilted. Look at the frames between them too.
-3. Save the lock `Pose` for the markers, run `verify`, export, and run the stage again.
+3. Save the lock `Pose` for the markers, run `verify`, export, and run the stage again, once for each marker's time. Only the illustration's pictures go into `validation/`.
 
 **Gate 3.** Show the character in the illustration's pose beside the illustration, the pose sheet, the stage's game view, and the spin video embedded. Ask: is it ready?
 
