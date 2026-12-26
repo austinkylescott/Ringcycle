@@ -2,7 +2,7 @@
 
 ## Decision requested
 
-Should this candidate become `current/Logibear/01-rigged`? It is the first Logibear model, job `first`, baseline `new`. The user approved the target, the head, the grey body and the painted model at four gates. The later poses and the three extra faces have not been approved.
+Approved by the user on 2026-12-25 as `01-rigged`, the first Logibear model. It was built as candidate `first`, baseline `new`. The user approved the target, the head, the grey body and the painted model at four gates, then the finished package.
 
 Focus: is this unmistakably Logibear, built as simply as its PS1 concept and sound from every side?
 

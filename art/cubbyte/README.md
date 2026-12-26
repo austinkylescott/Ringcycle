@@ -42,6 +42,14 @@ Two independent rigs. The bow and the flask can leave the hand. The colours foll
 
 One rig. The scythe can leave the hand. The colours follow the official art, not the concept. Each hand has a thumb and four claws at the user's request, though the art shows three. The package notes list the known gaps.
 
+## Current Logibear model
+
+![Official art and Blender 01](current/Logibear/01-rigged/Logibear/validation/comparisons/Character.png)
+
+[01 rigged package](current/Logibear/01-rigged/Logibear/) · [Blender](current/Logibear/01-rigged/Logibear/blender/Logibear.blend) · [GLB](current/Logibear/01-rigged/Logibear/godot/Logibear.glb) · [Turntable](current/Logibear/01-rigged/Logibear/validation/turntable/Spin.mp4)
+
+One rig. The ring is its own mesh on its own bone, so it can move or be hidden. The arms are rigid gauntlets without hands. The red seal is on the sole, set by the user. The package notes list the known gaps.
+
 ## Version history
 
 Illustration, concept and model numbers advance independently. Both PS1 passes used official art v2. All Cubbyte model files use the v2 PS1 reference.

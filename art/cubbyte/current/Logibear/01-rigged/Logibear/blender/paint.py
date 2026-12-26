@@ -331,3 +331,5 @@ if __name__ == "__main__":
     run([body, ring], out.parent / "textures")
     shade([body, ring])
     bpy.ops.wm.save_as_mainfile(filepath=str(out))
+    bpy.ops.file.make_paths_relative()  # or the textures are lost when the package moves
+    bpy.ops.wm.save_mainfile()
