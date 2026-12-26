@@ -1,0 +1,9 @@
+pass one skeleton with 17 bones
+pass bone hierarchy as in Blender
+pass baked shade on every mesh
+pass 256 x 256 atlases, nearest filter, lit, no emission
+pass 1444 triangles in 2 meshes
+pass one clip of 6.50 seconds
+pass the ring is its own mesh and hangs on the bone Ring alone
+pass clip plays
+VERIFY PASSED

@@ -1,0 +1,34 @@
+{
+  "family": "cubbyte",
+  "form": "Logibear",
+  "job": "first",
+  "baseline": "new",
+  "focus": "Is this unmistakably Logibear, built as simply as its PS1 concept and sound from every side?",
+  "preserve": "Impassive face, pear build, yin-yang halves with the gold S-band, gauntlets, floating split ring, official colours",
+  "baseline_render": null,
+  "references": {
+    "references/ps1-concept/Logibear-PS1-v2.png": "ec3d5210068444ba9ceda459bf214f4af95997dc34a4830320a9d07bfdbb18cd",
+    "references/official-art/Logibear-Official-Art-v2.png": "63129b6b64ae63e3ba08ea5df42329df24f0772565e630c94e116266a20f784b"
+  },
+  "target": {
+    "references/target/Back.png": "93fb82f5c09e9972e40ee6c2ee1f6294be9bad2ccc9588767bd7d01119417af5",
+    "references/target/FeetFront.png": "4648465f72b496b1bc2fc4facbc98e1aa1004f3946e537aa48648ffe89c97799",
+    "references/target/FeetSole.png": "566f564e28cc5354ced7cc96f7c5bac598c8d9c28d339ae668af63a1927b6898",
+    "references/target/Front.png": "ece5d358998117e37ebc299e20b949049234b18e78bce04d2d2178dff3673891",
+    "references/target/GauntletFront.png": "091dc1af7d1cb8ad645f9d99153265f31dd13f1a2ac898935df5577417710044",
+    "references/target/GauntletMouth.png": "f20088bf3df8fe8916b072d377c4067b4db3e54cf356ec4b5245377c67697baf",
+    "references/target/GauntletSide.png": "84fa41a08f8c2348c51556357f7087c5bfa5659d8e127302be1148d49d0d6bcc",
+    "references/target/HeadBack.png": "b7ea57fdeb46042a78cc373fccdb1627d780f3f651f9cf1a27d41b120538abb8",
+    "references/target/HeadFront.png": "68c957286e1f98bd197369ceb0677d0aab73c0876dece1c9cd0303b9081c3571",
+    "references/target/HeadSide.png": "7468c7d813adc1d824d91707793ee4cd1a47f63b77be32f26171dbc5f0682b9b",
+    "references/target/HeadThreeQuarter.png": "cb30ceb610727e60b488f24e9bcd56699e8e6d728a333ad24caf7c6fa62a47f7",
+    "references/target/Right.png": "20814368badf9b5ccd3ba59333a3bb09ad684f85b0d505b379fe99dfd53c09b0",
+    "references/target/RightThreeQuarter.png": "b46ef53512d10bf846538455602dee673901b86536b6c3fa55329fb323688698",
+    "references/target/RingEdge.png": "667dea0caefa3a695592fd043f9ce32e46dcc4f85ab229007626086e9c160a77",
+    "references/target/RingFront.png": "e968b734faab94a6366a37b324bf8a2eab2957c6e83e2387c269da74961d0214",
+    "references/target/Side.png": "1253ef8861cbc5173d8826244e3c2acd757976a03495c5bba7cb06d062cda00e",
+    "references/target/ThreeQuarter.png": "44b524a9807da309749a2e92b739e4e9d8dadec0d69414adc98dad89dd575d39",
+    "references/target/WornFront.png": "027dbee6e9452d53b762a3e8fbcb981ce48ff19ae3d924c72d114e059af2b8c4",
+    "references/target/WornSide.png": "fa37ba4929686e4b409887a827e91a5027e785347ed3224129a8ef76867aa43c"
+  }
+}
