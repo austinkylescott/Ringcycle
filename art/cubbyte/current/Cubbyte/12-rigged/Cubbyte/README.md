@@ -1,4 +1,4 @@
-# Cubbyte, build-a
+# Cubbyte 12
 
 Two rigged bear cubs built from [the official art](references/Cubbyte-Official-Art-v2.png) with `/art-to-model`.
 
@@ -6,11 +6,11 @@ Two rigged bear cubs built from [the official art](references/Cubbyte-Official-A
 
 ## Decision requested
 
-Promote this candidate to `current`, or say what to change. The user approved shape, paint and poses at their gates, where they were locked.
+None open. The user approved shape, paint and poses at their gates, where they were locked, and promoted the model on 2026-12-26.
 
 ## What changed
 
-New build. The archived Cubbyte models and the PS1 concepts were not used. [The trait list](references/character.md) says what was read from the art and what was decided here.
+New build. It replaces Cubbyte 11, which was already in the archive. The archived models and the PS1 concepts were not used. [The trait list](references/character.md) says what was read from the art and what was decided here.
 
 - Older cub: cocky. Wide grin with one fang on its right, heavy lids, eyes to its left, two bolts, sign on the right cheek.
 - Younger cub: joyful. Open laugh with one small fang on its left, round green eyes, one bolt that runs into the hair, sign on the left cheek.
