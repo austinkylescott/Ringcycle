@@ -1,0 +1,10 @@
+pass Body: closed, no zero-area faces, normals outward, 1340 triangles
+pass Body: every corner weighted, at most 2 bones
+pass RingMesh: closed, no zero-area faces, normals outward, 104 triangles
+pass RingMesh: every corner weighted, at most 1 bones
+Triangles 1444
+pass every part stays closed in all 157 frames
+pass nothing goes through the floor, lowest -0.003 in frame 120
+pass each stub sits in the body and in its gauntlet in every frame 
+pass gauntlets, body and ring stay clear of each other in every frame
+CHECK PASSED
