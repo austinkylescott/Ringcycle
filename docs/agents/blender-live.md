@@ -73,6 +73,7 @@ If the light is the problem, show the user. A change to `FighterLight.tscn` chan
 - Assign what you want back to `result`. Printed text comes back too.
 - Look up unfamiliar calls with `search_api_docs`. Search for one word, since a dotted path often finds nothing.
 - One call has to finish within five minutes. Run long renders in a background Blender on a saved copy.
+- Everything turns pink when a .blend is copied to another folder, since its texture paths are relative. Keep test copies in `blender/` and delete them afterwards.
 - The render tools keep only the file name and write into Blender's temporary folder.
 
 ## Safety

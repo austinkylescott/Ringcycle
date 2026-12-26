@@ -76,7 +76,8 @@ def glb_report(path):
     nodes, bodies = model.get("nodes", []), len(model["skins"])
     names = [n.get("name") for n in nodes]
     joints = {j for s in model["skins"] for j in s["joints"]}
-    twice = sorted({names[j] for j in joints if names[j] and names.count(names[j]) > 1})
+    objects = {n for i, n in enumerate(names) if i not in joints}
+    twice = sorted({names[j] for j in joints if names[j] in objects - {None}})  # the two rigs of a pair may share bone names
     if twice:
         raise ValueError("Bone and object share a name, so Godot renames one: " + ", ".join(twice))
     held, queue = set(), list(joints)
