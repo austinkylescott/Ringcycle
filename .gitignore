@@ -4,3 +4,10 @@
 
 # OS cruft
 .DS_Store
+
+# Left by the script tests and by opening the project in Godot
+__pycache__/
+/art/**/*.png.import
+
+# Shows models from the original game, which stay out of the repository
+/art/**/validation/Lineup*.png

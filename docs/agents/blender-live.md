@@ -15,7 +15,7 @@ python scripts/blender_live.py status
 
 **The user may have changed the scene.** Read the current state of a part before you edit it, and edit from there. Never rebuild a part from old numbers, and never reload the file over unsaved work.
 
-**Save after every accepted round** with `bpy.ops.wm.save_mainfile()`. Before a risky edit, save a copy beside it with `save_as_mainfile(filepath=..., copy=True)`. **One live job at a time.** The registered server talks to port 9876, so two agents would edit the same window. If `status` says `listening` before you opened anything, ask whose window it is.
+**Save after every accepted round** with `bpy.ops.wm.save_mainfile()`. Before a risky edit, save a copy beside it with `save_as_mainfile(filepath=..., copy=True)`. **One live job per port.** The `mcp__blender__*` tools always talk to 9876. If `status` says `listening` before you opened anything, that window belongs to another job. Open your own with `open FILE --port 9886`, and send it scripts with `run SCRIPT.py --port 9886`.
 
 **Leave the window open at a gate** so the user can look around. Close it at the handoff, after saving, and only if you opened it.
 
@@ -26,23 +26,16 @@ Viewport screenshots show whatever the view happens to frame, often a small figu
 ```python
 import runpy
 views = runpy.run_path(r"REPO/scripts/character_views.py")
-views["sheet"](r"OUT.png", bodies=["Body"], refs=[r"official.png", r"concept.png"])   # eight sides, grey
-views["match"](r"OUT.png", refs=[r"concept.png"])                                     # concept, model, both overlaid
-views["spin"](r"OUT.mp4")                                                             # one turn in five seconds
+views["sheet"](r"OUT.png", refs=[r"official.png"], look="texture")   # eight sides
+views["match"](r"OUT.png", refs=[r"official.png"])                    # art, model, both overlaid
+views["spin"](r"OUT.mp4", look="texture")                             # one turn in five seconds
 ```
 
-`target` compares the model with the approved target pictures from the same sides, and colours where the outlines differ. Pass the head's parts to compare the head alone:
+A part is a vertex group named `Part X`, or a whole object without such groups. `character_lineup.py` puts an exported GLB beside real Digimon, see [the library](digimon-library.md).
 
-```python
-views["target"](r"PACKAGE/validation/comparisons/Target.png", r"PACKAGE/references/target", without=["Scythe"], frame=REST)
-views["target"](r"PACKAGE/validation/comparisons/TargetHead.png", r"PACKAGE/references/target", parts=["Head", "Muzzle", "Nose", "Ear"], frame=REST)
-```
+Leave `look` out for plain grey, and pass `frame=` for a posed frame. `match` looks through a scene camera named `Match`. Use absolute paths, then read the image file. Each takes a few seconds. The same commands work on a saved file without a window, see the script's header.
 
-The width it prints is a hint about where to look, not a score to chase. A part is a vertex group named `Part X`, or a whole object without such groups.
-
-Pass `look="texture"` for paint and `frame=` for a posed frame. `match` looks through a scene camera named `Match`. Use absolute paths, then read the image file. Each takes a few seconds. The same commands work on a saved file without a window, see the script's header.
-
-Texture looks show the baked shade in the game's light once `character_shade.py` has run.
+Texture looks use the game's light.
 
 ## Lock approved work
 
@@ -52,13 +45,13 @@ Texture looks show the baked shade in the game's light once `character_shade.py`
 lock = runpy.run_path(r"REPO/scripts/character_lock.py")
 lock["snap"](r"TEMP/before.npz")                             # before a round
 lock["changes"](r"TEMP/before.npz", r"TEMP/changes.png")     # after it: what changed, in red
-lock["lock"](r"PACKAGE/validation/locks/Head.json", parts=["Head", "Muzzle", "Nose", "Ear"])
-lock["lock"](r"PACKAGE/validation/locks/Pose.json", poses=["Concept", "Illustration"])
+lock["lock"](r"PACKAGE/validation/locks/Shape.json", parts=["all"])
+lock["lock"](r"PACKAGE/validation/locks/Pose.json", poses=["Rest", "Illustration"])
 lock["lock"](r"PACKAGE/validation/locks/Paint.json", paint=True)
 lock["verify"](r"PACKAGE/validation/locks")                  # an error names what moved
 ```
 
-The four locks are `Head`, `Body` (`parts=["all"]`), `Pose` and `Paint`. Leave `.L` and `.R` off part names here, `Ear` covers both ears. A locked head may ride along when the neck gets longer. Pass `replace=True` only for a version the user approved.
+The three locks are `Shape`, `Paint` and `Pose`. Leave `.L` and `.R` off part names, `Ear` covers both ears. Pass `replace=True` only for a version the user approved.
 
 ## The character stage
 
@@ -69,7 +62,7 @@ godot --headless --path . --import      # once in a new worktree
 godot --path . res://scenes/tests/CharacterStage.tscn -- PACKAGE/godot/FORM.glb PACKAGE/validation 0.5
 ```
 
-Use absolute paths. The number is the time in the clip, here the concept pose. It writes `Stage-Game.png`, an enlarged `Stage-GameZoom.png`, four sides and the face, and says whether it found baked shade. The import leaves `.png.import` files beside the art, and rewrites `icon.svg.import`. Keep both out of commits.
+Use absolute paths. The number is the time in the clip, here the illustration pose. It writes `Stage-Game.png`, an enlarged `Stage-GameZoom.png`, four sides, and the face of every rig with a bone named `Head`. The import rewrites `icon.svg.import`. Keep that out of commits.
 
 If the light is the problem, show the user. A change to `FighterLight.tscn` changes every character, so check the others too. `SUN` and `AMBIENT` in `character_views.py` repeat its two strengths and must follow it.
 
@@ -96,5 +89,5 @@ Tested on Windows 11 with Blender 5.3.1 and server 1.0.3.
    `blender -b --command extension install-file --repo user_default --enable TEMP/mcp-1.0.3.zip`
 3. Register the server for this project. The command is `TOOLS/blender_mcp/mcp/.venv/Scripts/blender-mcp.exe`, with `BLENDER_PATH` set to the Blender program. In T3 Code use `t3_mcp_server_update` with the project's id. In plain Claude Code use `claude mcp add`. New threads pick it up, running ones do not.
 
-The repository's scripts need Pillow, and `concept_fit.py` needs more. With `uv` no other Python is needed:
+`character_pass.py` needs Pillow. With `uv` no other Python is needed:
 `uv run --no-project --with pillow python scripts/character_pass.py ...`

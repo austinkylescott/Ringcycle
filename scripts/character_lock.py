@@ -12,7 +12,7 @@ On a saved file:
 
 --parts   lock these shapes. "all" locks every part, and where the parts sit against each other
 --poses   lock the bones at these timeline markers
---paint   lock the atlases, the UVs and the baked shade
+--paint   lock the atlases and the UVs
 A locked group may move as a whole, so a finished head can ride on a longer neck. Reopen a lock only with the user's approval: --replace.
 """
 import argparse
@@ -84,11 +84,6 @@ def paints():
             uv = np.empty(len(layer.data) * 2, np.float32)
             layer.data.foreach_get("uv", uv)
             out[f"UVs of {o.name}"] = hashlib.md5(np.round(uv, 4).tobytes()).hexdigest()
-        shade = o.data.color_attributes.get(views["SHADE"])
-        if shade:
-            tone = np.empty(len(shade.data) * 4, np.float32)
-            shade.data.foreach_get("color", tone)
-            out[f"shade of {o.name}"] = hashlib.md5(np.round(tone, 3).tobytes()).hexdigest()
         for m in o.data.materials:
             image = views["atlas"](m)
             if image:

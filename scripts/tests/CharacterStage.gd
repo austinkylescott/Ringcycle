@@ -24,7 +24,7 @@ func _ready() -> void:
 		return
 	var model: Node3D = document.generate_scene(state)
 	add_child(model)
-	var shaded := prepare(model)
+	prepare(model)
 	pose(model, float(args[2]) if args.size() > 2 else 0.0)
 	await settle()
 	var box := bounds(model)
@@ -52,7 +52,7 @@ func _ready() -> void:
 		await shot(args[1], title)
 		look(head.origin + Vector3.UP * tall * 0.3, 40, tall)
 		await shot(args[1], title + "-ThreeQuarter")
-	print("STAGE OK, character is %d pixels high in the game view, baked shade %s" % [int(high / 1.6), "found" if shaded else "MISSING"])
+	print("STAGE OK, character is %d pixels high in the game view" % int(high / 1.6))
 	get_tree().quit()
 
 
@@ -61,17 +61,14 @@ func stop(why: String) -> void:
 	get_tree().quit(1)
 
 
-## Nearest filter, matte, and vertex colours on. True when any mesh carries baked shade.
-func prepare(model: Node) -> bool:
-	var shaded := false
+## Unfiltered texels, matte, and lit per corner as on the PlayStation.
+func prepare(model: Node) -> void:
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		for i in mesh.mesh.get_surface_count():
 			var paint := mesh.get_active_material(i) as BaseMaterial3D
 			paint.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 			paint.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-			paint.vertex_color_use_as_albedo = true
-			shaded = shaded or (mesh.mesh as ArrayMesh).surface_get_format(i) & Mesh.ARRAY_FORMAT_COLOR != 0
-	return shaded
+			paint.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
 
 
 func pose(model: Node, seconds: float) -> void:
