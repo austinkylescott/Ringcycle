@@ -1,0 +1,14 @@
+{
+  "family": "cubbyte",
+  "form": "Orphanode",
+  "job": "build-a",
+  "baseline": "new",
+  "beside": [
+    "WARU",
+    "MONZ",
+    "LEOM"
+  ],
+  "references": {
+    "references/Orphanode-Official-Art-v2.png": "47654dc479114866142604e810e4470748e378f687e9dbbaf0c6b18f25ea9826"
+  }
+}
