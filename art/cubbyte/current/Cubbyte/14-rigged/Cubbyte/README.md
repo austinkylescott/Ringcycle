@@ -4,9 +4,9 @@ The two rigged bear cubs with new heads, faces and poses, made from [the officia
 
 ![In the illustration's pose](validation/Illustration.png)
 
-## 🔴 Decision requested
+## Decision requested
 
-Promotion. The user approved the draft, the finished look and the motion. Cubbyte 13 stays current until the user promotes this pass.
+None open. The user approved the draft, the finished look and the motion, and the promotion to current on 2027-01-01.
 
 ## What changed
 
