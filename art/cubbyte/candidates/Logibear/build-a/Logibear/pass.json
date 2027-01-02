@@ -1,0 +1,14 @@
+{
+  "family": "cubbyte",
+  "form": "Logibear",
+  "job": "build-a",
+  "baseline": "new",
+  "beside": [
+    "MONZ",
+    "YUKI",
+    "OGRE"
+  ],
+  "references": {
+    "references/Logibear-Official-Art-v2.png": "63129b6b64ae63e3ba08ea5df42329df24f0772565e630c94e116266a20f784b"
+  }
+}
