@@ -11,7 +11,7 @@ python scripts/blender_live.py open PACKAGE/blender/FORM.blend
 python scripts/blender_live.py status
 ```
 
-`open` starts Blender with the add-on's port open for that window only. It refuses models in `current` and `archive`. The tools then appear as `mcp__blender__*`. If they do not, the server is not registered for the session, see the last section.
+`open` starts Blender with the add-on's port open for that window only. The file has to exist, so for a new form save an empty one there first, with `blender -b --factory-startup --python-expr`. It refuses models in `current` and `archive`. The tools then appear as `mcp__blender__*`. If they do not, the server is not registered for the session, see the last section.
 
 **The user may have changed the scene.** Read the current state of a part before you edit it, and edit from there. Never rebuild a part from old numbers, and never reload the file over unsaved work.
 
@@ -51,7 +51,7 @@ lock["lock"](r"PACKAGE/validation/locks/Paint.json", paint=True)
 lock["verify"](r"PACKAGE/validation/locks")                  # an error names what moved
 ```
 
-The three locks are `Shape`, `Paint` and `Pose`. Leave `.L` and `.R` off part names, `Ear` covers both ears. Pass `replace=True` only for a version the user approved.
+The three locks are `Shape`, `Paint` and `Pose`. `verify` on the folder reads every JSON in it, so keep locks of older drafts elsewhere. Leave `.L` and `.R` off part names, `Ear` covers both ears. Pass `replace=True` only for a version the user approved.
 
 ## The character stage
 

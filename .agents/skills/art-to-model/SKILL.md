@@ -53,7 +53,7 @@ Done when the user approves the masses, proportions and look.
 3. Finish hands, feet, clothing and props. Props the character holds are separate meshes.
 4. Paint in the touch picture what the bake cannot know: the back, one-sided marks, seams, and the other eye frames.
 5. Export and run the Godot stage, for `Rest` and for the illustration's pose if the rig exists. Paint that only works in Blender does not count.
-6. **Review.** Start one fresh reviewer who gets image paths only: illustration, line-up, head close-ups, stage pictures. Ask for the most visible differences from the art and from the Digimon beside it, ranked, each major or minor. Fix every major one and look again yourself. The line-up shows library models, so it may only go to a reviewer on your own provider. Leave it out for any other, unless the user agrees. If none can be started, compare the pictures region by region in writing and say at the gate that no outside review ran.
+6. **Review.** Start one fresh reviewer who gets image paths only: illustration, line-up, head close-ups, stage pictures. Ask for the most visible differences from the art and from the Digimon beside it, ranked, each major or minor. Fix every major one, then compare the result with the pictures of the last approved gate, since a cure can spoil what the user liked. Name every shape change at Gate 2. The line-up shows library models, so it may only go to a reviewer on your own provider. Leave it out for any other, unless the user agrees. If none can be started, compare the pictures region by region in writing and say at the gate that no outside review ran.
 
 **Gate 2.** Show the line-up, the head large from three sides, all sides of the body, and the stage's game view. Ask: is this the finished look?
 

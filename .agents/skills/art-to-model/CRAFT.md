@@ -32,11 +32,13 @@
 - **A sideways look needs a tile per eye.** One eye mirrored to the other side turns both pupils to the nose. Mirror the lids and the white, move the iris across, and give each eye its own strip of frames.
 - White all round an iris reads as startled. Let the lid or brow cut it. Low lids and a flat brow read as confident. Raised mouth corners, large eyes and few teeth read as excited. Many teeth under a steep brow read as a snarl.
 - **Expressions:** the Digimon have a strip of eye frames, such as open, angry, half and closed. Put the eye faces on a second material with the same image, named `Eyes`, so the game can shift its UVs.
+- **Narrow glowing eyes** need about 20 x 5 texels each to stay almonds. With fewer they turn into bars or sunglasses. Soften the step to the fur with one in-between tone.
 - Lines around eyes and mouth use a dark tone of the fur. Keep pure black for pupils, nose and black markings.
 
 ## Rig and poses
 
 - A closed fist needs three bones per hand beside `Hand`: `Fingers` for the front half of the mitt, `Claws` on them, and `Thumb`. Fingers and claws each turn about 80 degrees towards the palm, and the thumb folds into the mitt.
+- A test pose has to differ from `Rest` in the game view. Short legs hide a crouch or a step, so sell it with the lean, the arms and the width of the stance.
 - Keep the hand nearly in line with the forearm. A sharp bend opens the cuff.
 - Let the two rings that meet in an elbow, wrist or knee follow both bones by half.
 - Plan a pose by where the wrists and ankles are and solve the limbs from there, also between the poses, one foot after the other. Set a key on every frame. Feet then stay on the ground, and claws above it.
